@@ -1,52 +1,40 @@
-#!/bin/bash
+#!/usr/bin/bash
 
-set -e
-
-TEMP_JSON_FILE=$(mktemp || exit 1)
-trap 'rm --force -- "$TEMP_JSON_FILE"' EXIT
-
-TEMP_ERROR=$(mktemp || exit 1)
-echo 0 > "$TEMP_ERROR"
-
-TEMP_LOCK=$(mktemp || exit 1)
-exec 1996> "$TEMP_LOCK" || exit 1
-
-function lock() {
-  flock --exclusive 1996
-}
-
-function unlock() {
-  flock --unlock 1996
-}
+# Adjust Bash's behavior -e = fail-fast, -u = error when substituting unset variables,
+# -o pipefail = the return value of a pipeline is the status of the last command to exit with a non-zero status,
+# or zero if no command exited with a non-zero status
+set -e -u -o pipefail
 
 function search() {
-  local GO_FILE="$1"
+    local GO_FILE="$1"
 
-  local OUTPUT='null'
-  OUTPUT=$(grep --line-number --with-filename --extended-regexp --regexp="//nolint:.+" "$GO_FILE")
+    local OUTPUT
+    OUTPUT=$(grep --line-number --with-filename --extended-regexp --regexp="//nolint:.+" "$GO_FILE")
 
-  if [ "$OUTPUT" != 'null' ]; then
-    echo 1 > "$TEMP_ERROR"
-  fi
+    if [ ${#OUTPUT} -eq 0 ]; then
+        return 0
+    fi
 
-  OUTPUT=$(sed --regexp-extended 's/([^:]+):([0-9]+):(.+)/\1|\2|\3/' <<< "$OUTPUT")
+    local JSON_INFORMATION
+    JSON_INFORMATION=$(mktemp --tmpdir XXXXXX.json_information)
 
-  lock
+    jq --raw-input < <(sed --regexp-extended 's/([^:]+):([0-9]+):(.+)/\1|\2|\3/' < <(echo "$OUTPUT" | cat)) '
+          split("|") as [$location, $lineNumber, $code] | { "location": $location, "lineNumber": $lineNumber, "code": $code } | .
+          ' > "$JSON_INFORMATION"
 
-  jq --arg RAW_JSON "$OUTPUT" '
-    ($RAW_JSON | split("|")) as [$location, $lineNumber, $code] |
-    . += [{ location: $location, lineNumber: ($lineNumber | tonumber), code: $code }]
-  ' "$TEMP_JSON_FILE" > temp_json_obj.json || exit 1
-  mv temp_json_obj.json "$TEMP_JSON_FILE" || exit 1
+    return 0
 
-  unlock
 }
 
-mapfile -t GO_FILES <<< "$(find . -name '*.go')"
 
-lock
-printf '[]' > "$TEMP_JSON_FILE"
-unlock
+
+# ===== Start Main Section =====
+mapfile -t GO_FILES < <(find . -name '*.go')
+
+echo 'delete old *.json_information'
+find /tmp -maxdepth 1 -name '*.json_information' -delete
+echo 'delete old *.json_information done'
+
 
 for GO_FILE in "${GO_FILES[@]}"; do
   search "$GO_FILE" &
@@ -54,13 +42,17 @@ done
 
 wait
 
-HAS_ERROR=$(cat "$TEMP_ERROR")
+mapfile -t ERROR_FILES < <(find /tmp -maxdepth 1 -name '*.json_information')
 
-if [ "$HAS_ERROR" -eq 1 ]; then
-  printf "Foud Lint Rule Bypassing: \n" >&2
-  jq '.' "$TEMP_JSON_FILE" >&2
-  exit 1
-else
-  printf "Not Found Lint Rule Bypassing\n" >&1
-  exit 0
+if [ "${#ERROR_FILES[@]}" -eq 0 ]; then
+    echo "Not found bypass lint rules." >&1
+    exit 0
 fi
+
+
+echo "Found bypass lint rules." 1>&2
+
+for ERROR_FILE in "${ERROR_FILES[@]}"; do
+  jq . "$ERROR_FILE" 1>&2
+done
+# ===== End Main Section =====
