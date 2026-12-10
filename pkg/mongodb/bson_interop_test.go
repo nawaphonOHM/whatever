@@ -29,11 +29,11 @@ func TestBSONSerializationCompatibility(t *testing.T) {
 		mongodb.NewE(testStatusKey, testActiveVal),
 	)
 
-	bytes, err := bson.Marshal(doc)
+	bytes, err := mongodb.Marshal(doc)
 	require.NoError(t, err)
 
 	var unmarshaledMap mongodb.M
-	err = bson.Unmarshal(bytes, &unmarshaledMap)
+	err = mongodb.Unmarshal(bytes, &unmarshaledMap)
 	require.NoError(t, err)
 
 	assert.Equal(t, testNameVal, unmarshaledMap[testNameKey])
@@ -43,7 +43,7 @@ func TestBSONSerializationCompatibility(t *testing.T) {
 func TestEmptyNewDMarshalsAsEmptyDocument(t *testing.T) {
 	doc := mongodb.NewD()
 	require.NotNil(t, doc)
-	encoded, err := bson.Marshal(doc)
+	encoded, err := mongodb.Marshal(doc)
 	require.NoError(t, err)
 	expected, err := bson.Marshal(bson.D{})
 	require.NoError(t, err)
@@ -52,7 +52,7 @@ func TestEmptyNewDMarshalsAsEmptyDocument(t *testing.T) {
 
 func TestNestedEmptyNewDMarshalsAsDocument(t *testing.T) {
 	doc := mongodb.NewD(mongodb.NewE("nested", mongodb.NewD()))
-	encoded, err := bson.Marshal(doc)
+	encoded, err := mongodb.Marshal(doc)
 	require.NoError(t, err)
 	expected, err := bson.Marshal(bson.D{{Key: "nested", Value: bson.D{}}})
 	require.NoError(t, err)
@@ -66,11 +66,11 @@ func TestObjectIDSerializationRoundTrips(t *testing.T) {
 }
 
 func assertObjectIDBSONRoundTrip(t *testing.T, id mongodb.ObjectID) {
-	encoded, err := bson.Marshal(mongodb.NewD(mongodb.NewE("_id", id)))
+	encoded, err := mongodb.Marshal(mongodb.NewD(mongodb.NewE("_id", id)))
 	require.NoError(t, err)
 
 	var result objectIDDocument
-	require.NoError(t, bson.Unmarshal(encoded, &result))
+	require.NoError(t, mongodb.Unmarshal(encoded, &result))
 	assert.Equal(t, id, result.ID)
 }
 
@@ -86,7 +86,7 @@ func assertObjectIDJSONRoundTrip(t *testing.T, id mongodb.ObjectID) {
 func TestEmptyNewAMarshalsAsArray(t *testing.T) {
 	doc := mongodb.NewD(mongodb.NewE("items", mongodb.NewA()))
 	require.NotNil(t, mongodb.NewA())
-	encoded, err := bson.Marshal(doc)
+	encoded, err := mongodb.Marshal(doc)
 	require.NoError(t, err)
 	expected, err := bson.Marshal(bson.D{{Key: "items", Value: bson.A{}}})
 	require.NoError(t, err)
@@ -100,7 +100,7 @@ func TestClientUsagePatterns(t *testing.T) {
 			mongodb.NewE(testStatusKey, testActiveVal),
 			mongodb.NewE("tags", mongodb.NewA("news", "tech")),
 		)
-		filterBytes, err := bson.Marshal(filter)
+		filterBytes, err := mongodb.Marshal(filter)
 		require.NoError(t, err)
 		require.NotEmpty(t, filterBytes)
 	})
@@ -113,7 +113,7 @@ func TestClientUsagePatterns(t *testing.T) {
 			mongodb.NewE("aggregate", "items"),
 			mongodb.NewE("pipeline", pipeline),
 		)
-		cmdBytes, err := bson.Marshal(cmdDoc)
+		cmdBytes, err := mongodb.Marshal(cmdDoc)
 		require.NoError(t, err)
 		require.NotEmpty(t, cmdBytes)
 	})

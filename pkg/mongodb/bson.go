@@ -56,3 +56,13 @@ func NewObjectID() ObjectID {
 func ObjectIDFromHex(s string) (ObjectID, error) {
 	return bson.ObjectIDFromHex(s)
 }
+
+// Marshal encodes val as a BSON document using the MongoDB driver's default registry.
+func Marshal(val any) ([]byte, error) {
+	return bson.Marshal(val)
+}
+
+// Unmarshal decodes the BSON document in data into val, which must be a non-nil pointer.
+func Unmarshal(data []byte, val any) error {
+	return bson.Unmarshal(data, val)
+}
