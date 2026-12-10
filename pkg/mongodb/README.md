@@ -99,6 +99,9 @@ The `pkg/mongodb` package provides full MongoDB operational handles without requ
   - `mongodb.ErrNilConfig`: Returned when internal configuration resolving is nil.
   - `mongodb.ErrNoDocuments`: Sentinel error alias (`var ErrNoDocuments = mongo.ErrNoDocuments`) returned when a query produces no documents; supports `errors.Is(err, mongodb.ErrNoDocuments)` checks.
 - **Process Exit Hook**: Intercepted during testing via `mongodb.SetExitFunc`.
+- **Serialization Helpers**:
+  - `mongodb.Marshal(val any) ([]byte, error)`: encodes a BSON document without importing the driver's `bson` package.
+  - `mongodb.Unmarshal(data []byte, val any) error`: decodes BSON into a target value through the public package.
 
 ### BSON Helpers & Document Construction
 
@@ -115,6 +118,26 @@ The `pkg/mongodb` package provides full MongoDB operational handles without requ
   - `mongodb.NewE(key string, value any) E`: Constructs a single BSON element with key and value.
   - `mongodb.NewM() M`: Constructs an empty unordered BSON map.
   - `mongodb.NewA(values ...any) A`: Constructs a BSON array; no arguments produce a non-nil empty array (`[]`).
+
+#### Example: BSON Serialization
+
+```go
+type UserDocument struct {
+	ID   mongodb.ObjectID `bson:"_id"`
+	Name string           `bson:"name"`
+}
+
+user := UserDocument{ID: mongodb.NewObjectID(), Name: "Ada"}
+encoded, err := mongodb.Marshal(user)
+if err != nil {
+	return err
+}
+
+var decoded UserDocument
+if err := mongodb.Unmarshal(encoded, &decoded); err != nil {
+	return err
+}
+```
 
 #### Example: Building Queries & Aggregations
 
