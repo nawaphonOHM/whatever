@@ -5,6 +5,10 @@ import "errors"
 const (
 	pathSeparator    = "/"
 	defaultAPIPrefix = "/api"
+
+	minStructuredDateUnixSeconds int64 = -999_999_999_999_999
+	maxStructuredDateUnixSeconds int64 = 999_999_999_999_999
+	maxStructuredDateNanoseconds       = 999_999_999
 )
 
 // Reserved path constants for framework-managed health probes.
@@ -35,6 +39,9 @@ var (
 	)
 	ErrInvalidMethod = errors.New(
 		"invalid HTTP method",
+	)
+	ErrInvalidDeprecation = errors.New(
+		"invalid deprecation metadata",
 	)
 	ErrMixedAPIGroups = errors.New(
 		"cannot mix standard and raw API registration groups in blueprint",

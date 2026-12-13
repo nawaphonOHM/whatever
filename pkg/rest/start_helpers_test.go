@@ -5,6 +5,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"os"
 	"syscall"
 	"testing"
 	"time"
@@ -55,8 +56,34 @@ func startRESTAsync(
 ) <-chan error {
 	errCh := make(chan error, 1)
 	go func() { errCh <- StartREST(bluePrint) }()
-	time.Sleep(startWait)
+	waitForRESTListener(errCh)
 	return errCh
+}
+
+func waitForRESTListener(errCh <-chan error) {
+	address := net.JoinHostPort(os.Getenv(envServerHost), os.Getenv(envServerPort))
+	deadline := time.Now().Add(shutdownWait)
+	for time.Now().Before(deadline) {
+		if waitForRESTListenerAttempt(address, errCh) {
+			return
+		}
+	}
+}
+
+func waitForRESTListenerAttempt(address string, errCh <-chan error) bool {
+	if len(errCh) > 0 || isRESTListenerAvailable(address) {
+		return true
+	}
+	time.Sleep(startWait)
+	return false
+}
+
+func isRESTListenerAvailable(address string) bool {
+	connection, err := net.DialTimeout("tcp", address, startWait)
+	if err != nil {
+		return false
+	}
+	return connection.Close() == nil
 }
 
 // waitErr waits for an error channel with timeout.

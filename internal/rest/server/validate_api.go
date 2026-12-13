@@ -45,7 +45,7 @@ func validateAPIEntry(api *contracts.ExportableAPI, apiIdx int, prefix contracts
 	if !api.Method.IsValid() {
 		return errInvalidMethodAt(apiIdx, api.Method)
 	}
-	return nil
+	return validateDeprecationMetadata(api, apiIdx, prefix)
 }
 
 // checkDuplicate marks a route key or reports collision.
@@ -73,9 +73,11 @@ func buildValidatedRoute(
 		return nil, err
 	}
 	return &validatedRoute{
-		Method:      methodStr,
-		Path:        fullPath,
-		Handler:     api.Handler,
-		Middlewares: api.Middleware,
+		Method:          methodStr,
+		Path:            fullPath,
+		Handler:         api.Handler,
+		Middlewares:     api.Middleware,
+		DeprecationDate: snapshotDeprecationDate(api.DeprecationDate),
+		DeprecationLink: api.DeprecationLink,
 	}, nil
 }

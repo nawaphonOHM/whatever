@@ -2,6 +2,8 @@ package server
 
 import (
 	"context"
+	"strconv"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/nawaphonOHM/whatever/v3/internal/logging/callstack"
@@ -10,9 +12,28 @@ import (
 )
 
 const (
-	msgMiddlewareFailed = "middleware execution failed"
-	msgHandlerFailed    = "handler execution failed"
+	msgMiddlewareFailed       = "middleware execution failed"
+	msgHandlerFailed          = "handler execution failed"
+	headerDeprecation         = "Deprecation"
+	headerLink                = "Link"
+	structuredDateDecimalBase = 10
+	routeHandlerExtraCapacity = 3
 )
+
+// wrapDeprecationDate sets the RFC 9745 structured-date response header.
+func wrapDeprecationDate(date time.Time) gin.HandlerFunc {
+	value := "@" + strconv.FormatInt(date.Unix(), structuredDateDecimalBase)
+	return func(ginCtx *gin.Context) {
+		ginCtx.Header(headerDeprecation, value)
+	}
+}
+
+func wrapDeprecationLink(link string) gin.HandlerFunc {
+	value := "<" + link + `>; rel="deprecation"`
+	return func(ginCtx *gin.Context) {
+		ginCtx.Writer.Header().Add(headerLink, value)
+	}
+}
 
 // logExecutionFailure emits the standardized ERROR record for a failed middleware or handler execution.
 // The decorated callbacks in wrapMiddleware and invokeHandler currently always return nil and
@@ -81,4 +102,16 @@ func buildHandlers(
 		handlers = append(handlers, wrapMiddleware(mw))
 	}
 	return append(handlers, wrapHandler(handler))
+}
+
+// buildRouteHandlers prepends route metadata handlers to the endpoint chain.
+func buildRouteHandlers(route *validatedRoute) []gin.HandlerFunc {
+	handlers := make([]gin.HandlerFunc, 0, len(route.Middlewares)+routeHandlerExtraCapacity)
+	if route.DeprecationDate != nil {
+		handlers = append(handlers, wrapDeprecationDate(*route.DeprecationDate))
+	}
+	if route.DeprecationLink != "" {
+		handlers = append(handlers, wrapDeprecationLink(route.DeprecationLink))
+	}
+	return append(handlers, buildHandlers(route.Middlewares, route.Handler)...)
 }

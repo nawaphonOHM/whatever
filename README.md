@@ -458,6 +458,35 @@ bp := rest.NewBluePrint().WithAPIs(
 )
 ```
 
+### Route Deprecation (RFC 9745)
+
+Mark a specific route and HTTP method as deprecated with `IsDeprecated` and an explicit `DeprecationDate`. Dates may be in the past or future; registration fails with `rest.ErrInvalidDeprecation` if the flag and date are inconsistent or the date is outside the supported structured-date range. An optional `DeprecationLink` advertises documentation and may also be configured without a date:
+
+```go
+import "time"
+
+deprecationDate := time.Date(2026, time.December, 13, 0, 0, 0, 0, time.UTC)
+
+deprecatedUserAPI := &rest.ExportableAPI{
+	Path:            "/:id",
+	Method:          rest.GET,
+	IsDeprecated:    true,
+	DeprecationDate: &deprecationDate,
+	DeprecationLink: "https://docs.example.com/deprecations/users",
+	Handler:         getUserHandler,
+}
+```
+
+Responses from that route include `Deprecation: @<unix-seconds>` and, when configured, `Link: <URI>; rel="deprecation"`. The link is added as a separate `Link` value, preserving values already set by earlier middleware. Metadata applies only to the registered path and method; it does not automatically affect other methods, related routes, `/health`, or `/ready`. Route metadata runs after global middleware, so a global short-circuit (including a CORS preflight) or an unmatched request does not receive these headers. Endpoint middleware that aborts does receive them, though downstream code can override response headers.
+
+For browser clients to read the values cross-origin, expose them through the existing CORS policy. Add both names to `expose-headers` in the YAML or JSON configured by `OHM9996_SERVER_CORS_YML_YAML` or `OHM9996_SERVER_CORS_JSON`:
+
+```yaml
+expose-headers:
+  - Deprecation
+  - Link
+```
+
 ### HTTP Methods
 
 The `pkg/rest` package exports typed integer constants for all standard HTTP methods:

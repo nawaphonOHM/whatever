@@ -14,7 +14,7 @@ func mountvalidatedRoutes(
 	routes []*validatedRoute,
 ) {
 	for _, route := range routes {
-		handlers := buildHandlers(route.Middlewares, route.Handler)
+		handlers := buildRouteHandlers(route)
 		engine.Handle(route.Method, route.Path, handlers...)
 	}
 }

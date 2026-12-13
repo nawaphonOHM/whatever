@@ -20,6 +20,8 @@ var (
 	ErrNilHandler = server.ErrNilHandler
 	// ErrInvalidMethod indicates an invalid HTTP method was provided.
 	ErrInvalidMethod = server.ErrInvalidMethod
+	// ErrInvalidDeprecation indicates invalid deprecation metadata was provided.
+	ErrInvalidDeprecation = server.ErrInvalidDeprecation
 	// ErrMixedAPIGroups indicates blueprints contain mixed standard and raw API registration groups.
 	ErrMixedAPIGroups = server.ErrMixedAPIGroups
 	// ErrInvalidRegistrationGroup indicates an invalid API registration group was specified.
