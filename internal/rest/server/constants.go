@@ -8,6 +8,7 @@ const (
 
 	minStructuredDateUnixSeconds int64 = -999_999_999_999_999
 	maxStructuredDateUnixSeconds int64 = 999_999_999_999_999
+	maxStructuredDateNanoseconds       = 999_999_999
 )
 
 // Reserved path constants for framework-managed health probes.

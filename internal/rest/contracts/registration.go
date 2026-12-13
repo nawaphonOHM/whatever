@@ -14,13 +14,13 @@ const (
 
 // ExportableAPI defines a single API route endpoint.
 type ExportableAPI struct {
-	Path            Pathz
 	Handler         Handler
+	DeprecationDate *time.Time
+	Path            Pathz
+	DeprecationLink string
 	Middleware      []Middleware
 	Method          HTTPMethod
 	IsDeprecated    bool
-	DeprecationDate *time.Time
-	DeprecationLink string
 }
 
 // RRestAPIRegistration groups APIs under a common prefix and version.

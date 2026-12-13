@@ -12,15 +12,17 @@ import (
 )
 
 const (
-	msgMiddlewareFailed = "middleware execution failed"
-	msgHandlerFailed    = "handler execution failed"
-	headerDeprecation   = "Deprecation"
-	headerLink          = "Link"
+	msgMiddlewareFailed       = "middleware execution failed"
+	msgHandlerFailed          = "handler execution failed"
+	headerDeprecation         = "Deprecation"
+	headerLink                = "Link"
+	structuredDateDecimalBase = 10
+	routeHandlerExtraCapacity = 3
 )
 
 // wrapDeprecationDate sets the RFC 9745 structured-date response header.
 func wrapDeprecationDate(date time.Time) gin.HandlerFunc {
-	value := "@" + strconv.FormatInt(date.Unix(), 10)
+	value := "@" + strconv.FormatInt(date.Unix(), structuredDateDecimalBase)
 	return func(ginCtx *gin.Context) {
 		ginCtx.Header(headerDeprecation, value)
 	}
@@ -104,7 +106,7 @@ func buildHandlers(
 
 // buildRouteHandlers prepends route metadata handlers to the endpoint chain.
 func buildRouteHandlers(route *validatedRoute) []gin.HandlerFunc {
-	handlers := make([]gin.HandlerFunc, 0, len(route.Middlewares)+3)
+	handlers := make([]gin.HandlerFunc, 0, len(route.Middlewares)+routeHandlerExtraCapacity)
 	if route.DeprecationDate != nil {
 		handlers = append(handlers, wrapDeprecationDate(*route.DeprecationDate))
 	}

@@ -10,11 +10,11 @@ import (
 // validatedRoute is a fully resolved route ready for engine mount.
 type validatedRoute struct {
 	Handler         contracts.Handler
+	DeprecationDate *time.Time
 	Path            string
 	Method          string
-	Middlewares     []contracts.Middleware
-	DeprecationDate *time.Time
 	DeprecationLink string
+	Middlewares     []contracts.Middleware
 }
 
 // registrationScan holds mutable validation state.
