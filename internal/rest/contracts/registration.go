@@ -1,5 +1,7 @@
 package contracts
 
+import "time"
+
 // APIGroup represents the API registration group mode.
 type APIGroup string
 
@@ -12,10 +14,13 @@ const (
 
 // ExportableAPI defines a single API route endpoint.
 type ExportableAPI struct {
-	Path       Pathz
-	Handler    Handler
-	Middleware []Middleware
-	Method     HTTPMethod
+	Path            Pathz
+	Handler         Handler
+	Middleware      []Middleware
+	Method          HTTPMethod
+	IsDeprecated    bool
+	DeprecationDate *time.Time
+	DeprecationLink string
 }
 
 // RRestAPIRegistration groups APIs under a common prefix and version.

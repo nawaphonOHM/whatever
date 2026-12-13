@@ -2,16 +2,19 @@ package server
 
 import (
 	"fmt"
+	"time"
 
 	"github.com/nawaphonOHM/whatever/v3/internal/rest/contracts"
 )
 
 // validatedRoute is a fully resolved route ready for engine mount.
 type validatedRoute struct {
-	Handler     contracts.Handler
-	Path        string
-	Method      string
-	Middlewares []contracts.Middleware
+	Handler         contracts.Handler
+	Path            string
+	Method          string
+	Middlewares     []contracts.Middleware
+	DeprecationDate *time.Time
+	DeprecationLink string
 }
 
 // registrationScan holds mutable validation state.

@@ -24,6 +24,11 @@ func TestSentinelErrors(t *testing.T) {
 			expected: server.ErrInvalidRegistrationGroup,
 			message:  "invalid API registration group",
 		},
+		{
+			err:      ErrInvalidDeprecation,
+			expected: server.ErrInvalidDeprecation,
+			message:  "invalid deprecation metadata",
+		},
 	}
 	for _, tc := range cases {
 		assert.NotNil(t, tc.err)
