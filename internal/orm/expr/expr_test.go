@@ -65,27 +65,27 @@ func TestExpressionVariants(t *testing.T) {
 	require.Equal(t, []any{expressionOne, "2", "x"}, args)
 }
 
-func TestCustomSelect(t *testing.T) {
+func TestOhmSelect(t *testing.T) {
 	field, _ := reflect.TypeFor[expressionRow]().FieldByName("Age")
 	set := NewSet(nil, testDialect{})
-	selectBuilder := set.CustomSelect()(&field)
+	selectBuilder := set.OhmSelect()(&field)
 	selectBuilder.From(`"records"`)
 	query, _ := selectBuilder.Build()
 	require.Equal(t, `SELECT "age" FROM "records"`, query)
 }
 
-func TestCustomFrom(t *testing.T) {
+func TestOhmFrom(t *testing.T) {
 	set := NewSet(nil, testDialect{})
-	fromBuilder := set.CustomFrom()("records")
+	fromBuilder := set.OhmFrom()("records")
 	fromQuery, _ := fromBuilder.Select(expressionOne).Build()
 	require.Equal(t, `SELECT 1 FROM "records"`, fromQuery)
 }
 
-func TestCustomWhere(t *testing.T) {
+func TestOhmWhere(t *testing.T) {
 	whereBuilder := sqlbuilder.PostgreSQL.NewSelectBuilder()
 	whereSet := NewSet(&whereBuilder.Cond, testDialect{})
 	where := sqlbuilder.NewWhereClause().AddWhereExpr(whereBuilder.Args, string(whereSet.Equal1("age", "7")))
-	whereQuery, whereArgs := whereSet.CustomWhere(whereBuilder)(where).Select(expressionOne).Build()
+	whereQuery, whereArgs := whereSet.OhmWhere(whereBuilder)(where).Select(expressionOne).Build()
 	require.Equal(t, `SELECT 1 WHERE "age" = $1`, whereQuery)
 	require.Equal(t, []any{"7"}, whereArgs)
 }

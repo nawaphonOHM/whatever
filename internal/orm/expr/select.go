@@ -7,7 +7,7 @@ import (
 	"github.com/nawaphonOHM/whatever/v3/internal/orm/contracts"
 )
 
-func (s *Set) CustomSelect() contracts.CustomSelect {
+func (s *Set) OhmSelect() contracts.OhmSelect {
 	return func(fields ...*reflect.StructField) *sqlbuilder.SelectBuilder {
 		builder := s.newSelectBuilder()
 		columns := make([]string, 0, len(fields))
@@ -23,7 +23,7 @@ func (s *Set) CustomSelect() contracts.CustomSelect {
 	}
 }
 
-func (s *Set) CustomFrom() contracts.CustomFrom {
+func (s *Set) OhmFrom() contracts.OhmFrom {
 	return func(tableNames ...contracts.TableName) *sqlbuilder.SelectBuilder {
 		builder := s.newSelectBuilder()
 		tables, err := s.quoteTables(tableNames)
@@ -35,7 +35,7 @@ func (s *Set) CustomFrom() contracts.CustomFrom {
 	}
 }
 
-func (s *Set) CustomWhere(builder *sqlbuilder.SelectBuilder) contracts.CustomWhere {
+func (s *Set) OhmWhere(builder *sqlbuilder.SelectBuilder) contracts.OhmWhere {
 	return func(where *sqlbuilder.WhereClause) *sqlbuilder.SelectBuilder {
 		if builder == nil || where == nil {
 			s.setError(contracts.ErrInvalidInstance)
