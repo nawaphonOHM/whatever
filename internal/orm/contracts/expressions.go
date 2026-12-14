@@ -7,31 +7,31 @@ import (
 	"github.com/huandu/go-sqlbuilder"
 )
 
-type CustomSelect func(...*reflect.StructField) *sqlbuilder.SelectBuilder
-type CustomFrom func(...TableName) *sqlbuilder.SelectBuilder
-type CustomWhere func(*sqlbuilder.WhereClause) *sqlbuilder.SelectBuilder
+type OhmSelect func(...*reflect.StructField) *sqlbuilder.SelectBuilder
+type OhmFrom func(...TableName) *sqlbuilder.SelectBuilder
+type OhmWhere func(*sqlbuilder.WhereClause) *sqlbuilder.SelectBuilder
 
-type CustomEqual1 func(string, string) Expression
-type CustomEqual2 func(*reflect.StructField, string) Expression
-type CustomEqual3 func(string, *reflect.StructField) Expression
-type CustomEqual4 func(*reflect.StructField, *reflect.StructField) Expression
+type OhmEqual1 func(string, string) Expression
+type OhmEqual2 func(*reflect.StructField, string) Expression
+type OhmEqual3 func(string, *reflect.StructField) Expression
+type OhmEqual4 func(*reflect.StructField, *reflect.StructField) Expression
 
-type CustomNotEqual1 func(string, string) Expression
-type CustomNotEqual2 func(*reflect.StructField, string) Expression
-type CustomNotEqual3 func(string, *reflect.StructField) Expression
-type CustomNotEqual4 func(*reflect.StructField, *reflect.StructField) Expression
+type OhmNotEqual1 func(string, string) Expression
+type OhmNotEqual2 func(*reflect.StructField, string) Expression
+type OhmNotEqual3 func(string, *reflect.StructField) Expression
+type OhmNotEqual4 func(*reflect.StructField, *reflect.StructField) Expression
 
-type CustomMoreThan1 func(string, string) Expression
-type CustomMoreThan2 func(*reflect.StructField, string) Expression
-type CustomMoreThan3 func(string, *reflect.StructField) Expression
-type CustomMoreThan4 func(*reflect.StructField, *reflect.StructField) Expression
+type OhmMoreThan1 func(string, string) Expression
+type OhmMoreThan2 func(*reflect.StructField, string) Expression
+type OhmMoreThan3 func(string, *reflect.StructField) Expression
+type OhmMoreThan4 func(*reflect.StructField, *reflect.StructField) Expression
 
-type CustomLessThan1 func(string, string) Expression
-type CustomLessThan2 func(*reflect.StructField, string) Expression
-type CustomLessThan3 func(string, *reflect.StructField) Expression
-type CustomLessThan4 func(*reflect.StructField, *reflect.StructField) Expression
+type OhmLessThan1 func(string, string) Expression
+type OhmLessThan2 func(*reflect.StructField, string) Expression
+type OhmLessThan3 func(string, *reflect.StructField) Expression
+type OhmLessThan4 func(*reflect.StructField, *reflect.StructField) Expression
 
-type CustomLike1 func(string, *regexp.Regexp) Expression
-type CustomLike2 func(*reflect.StructField, *regexp.Regexp) Expression
-type CustomNotLike1 func(string, *regexp.Regexp) Expression
-type CustomNotLike2 func(*reflect.StructField, *regexp.Regexp) Expression
+type OhmLike1 func(string, *regexp.Regexp) Expression
+type OhmLike2 func(*reflect.StructField, *regexp.Regexp) Expression
+type OhmNotLike1 func(string, *regexp.Regexp) Expression
+type OhmNotLike2 func(*reflect.StructField, *regexp.Regexp) Expression
