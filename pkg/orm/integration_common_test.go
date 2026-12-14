@@ -11,18 +11,14 @@ import (
 )
 
 const (
-	integrationInitialAge             = 36
-	integrationUpdatedAge             = 37
-	integrationQueryAge               = 36
-	integrationExecAge                = 40
-	integrationInsertedAge            = 42
-	integrationRecordID         int64 = 1
-	integrationAffectedRows     int64 = 1
-	integrationRestoredDDLCount       = 2
-	integrationBatchRecordCount       = 3
+	integrationInitialAge         = 36
+	integrationUpdatedAge         = 37
+	integrationQueryAge           = 36
+	integrationExecAge            = 40
+	integrationInsertedAge        = 42
+	integrationRecordID     int64 = 1
+	integrationAffectedRows int64 = 1
 )
-
-const integrationRecordTable = "orm_integration_records"
 
 type integrationRecord struct {
 	Name string `db:"name"`
@@ -30,11 +26,15 @@ type integrationRecord struct {
 	ID   int64  `db:"id"`
 }
 
-func (*integrationRecord) GetTableNameFor(reflect.Type) string { return integrationRecordTable }
+func (*integrationRecord) GetTableNameFor(reflect.Type) string { return "orm_integration_records" }
 
 func newIntegrationRepository(t *testing.T, client *orm.Client) *orm.Repository[*integrationRecord] {
 	t.Helper()
-	metadata := newIntegrationMetadata(t, client)
+	builder := integrationTableBuilder(client)
+	metadata, err := builder.Build()
+	if err != nil {
+		t.Fatal(err)
+	}
 	repository, err := orm.NewRepository(client, metadata)
 	if err != nil {
 		t.Fatal(err)
@@ -42,18 +42,8 @@ func newIntegrationRepository(t *testing.T, client *orm.Client) *orm.Repository[
 	return repository
 }
 
-func newIntegrationMetadata(t *testing.T, client *orm.Client) *orm.Metadata[*integrationRecord] {
-	t.Helper()
-	metadata, err := integrationTableBuilder(client).Build()
-	if err != nil {
-		t.Fatal(err)
-	}
-	return metadata
-}
-
 func integrationTableBuilder(client *orm.Client) *orm.TableBuilder[*integrationRecord] {
-	builder := orm.NewTable(&integrationRecord{}).PrimaryKey("ID").Identity("ID", orm.IdentityByDefault).
-		NotNull("Name").Index("ix_orm_age", "Age")
+	builder := orm.NewTable(&integrationRecord{}).PrimaryKey("ID").NotNull("Name").Index("ix_orm_age", "Age")
 	registerNamedFunctions(builder, client)
 	return builder
 }

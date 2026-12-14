@@ -13,19 +13,15 @@ func NewRepository[T contracts.TypedTable](
 	if client == nil {
 		return nil, crud.ErrNilClient
 	}
-	size, err := environmentReadBatchSize()
+	configuration, err := batchconfig.LoadConfig()
+	if err != nil {
+		return nil, err
+	}
+	size, err := configuration.Bytes()
 	if err != nil {
 		return nil, err
 	}
 	return crud.NewRepositoryWithReadBatchSize(client.Executor(), client.Dialect(), metadata, size)
-}
-
-func environmentReadBatchSize() (int64, error) {
-	configuration, err := batchconfig.LoadConfig()
-	if err != nil {
-		return 0, err
-	}
-	return configuration.Bytes()
 }
 
 func NewRepositoryWithReadBatchSize[T contracts.TypedTable](

@@ -28,8 +28,5 @@ func buildCustomizers(options *Options) []testcontainers.ContainerCustomizer {
 	if env := buildEnv(options); len(env) > 0 {
 		customizers = append(customizers, testcontainers.WithEnv(env))
 	}
-	if len(options.InitScripts) > 0 {
-		customizers = append(customizers, tcpostgres.WithInitScripts(options.InitScripts...))
-	}
 	return append(customizers, options.ContainerOptions...)
 }

@@ -15,22 +15,9 @@ import (
 const integrationStartupTimeout = 2 * time.Minute
 
 func startIntegrationClient(t *testing.T) (context.Context, *orm.Client) {
-	return startIntegrationClientWithOptions(t)
-}
-
-func startDDMIntegrationClient(t *testing.T) (context.Context, *orm.Client) {
-	return startIntegrationClientWithOptions(t,
-		pgcontainer.WithImage("postgres:18-alpine"),
-		pgcontainer.WithInitScripts("testdata/interest_ddm.sql"),
-	)
-}
-
-func startIntegrationClientWithOptions(
-	t *testing.T, options ...pgcontainer.Option,
-) (context.Context, *orm.Client) {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(t.Context(), integrationStartupTimeout)
-	container := startPostgresContainer(t, ctx, cancel, options...)
+	container := startPostgresContainer(t, ctx, cancel)
 	t.Cleanup(func() { terminatePostgresContainer(t, container, cancel) })
 	setConnectionEnvironment(t, ctx, container)
 	client := connectPostgresClient(t, ctx)
@@ -40,10 +27,9 @@ func startIntegrationClientWithOptions(
 
 func startPostgresContainer(
 	t *testing.T, ctx context.Context, cancel context.CancelFunc,
-	options ...pgcontainer.Option,
 ) *pgcontainer.Container {
 	t.Helper()
-	container, err := pgcontainer.Run(ctx, options...)
+	container, err := pgcontainer.Run(ctx)
 	if err != nil {
 		cancel()
 		t.Fatal(err)

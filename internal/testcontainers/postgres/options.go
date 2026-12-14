@@ -10,7 +10,6 @@ type Options struct {
 	Password         string
 	Database         string
 	Env              map[string]string
-	InitScripts      []string
 	ContainerOptions []testcontainers.ContainerCustomizer
 }
 
