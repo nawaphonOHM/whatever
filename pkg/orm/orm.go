@@ -1,14 +1,19 @@
-// Package orm provides a provider-neutral typed ORM facade.
+// Package orm provides a typed PostgreSQL ORM facade.
 package orm
 
 import (
+	"context"
+
 	"github.com/huandu/go-sqlbuilder"
 	"github.com/nawaphonOHM/whatever/v3/internal/orm/contracts"
 	"github.com/nawaphonOHM/whatever/v3/internal/orm/crud"
 	"github.com/nawaphonOHM/whatever/v3/internal/orm/expr"
+	"github.com/nawaphonOHM/whatever/v3/internal/orm/provider/postgres"
+	"github.com/nawaphonOHM/whatever/v3/internal/orm/provider/postgres/config"
 	"github.com/nawaphonOHM/whatever/v3/internal/orm/table"
 )
 
+type Client = postgres.Client
 type TypedTable = contracts.TypedTable
 type TableBuilder[T contracts.TypedTable] = table.Builder[T]
 type Metadata[T contracts.TypedTable] = table.Metadata[T]
@@ -21,6 +26,14 @@ func NewTable[T contracts.TypedTable](instance T) *TableBuilder[T] {
 	return table.NewBuilder(instance)
 }
 
+func Connect(ctx context.Context) (*Client, error) {
+	return postgres.Connect(ctx)
+}
+
 func Expressions[T contracts.TypedTable](metadata *Metadata[T], dialect Dialect, cond *sqlbuilder.Cond) *ExpressionSet {
 	return expr.NewSet(metadata, cond, dialect)
+}
+
+func SetExitFunc(exit func(int)) func(int) {
+	return config.SetExitFunc(exit)
 }
