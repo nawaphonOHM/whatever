@@ -1,0 +1,50 @@
+package table
+
+import (
+	"reflect"
+
+	"github.com/nawaphonOHM/whatever/v3/internal/orm/contracts"
+)
+
+func resolveIndexes[T contracts.TypedTable](builder *Builder[T], fields []reflect.StructField) (
+	uniqueKeys, indexes map[contracts.IndexName][]reflect.StructField,
+	err error,
+) {
+	uniqueKeys, err = resolveIndexMap(builder.uniqueKeys, fields)
+	if err != nil {
+		return nil, nil, err
+	}
+	indexes, err = resolveIndexMap(builder.indexes, fields)
+	return uniqueKeys, indexes, err
+}
+
+func resolveIndexMap(source map[contracts.IndexName][]string, fields []reflect.StructField) (
+	map[contracts.IndexName][]reflect.StructField,
+	error,
+) {
+	resolved := make(map[contracts.IndexName][]reflect.StructField, len(source))
+	for name, names := range source {
+		items, err := resolveIndex(name, names, fields)
+		if err != nil {
+			return nil, err
+		}
+		resolved[name] = items
+	}
+	return resolved, nil
+}
+
+func resolveIndex(
+	name contracts.IndexName, names []string, fields []reflect.StructField,
+) ([]reflect.StructField, error) {
+	if err := validateIndex(name, names); err != nil {
+		return nil, err
+	}
+	return resolveFields(names, fields)
+}
+
+func validateIndex(name contracts.IndexName, names []string) error {
+	if name == "" || len(names) == 0 {
+		return contracts.ErrEmptyIndex
+	}
+	return nil
+}

@@ -1,0 +1,60 @@
+package crud
+
+import (
+	"context"
+	"testing"
+
+	"github.com/nawaphonOHM/whatever/v3/internal/orm/contracts"
+	"github.com/stretchr/testify/require"
+)
+
+func TestInsertWritesGeneratedPrimaryKey(t *testing.T) {
+	executor := &fakeExecutor{rows: []fakeRow{{columns: []string{"id"}, values: []any{generatedRecordID}}}}
+	repository := testRepository(t, executor)
+	record := &testRecord{Name: testRecordName, Age: insertRecordAge}
+	err := repository.Insert(context.Background(), record)
+	require.NoError(t, err)
+	require.Equal(t, generatedRecordID, record.ID)
+	require.Equal(t, `INSERT INTO "records" ("name", "age") VALUES ($1, $2) RETURNING "id"`, executor.query)
+	require.Equal(t, []any{testRecordName, insertRecordAge}, executor.queryArgs)
+}
+
+func TestFindByPKScansMappedColumns(t *testing.T) {
+	executor := &fakeExecutor{rows: []fakeRow{{
+		columns: []string{"age", "id", "name"}, values: []any{foundRecordAge, foundRecordID, testRecordName},
+	}}}
+	repository := testRepository(t, executor)
+	record, err := repository.FindByPK(context.Background(), foundRecordID)
+	require.NoError(t, err)
+	require.Equal(t, &testRecord{ID: foundRecordID, Name: testRecordName, Age: foundRecordAge}, record)
+	require.Equal(t, `SELECT "name", "id", "age" FROM "records" WHERE "id" = $1`, executor.query)
+	require.Equal(t, []any{foundRecordID}, executor.queryArgs)
+}
+
+func TestFindByPKReturnsNotFound(t *testing.T) {
+	repository := testRepository(t, &fakeExecutor{})
+	_, err := repository.FindByPK(context.Background(), missingRecordID)
+	require.ErrorIs(t, err, contracts.ErrNotFound)
+}
+
+func TestUpdateUsesBoundFieldsAndPrimaryKey(t *testing.T) {
+	executor := &fakeExecutor{affected: 1}
+	repository := testRepository(t, executor)
+	err := repository.Update(context.Background(), &testRecord{
+		ID: updatedRecordID, Name: "Grace", Age: updatedRecordAge,
+	})
+	require.NoError(t, err)
+	require.Equal(t, `UPDATE "records" SET "name" = $1, "age" = $2 WHERE "id" = $3`, executor.execs[0])
+	require.Equal(t, []any{"Grace", updatedRecordAge, updatedRecordID}, executor.execArgs[0])
+	count, err := repository.Delete(context.Background(), updatedRecordID)
+	require.NoError(t, err)
+	require.Equal(t, int64(1), count)
+	require.Equal(t, `DELETE FROM "records" WHERE "id" = $1`, executor.execs[1])
+}
+
+func TestCreateSchemaRunsTableAndIndexStatements(t *testing.T) {
+	executor := &fakeExecutor{}
+	repository := testRepository(t, executor)
+	require.NoError(t, repository.CreateSchema(context.Background()))
+	require.Len(t, executor.execs, 2)
+}
