@@ -16,7 +16,7 @@ func newInspector(executor contracts.Executor) *schemaInspector {
 	return &schemaInspector{executor: executor}
 }
 
-func (i *schemaInspector) InspectTable(ctx context.Context, table contracts.QualifiedName) (*catalog.TableInfo, error) {
+func (i *schemaInspector) InspectTable(ctx context.Context, table string) (*catalog.TableInfo, error) {
 	if i == nil || i.executor == nil {
 		return nil, ErrNilClient
 	}
@@ -24,51 +24,28 @@ func (i *schemaInspector) InspectTable(ctx context.Context, table contracts.Qual
 }
 
 func inspectTableInfo(
-	ctx context.Context, executor contracts.Executor, name contracts.QualifiedName,
+	ctx context.Context, executor contracts.Executor, table string,
 ) (*catalog.TableInfo, error) {
-	columns, err := inspectColumns(ctx, executor, name)
+	columns, err := inspectColumns(ctx, executor, table)
 	if err != nil {
 		return nil, err
 	}
 	if len(columns) == 0 {
 		return nil, nil
 	}
-	return assembleInspectedTable(ctx, executor, name, columns)
+	return inspectTableIndexes(ctx, executor, table, columns)
 }
 
-func assembleInspectedTable(
-	ctx context.Context, executor contracts.Executor, name contracts.QualifiedName, columns []catalog.ColumnInfo,
+func inspectTableIndexes(
+	ctx context.Context, executor contracts.Executor, table string, columns []catalog.ColumnInfo,
 ) (*catalog.TableInfo, error) {
-	indexes, err := inspectTableIndexes(ctx, executor, name)
+	primaryKey, err := inspectPrimaryKey(ctx, executor, table)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("inspect primary key for %q: %w", table, err)
 	}
-	comments, err := inspectTableComments(ctx, executor, name)
+	indexes, err := inspectIndexes(ctx, executor, table)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("inspect indexes for %q: %w", table, err)
 	}
-	return &catalog.TableInfo{
-		Name: name.Table, Schema: name.Schema, Columns: columns,
-		PrimaryKey: indexes.primaryKey, Indexes: indexes.indexes,
-		Comment: comments.table, PrimaryKeyComment: comments.primaryKey, Checks: comments.checks,
-	}, nil
-}
-
-func inspectTableIndexes(ctx context.Context, executor contracts.Executor,
-	name contracts.QualifiedName,
-) (inspectedIndexes, error) {
-	primaryKey, err := inspectPrimaryKey(ctx, executor, name)
-	if err != nil {
-		return inspectedIndexes{}, fmt.Errorf("inspect primary key for %q: %w", name.Table, err)
-	}
-	indexes, err := inspectIndexes(ctx, executor, name)
-	if err != nil {
-		return inspectedIndexes{}, fmt.Errorf("inspect indexes for %q: %w", name.Table, err)
-	}
-	return inspectedIndexes{primaryKey: primaryKey, indexes: indexes}, nil
-}
-
-type inspectedIndexes struct {
-	primaryKey []string
-	indexes    []catalog.IndexInfo
+	return &catalog.TableInfo{Name: table, Columns: columns, PrimaryKey: primaryKey, Indexes: indexes}, nil
 }

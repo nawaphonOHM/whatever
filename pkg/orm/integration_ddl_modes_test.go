@@ -19,7 +19,7 @@ func TestPostgresDDLCreateDropsExistingRows(t *testing.T) {
 	record := &integrationRecord{Name: "existing", Age: integrationInitialAge}
 	require.NoError(t, repository.Insert(ctx, record))
 	applyDDLMode(t, ctx, client, metadata)
-	_, err = repository.FindByKey(ctx, &integrationRecord{ID: record.ID})
+	_, err = repository.FindByPK(ctx, record.ID)
 	require.ErrorIs(t, err, orm.ErrNotFound)
 }
 
@@ -29,7 +29,7 @@ func TestPostgresDDLCreateDropRemovesTableOnClose(t *testing.T) {
 	session, err := orm.ApplyDDLWithMode(ctx, client, orm.DDLCreateDrop, metadata)
 	require.NoError(t, err)
 	require.NoError(t, session.Close(ctx))
-	info, err := client.Inspector().InspectTable(ctx, orm.QualifiedName{Table: integrationRecordTable})
+	info, err := client.Inspector().InspectTable(ctx, integrationRecordTable)
 	require.NoError(t, err)
 	require.Nil(t, info)
 }
