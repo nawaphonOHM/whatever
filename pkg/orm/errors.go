@@ -36,10 +36,10 @@ var (
 	ErrNilProvider          = ddl.ErrNilProvider
 	ErrNilInspector         = ddl.ErrNilInspector
 	ErrNoTables             = ddl.ErrNoTables
-	ErrInvalidConfig     = config.ErrNilConfig
-	ErrMissingHost       = config.ErrMissingHost
-	ErrInvalidPort       = config.ErrInvalidPort
-	ErrInvalidSSLMode    = config.ErrInvalidSSL
-	ErrInvalidPool       = config.ErrInvalidPool
-	ErrInvalidTimeout    = config.ErrInvalidTime
+	ErrInvalidConfig        = config.ErrNilConfig
+	ErrMissingHost          = config.ErrMissingHost
+	ErrInvalidPort          = config.ErrInvalidPort
+	ErrInvalidSSLMode       = config.ErrInvalidSSL
+	ErrInvalidPool          = config.ErrInvalidPool
+	ErrInvalidTimeout       = config.ErrInvalidTime
 )
