@@ -1,27 +1,31 @@
 package orm
 
 import (
+	batchconfig "github.com/nawaphonOHM/whatever/v3/internal/orm/batch/config"
 	"github.com/nawaphonOHM/whatever/v3/internal/orm/contracts"
 	"github.com/nawaphonOHM/whatever/v3/internal/orm/crud"
 	"github.com/nawaphonOHM/whatever/v3/internal/orm/table"
-	batchconfig "github.com/nawaphonOHM/whatever/v3/internal/orm/batch/config"
 )
 
 func NewRepository[T contracts.TypedTable](
- client *Client, metadata *table.Metadata[T],
+	client *Client, metadata *table.Metadata[T],
 ) (*Repository[T], error) {
 	if client == nil {
 		return nil, crud.ErrNilClient
 	}
-	configuration, err := batchconfig.LoadConfig()
-	if err != nil {
-		return nil, err
-	}
-	size, err := configuration.Bytes()
+	size, err := environmentReadBatchSize()
 	if err != nil {
 		return nil, err
 	}
 	return crud.NewRepositoryWithReadBatchSize(client.Executor(), client.Dialect(), metadata, size)
+}
+
+func environmentReadBatchSize() (int64, error) {
+	configuration, err := batchconfig.LoadConfig()
+	if err != nil {
+		return 0, err
+	}
+	return configuration.Bytes()
 }
 
 func NewRepositoryWithReadBatchSize[T contracts.TypedTable](
