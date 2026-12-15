@@ -19,6 +19,7 @@ const (
 	integrationRecordID         int64 = 1
 	integrationAffectedRows     int64 = 1
 	integrationRestoredDDLCount       = 2
+	integrationBatchRecordCount       = 3
 )
 
 const integrationRecordTable = "orm_integration_records"
