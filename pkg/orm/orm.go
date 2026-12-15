@@ -21,12 +21,6 @@ func NewTable[T contracts.TypedTable](instance T) *TableBuilder[T] {
 	return table.NewBuilder(instance)
 }
 
-func NewRepository[T contracts.TypedTable](
-	executor Executor, dialect Dialect, metadata *Metadata[T],
-) (*Repository[T], error) {
-	return crud.NewRepository(executor, dialect, metadata)
-}
-
 func Expressions(dialect Dialect, cond *sqlbuilder.Cond) *ExpressionSet {
 	return expr.NewSet(cond, dialect)
 }

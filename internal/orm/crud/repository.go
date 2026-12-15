@@ -3,23 +3,36 @@ package crud
 import (
 	"reflect"
 
+	batchconfig "github.com/nawaphonOHM/whatever/v3/internal/orm/batch/config"
 	"github.com/nawaphonOHM/whatever/v3/internal/orm/contracts"
 	"github.com/nawaphonOHM/whatever/v3/internal/orm/table"
 )
 
 type Repository[T contracts.TypedTable] struct {
-	executor contracts.Executor
-	dialect  contracts.Dialect
-	metadata *table.Metadata[T]
+	executor       contracts.Executor
+	dialect        contracts.Dialect
+	metadata       *table.Metadata[T]
+	readBatchBytes int64
 }
 
 func NewRepository[T contracts.TypedTable](executor contracts.Executor, dialect contracts.Dialect,
 	metadata *table.Metadata[T],
 ) (*Repository[T], error) {
+	return NewRepositoryWithReadBatchSize(executor, dialect, metadata, batchconfig.DefaultReadBatchBytes)
+}
+
+func NewRepositoryWithReadBatchSize[T contracts.TypedTable](
+	executor contracts.Executor, dialect contracts.Dialect, metadata *table.Metadata[T], readBatchBytes int64,
+) (*Repository[T], error) {
+	if readBatchBytes <= 0 {
+		return nil, contracts.ErrInvalidReadBatchSize
+	}
 	if err := validateDependencies(executor, dialect, metadata); err != nil {
 		return nil, err
 	}
-	return &Repository[T]{executor: executor, dialect: dialect, metadata: metadata}, nil
+	return &Repository[T]{
+		executor: executor, dialect: dialect, metadata: metadata, readBatchBytes: readBatchBytes,
+	}, nil
 }
 
 func validateDependencies[T contracts.TypedTable](

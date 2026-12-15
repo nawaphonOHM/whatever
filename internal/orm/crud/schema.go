@@ -12,7 +12,9 @@ func (r *Repository[T]) CreateSchema(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	return executeSchemaStatements(ctx, r.executor, statements)
+	return r.write(ctx, func(txCtx context.Context) error {
+		return executeSchemaStatements(txCtx, r.executor, statements)
+	})
 }
 
 func executeSchemaStatements(ctx context.Context, executor contracts.Executor, statements []string) error {

@@ -54,3 +54,11 @@ defer session.Close(ctx)
 ```
 
 Use `orm.ApplyDDLWithMode` to select a mode directly in code. `create` and `create-drop` delete existing data, and `create-drop` may drop tables while requests are still winding down; reserve them for development and tests, never production.
+
+### Transactions and read batches
+
+Every non-read repository operation runs inside a transaction. Use `orm.WithTransaction` to group related writes; the provider supplies a transaction-scoped context, and repository writes inside it use nested transactions/savepoints.
+
+`orm.NewRepository` reads `OHM9996_ORM_READ_BATCH_SIZE`, defaulting to `20MB` (binary units). Values may be plain bytes or use `B`, `KB`/`KiB`, `MB`/`MiB`, or `GB`/`GiB`, case-insensitively. For explicit configuration, use `orm.NewRepositoryWithReadBatchSize` with a positive byte count.
+
+`FindAllInBatches` and `RunQueryInBatches` stream slices whose estimated record memory reaches the configured limit. A single record larger than the limit is delivered as a one-record batch, and a handler error stops the query. There is no write batch size: each write remains transactional. Batch handlers run while the query is open, so work that performs additional writes needs another available provider connection.

@@ -17,23 +17,33 @@ func (r *Repository[T]) scanRows(ctx context.Context, query string, args []any) 
 }
 
 func appendScannedRecord[T contracts.TypedTable](records *[]T, row contracts.Row) error {
-	record, err := newRecord[T]()
+	record, err := scanRecord[T](row)
 	if err != nil {
-		return err
-	}
-	return scanRecord(records, record, row)
-}
-
-func scanRecord[T contracts.TypedTable](records *[]T, record T, row contracts.Row) error {
-	targets, err := fieldmap.ScanTargets(record, row)
-	if err != nil {
-		return err
-	}
-	if err := row.Scan(targets...); err != nil {
 		return err
 	}
 	*records = append(*records, record)
 	return nil
+}
+
+func scanRecord[T contracts.TypedTable](row contracts.Row) (T, error) {
+	var zero T
+	record, err := newRecord[T]()
+	if err != nil {
+		return zero, err
+	}
+	return scanIntoRecord(record, row)
+}
+
+func scanIntoRecord[T contracts.TypedTable](record T, row contracts.Row) (T, error) {
+	var zero T
+	targets, err := fieldmap.ScanTargets(record, row)
+	if err != nil {
+		return zero, err
+	}
+	if err := row.Scan(targets...); err != nil {
+		return zero, err
+	}
+	return record, nil
 }
 
 func newRecord[T contracts.TypedTable]() (T, error) {
