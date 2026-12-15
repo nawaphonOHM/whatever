@@ -9,6 +9,6 @@ func (r *Repository[T]) Update(ctx context.Context, instance T) error {
 	if err != nil {
 		return err
 	}
-	_, err = r.executor.Exec(ctx, query, args...)
+	_, err = r.execWrite(ctx, query, args...)
 	return err
 }

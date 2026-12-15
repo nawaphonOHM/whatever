@@ -56,3 +56,12 @@ func testRepository(t *testing.T, executor *fakeExecutor) *Repository[*testRecor
 	require.NoError(t, err)
 	return repository
 }
+
+func testRepositoryWithBatchSize(t *testing.T, executor *fakeExecutor, size int64) *Repository[*testRecord] {
+	t.Helper()
+	metadata, err := table.NewBuilder(&testRecord{}).PrimaryKey("ID").Build()
+	require.NoError(t, err)
+	repository, err := NewRepositoryWithReadBatchSize(executor, testDialect{}, metadata, size)
+	require.NoError(t, err)
+	return repository
+}

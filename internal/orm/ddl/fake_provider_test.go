@@ -2,10 +2,7 @@ package ddl
 
 import (
 	"context"
-	"errors"
-	"reflect"
 
-	"github.com/huandu/go-sqlbuilder"
 	"github.com/nawaphonOHM/whatever/v3/internal/orm/catalog"
 	"github.com/nawaphonOHM/whatever/v3/internal/orm/contracts"
 )
@@ -35,10 +32,23 @@ func (p *fakeProvider) Inspector() catalog.Inspector {
 }
 
 type fakeExecutor struct {
-	failErr    error
-	statements []string
-	arguments  [][]any
-	failAt     int
+	failErr          error
+	statements       []string
+	arguments        [][]any
+	transactionDepth []int
+	executionDepth   []int
+	failAt           int
+}
+
+type fakeTransactionDepthKey struct{}
+
+func (e *fakeExecutor) InTx(ctx context.Context, fn func(context.Context) error) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	depth := transactionDepth(ctx) + 1
+	e.transactionDepth = append(e.transactionDepth, depth)
+	return fn(context.WithValue(ctx, fakeTransactionDepthKey{}, depth))
 }
 
 func (e *fakeExecutor) Exec(ctx context.Context, statement string, args ...any) (int64, error) {
@@ -47,6 +57,7 @@ func (e *fakeExecutor) Exec(ctx context.Context, statement string, args ...any) 
 	}
 	e.statements = append(e.statements, statement)
 	e.arguments = append(e.arguments, args)
+	e.executionDepth = append(e.executionDepth, transactionDepth(ctx))
 	if e.failAt == len(e.statements) {
 		return 0, e.failErr
 	}
@@ -57,37 +68,10 @@ func (*fakeExecutor) Query(context.Context, string, []any, func(contracts.Row) e
 	return nil
 }
 
-type fakeInspector struct {
-	tables map[string]*catalog.TableInfo
-	err    error
-	calls  []string
-}
-
-func (i *fakeInspector) InspectTable(ctx context.Context, name string) (*catalog.TableInfo, error) {
-	if err := ctx.Err(); err != nil {
-		return nil, err
+func transactionDepth(ctx context.Context) int {
+	depth, ok := ctx.Value(fakeTransactionDepthKey{}).(int)
+	if !ok {
+		return 0
 	}
-	i.calls = append(i.calls, name)
-	if i.err != nil {
-		return nil, i.err
-	}
-	return i.tables[name], nil
+	return depth
 }
-
-type fakeDialect struct{}
-
-func (fakeDialect) Flavor() sqlbuilder.Flavor { return sqlbuilder.PostgreSQL }
-func (fakeDialect) RegexOp(bool) string {
-	return "~"
-}
-
-func (fakeDialect) ColumnType(fieldType reflect.Type, isPrimaryKey bool) (string, error) {
-	_ = isPrimaryKey
-	typeName := map[reflect.Kind]string{reflect.Int: "INTEGER", reflect.String: "TEXT"}[fieldType.Kind()]
-	if typeName == "" {
-		return "", contracts.ErrUnsupportedType
-	}
-	return typeName, nil
-}
-
-func fakeInspectionError() error { return errors.New("inspection failed") }
