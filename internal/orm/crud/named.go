@@ -37,7 +37,7 @@ func (r *Repository[T]) RunExec(ctx context.Context, name contracts.SqlFunctionN
 	if err != nil {
 		return 0, err
 	}
-	return r.executor.Exec(ctx, sql, args...)
+	return r.execWrite(ctx, sql, args...)
 }
 
 func validExecKind(kind contracts.SqlFunctionKind) bool {

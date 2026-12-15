@@ -50,7 +50,7 @@ func runManager(ctx context.Context, manager *Manager) (*Session, error) {
 func sessionForMode(manager *Manager) *Session {
 	if manager.mode == modeCreateDrop {
 		return newSignalSession(func(ctx context.Context) error {
-			return dropTables(ctx, manager)
+			return dropTablesInTx(ctx, manager)
 		}, nil, nil)
 	}
 	return newSession(nil)

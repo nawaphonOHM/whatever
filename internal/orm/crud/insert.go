@@ -18,10 +18,16 @@ func (r *Repository[T]) Insert(ctx context.Context, instance T) error {
 	if err != nil {
 		return err
 	}
+	return r.write(ctx, func(txCtx context.Context) error {
+		return r.executeInsert(txCtx, instance, data)
+	})
+}
+
+func (r *Repository[T]) executeInsert(ctx context.Context, instance T, data insertData) error {
 	if data.returnsID {
 		return r.insertReturning(ctx, instance, data)
 	}
-	_, err = r.executor.Exec(ctx, data.query, data.args...)
+	_, err := r.executor.Exec(ctx, data.query, data.args...)
 	return err
 }
 

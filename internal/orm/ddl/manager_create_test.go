@@ -18,14 +18,20 @@ func TestCreateDropsInReverseAndCreatesInRegistrationOrder(t *testing.T) {
 	require.NoError(t, err)
 	session, err := manager.Apply(context.Background())
 	require.NoError(t, err)
+	require.Equal(t, []int{1, 1, 1, 1, 1, 1}, provider.executor.executionDepth)
+	assertCreateTableOrder(t, provider)
+	require.NoError(t, session.Close(context.Background()))
+	require.Len(t, provider.executor.statements, auditCreateStatementIndex+1)
+}
+
+func assertCreateTableOrder(t *testing.T, provider *fakeProvider) {
+	t.Helper()
 	require.Equal(t, []string{
 		schema.DropTableSQL("audits", provider.dialect.Flavor()),
 		schema.DropTableSQL("records", provider.dialect.Flavor()),
 	}, provider.executor.statements[:2])
 	require.Contains(t, provider.executor.statements[2], `CREATE TABLE IF NOT EXISTS "records"`)
 	require.Contains(t, provider.executor.statements[auditCreateStatementIndex], `CREATE TABLE IF NOT EXISTS "audits"`)
-	require.NoError(t, session.Close(context.Background()))
-	require.Len(t, provider.executor.statements, auditCreateStatementIndex+1)
 }
 
 func TestCreateDropSessionDropsTablesOnlyOnce(t *testing.T) {
@@ -43,6 +49,7 @@ func assertSessionCloseDropsOnce(t *testing.T, session *Session, executor *fakeE
 	t.Helper()
 	require.NoError(t, session.Close(context.Background()))
 	require.Len(t, executor.statements, initial+createDropStatementCount)
+	require.Equal(t, []int{1, 1}, executor.transactionDepth)
 	require.NoError(t, session.Close(context.Background()))
 	require.Len(t, executor.statements, initial+createDropStatementCount)
 }

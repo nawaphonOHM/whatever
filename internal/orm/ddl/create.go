@@ -10,10 +10,18 @@ import (
 )
 
 func applyCreate(ctx context.Context, manager *Manager) error {
-	if err := dropTables(ctx, manager); err != nil {
-		return err
-	}
-	return createTables(ctx, manager)
+	return manager.executor.InTx(ctx, func(txCtx context.Context) error {
+		if err := dropTables(txCtx, manager); err != nil {
+			return err
+		}
+		return createTables(txCtx, manager)
+	})
+}
+
+func dropTablesInTx(ctx context.Context, manager *Manager) error {
+	return manager.executor.InTx(ctx, func(txCtx context.Context) error {
+		return dropTables(txCtx, manager)
+	})
 }
 
 func dropTables(ctx context.Context, manager *Manager) error {

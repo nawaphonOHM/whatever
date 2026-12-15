@@ -8,8 +8,14 @@ import (
 )
 
 func applyUpdate(ctx context.Context, manager *Manager) error {
-	for _, table := range manager.tables {
-		updateTable(ctx, manager, table)
+	err := manager.executor.InTx(ctx, func(txCtx context.Context) error {
+		for _, table := range manager.tables {
+			updateTable(txCtx, manager, table)
+		}
+		return nil
+	})
+	if err != nil {
+		logUpdateTransactionFailure(ctx, err)
 	}
 	return nil
 }

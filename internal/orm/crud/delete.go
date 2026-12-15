@@ -7,5 +7,5 @@ func (r *Repository[T]) Delete(ctx context.Context, key any) (int64, error) {
 	if err != nil {
 		return 0, err
 	}
-	return r.executor.Exec(ctx, query, args...)
+	return r.execWrite(ctx, query, args...)
 }
