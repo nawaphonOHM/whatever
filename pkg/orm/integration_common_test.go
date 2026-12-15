@@ -11,14 +11,17 @@ import (
 )
 
 const (
-	integrationInitialAge         = 36
-	integrationUpdatedAge         = 37
-	integrationQueryAge           = 36
-	integrationExecAge            = 40
-	integrationInsertedAge        = 42
-	integrationRecordID     int64 = 1
-	integrationAffectedRows int64 = 1
+	integrationInitialAge             = 36
+	integrationUpdatedAge             = 37
+	integrationQueryAge               = 36
+	integrationExecAge                = 40
+	integrationInsertedAge            = 42
+	integrationRecordID         int64 = 1
+	integrationAffectedRows     int64 = 1
+	integrationRestoredDDLCount       = 2
 )
+
+const integrationRecordTable = "orm_integration_records"
 
 type integrationRecord struct {
 	Name string `db:"name"`
@@ -26,20 +29,25 @@ type integrationRecord struct {
 	ID   int64  `db:"id"`
 }
 
-func (*integrationRecord) GetTableNameFor(reflect.Type) string { return "orm_integration_records" }
+func (*integrationRecord) GetTableNameFor(reflect.Type) string { return integrationRecordTable }
 
 func newIntegrationRepository(t *testing.T, client *orm.Client) *orm.Repository[*integrationRecord] {
 	t.Helper()
-	builder := integrationTableBuilder(client)
-	metadata, err := builder.Build()
-	if err != nil {
-		t.Fatal(err)
-	}
+	metadata := newIntegrationMetadata(t, client)
 	repository, err := orm.NewRepository(client, metadata)
 	if err != nil {
 		t.Fatal(err)
 	}
 	return repository
+}
+
+func newIntegrationMetadata(t *testing.T, client *orm.Client) *orm.Metadata[*integrationRecord] {
+	t.Helper()
+	metadata, err := integrationTableBuilder(client).Build()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return metadata
 }
 
 func integrationTableBuilder(client *orm.Client) *orm.TableBuilder[*integrationRecord] {
