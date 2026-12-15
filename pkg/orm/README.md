@@ -32,3 +32,25 @@ if err := repository.CreateSchema(ctx); err != nil {
 Named callbacks are registered with `Query`, `Update`, `Delete`, and `Insert`. They receive a prefilled, dialect-specific builder and runtime parameters, then return the built SQL and its argument slice. `RunExec` takes a kind (`orm.FunctionUpdate`, `orm.FunctionDelete`, or `orm.FunctionInsert`). Unknown names return `orm.ErrUnknownFunction`.
 
 `orm.Expressions(dialect, &builder.Cond)` provides bound comparison and regex helpers. `Like`/`NotLike` accept `*regexp.Regexp` and use the selected dialect's regex operators.
+
+### DDL modes
+
+`orm.ApplyDDL(ctx, provider, tables...)` applies the mode from `OHM9996_ORM_DDL_MODE` and returns a session. The variable is trimmed and case-insensitive; its default is `none`.
+
+| Mode | Startup behavior |
+|---|---|
+| `none` | Do not inspect or modify the database. |
+| `validate` | Compare declared columns, types, nullability, primary key, and indexes; report every mismatch at ERROR and exit abnormally. Extra database columns and indexes are ignored. |
+| `update` | Add missing tables, columns, and indexes only. Applied statements and unfixable drift are logged at WARN; extra objects remain untouched. Missing `NOT NULL` columns are added nullable, with a warning. |
+| `create` | Drop registered tables in reverse order with `CASCADE`, then create them in registration order. |
+| `create-drop` | Same as `create`; on SIGINT/SIGTERM, drop the tables once and re-raise the signal. `Close(ctx)` also drops them once. |
+
+```go
+session, err := orm.ApplyDDL(ctx, provider, usersMetadata, ordersMetadata)
+if err != nil {
+	return err
+}
+defer session.Close(ctx)
+```
+
+Use `orm.ApplyDDLWithMode` to select a mode directly in code. `create` and `create-drop` delete existing data, and `create-drop` may drop tables while requests are still winding down; reserve them for development and tests, never production.

@@ -9,7 +9,6 @@ import (
 	"github.com/huandu/go-sqlbuilder"
 	"github.com/nawaphonOHM/whatever/v3/internal/orm/contracts"
 	"github.com/nawaphonOHM/whatever/v3/internal/orm/fieldmap"
-	"github.com/nawaphonOHM/whatever/v3/internal/orm/table"
 )
 
 type indexSpec struct {
@@ -18,7 +17,7 @@ type indexSpec struct {
 	unique bool
 }
 
-func createIndexes[T contracts.TypedTable](metadata *table.Metadata[T], dialect contracts.Dialect) ([]string, error) {
+func createIndexes(metadata contracts.TableSchema, dialect contracts.Dialect) ([]string, error) {
 	specs := append(indexSpecs(metadata.UniqueKeys(), true), indexSpecs(metadata.Indexes(), false)...)
 	statements := make([]string, 0, len(specs))
 	for _, spec := range specs {

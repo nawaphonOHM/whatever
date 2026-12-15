@@ -8,12 +8,9 @@ import (
 
 	"github.com/nawaphonOHM/whatever/v3/internal/orm/contracts"
 	"github.com/nawaphonOHM/whatever/v3/internal/orm/fieldmap"
-	"github.com/nawaphonOHM/whatever/v3/internal/orm/table"
 )
 
-func columnDefinitions[T contracts.TypedTable](
-	metadata *table.Metadata[T], dialect contracts.Dialect,
-) ([]string, error) {
+func columnDefinitions(metadata contracts.TableSchema, dialect contracts.Dialect) ([]string, error) {
 	fields := metadata.Fields()
 	primaryKey := metadata.PrimaryKey()
 	notNulls := fieldNames(metadata.NotNullFields())

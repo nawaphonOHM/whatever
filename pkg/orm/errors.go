@@ -3,6 +3,7 @@ package orm
 import (
 	"github.com/nawaphonOHM/whatever/v3/internal/orm/contracts"
 	"github.com/nawaphonOHM/whatever/v3/internal/orm/crud"
+	"github.com/nawaphonOHM/whatever/v3/internal/orm/ddl"
 )
 
 var (
@@ -25,4 +26,9 @@ var (
 	ErrNilExecutor       = crud.ErrNilExecutor
 	ErrNilDialect        = crud.ErrNilDialect
 	ErrNoUpdatableFields = crud.ErrNoUpdatableFields
+	ErrInvalidDDLMode    = contracts.ErrInvalidDDLMode
+	ErrSchemaMismatch    = ddl.ErrSchemaMismatch
+	ErrNilProvider       = ddl.ErrNilProvider
+	ErrNilInspector      = ddl.ErrNilInspector
+	ErrNoTables          = ddl.ErrNoTables
 )
