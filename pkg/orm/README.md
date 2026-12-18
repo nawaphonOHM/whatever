@@ -1,6 +1,6 @@
 # Typed ORM
 
-`pkg/orm` provides provider-neutral typed CRUD, schema generation, named sqlbuilder callbacks, and expression helpers. Table fields must be exported and have a valid `db` tag; `db:"-"` excludes a field. `GetTableNameFor` receives the underlying struct type and should return a single identifier.
+`pkg/orm` provides typed PostgreSQL CRUD, schema generation, named sqlbuilder callbacks, and expression helpers. Table fields must be exported and have a valid `db` tag; `db:"-"` excludes a field. `GetTableNameFor` receives the underlying struct type and should return a single identifier.
 
 ```go
 type User struct {
@@ -16,7 +16,12 @@ metadata, err := orm.NewTable(&User{}).
 if err != nil {
 	return err
 }
-repository, err := orm.NewRepository(executor, dialect, metadata)
+client, err := orm.Connect(ctx)
+if err != nil {
+	return err
+}
+defer client.Close()
+repository, err := orm.NewRepository(client, metadata)
 if err != nil {
 	return err
 }
@@ -31,7 +36,7 @@ if err := repository.CreateSchema(ctx); err != nil {
 
 Named callbacks are registered with `Query`, `Update`, `Delete`, and `Insert`. They receive a prefilled, dialect-specific builder and runtime parameters, then return the built SQL and its argument slice. `RunExec` takes a kind (`orm.FunctionUpdate`, `orm.FunctionDelete`, or `orm.FunctionInsert`). Unknown names return `orm.ErrUnknownFunction`.
 
-`orm.Expressions(dialect, &builder.Cond)` provides bound comparison and regex helpers. `Like`/`NotLike` accept `*regexp.Regexp` and use the selected dialect's regex operators.
+`orm.Expressions(client, &builder.Cond)` provides bound comparison and regex helpers. `Like`/`NotLike` accept `*regexp.Regexp` and use PostgreSQL `~`/`!~` operators.
 
 ### DDL modes
 
@@ -46,7 +51,12 @@ Named callbacks are registered with `Query`, `Update`, `Delete`, and `Insert`. T
 | `create-drop` | Same as `create`; on SIGINT/SIGTERM, drop the tables once and re-raise the signal. `Close(ctx)` also drops them once. |
 
 ```go
-session, err := orm.ApplyDDL(ctx, provider, usersMetadata, ordersMetadata)
+client, err := orm.Connect(ctx)
+if err != nil {
+	return err
+}
+defer client.Close()
+session, err := orm.ApplyDDL(ctx, client, usersMetadata, ordersMetadata)
 if err != nil {
 	return err
 }
@@ -62,3 +72,5 @@ Every non-read repository operation runs inside a transaction. Use `orm.WithTran
 `orm.NewRepository` reads `OHM9996_ORM_READ_BATCH_SIZE`, defaulting to `20MB` (binary units). Values may be plain bytes or use `B`, `KB`/`KiB`, `MB`/`MiB`, or `GB`/`GiB`, case-insensitively. For explicit configuration, use `orm.NewRepositoryWithReadBatchSize` with a positive byte count.
 
 `FindAllInBatches` and `RunQueryInBatches` stream slices whose estimated record memory reaches the configured limit. A single record larger than the limit is delivered as a one-record batch, and a handler error stops the query. There is no write batch size: each write remains transactional. Batch handlers run while the query is open, so work that performs additional writes needs another available provider connection.
+
+Connection settings use `OHM9996_POSTGRES_*`: `HOST` is required; defaults include `PORT=5432`, `SSL_MODE=prefer`, `CONNECT_TIMEOUT=10s`, `MAX_CONN_IDLE_TIME=10m`, `MAX_CONNS=10`, and `MIN_CONNS=0`. `DATABASE`, `USERNAME`, `PASSWORD`, and `APP_NAME` default to empty strings.
