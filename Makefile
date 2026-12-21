@@ -35,7 +35,7 @@ vet: ## Run go vet analysis
 
 .PHONY: lint
 lint: ## Run golangci-lint (or go vet if golangci-lint not installed)
-	(./ai-stupidly-bypass-lint-rule-prevention.sh || exit 1) && @which golangci-lint > /dev/null 2>&1 && golangci-lint run || (echo "golangci-lint not found in PATH; running go vet ./..." && go vet ./...)
+	(bash ./ai-cheat-detector.sh || exit 1) && @which golangci-lint > /dev/null 2>&1 && golangci-lint run || (echo "golangci-lint not found in PATH; running go vet ./..." && go vet ./...)
 
 .PHONY: tidy
 tidy: ## Tidy and verify Go module dependencies
@@ -46,4 +46,3 @@ tidy: ## Tidy and verify Go module dependencies
 clean: ## Clean temporary test coverage and artifact files
 	rm -rf bin tmp coverage.out coverage.html profile.out
 	@echo "Cleaned build and test artifacts"
-
