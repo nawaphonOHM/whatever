@@ -35,7 +35,13 @@ vet: ## Run go vet analysis
 
 .PHONY: lint
 lint: ## Run golangci-lint (or go vet if golangci-lint not installed)
-	(bash ./ai-cheat-detector.sh || exit 1) && @which golangci-lint > /dev/null 2>&1 && golangci-lint run || (echo "golangci-lint not found in PATH; running go vet ./..." && go vet ./...)
+	bash ./ai-cheat-detector.sh
+	@if command -v golangci-lint >/dev/null 2>&1; then \
+		golangci-lint run --timeout=5m; \
+	else \
+		printf '%s\n' 'golangci-lint not found; running go vet instead'; \
+		go vet ./...; \
+	fi
 
 .PHONY: tidy
 tidy: ## Tidy and verify Go module dependencies
