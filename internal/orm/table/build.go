@@ -1,0 +1,81 @@
+package table
+
+import (
+	"reflect"
+
+	"github.com/nawaphonOHM/whatever/v3/internal/orm/contracts"
+)
+
+type buildInput struct {
+	tableName string
+	fields    []reflect.StructField
+}
+
+func (b *Builder[T]) Build() (*Metadata[T], error) {
+	return buildMetadata(b)
+}
+
+func buildMetadata[T contracts.TypedTable](b *Builder[T]) (*Metadata[T], error) {
+	input, err := prepare(b.instance)
+	if err != nil {
+		return nil, err
+	}
+	resolved, err := resolveMetadata(b, input.fields)
+	if err != nil {
+		return nil, err
+	}
+	return makeMetadata(b, input, resolved), nil
+}
+
+func resolveMetadata[T contracts.TypedTable](
+	b *Builder[T], fields []reflect.StructField,
+) (resolvedMetadata, error) {
+	primaryKey, notNulls, err := resolvePrimaryFields(b, fields)
+	if err != nil {
+		return resolvedMetadata{}, err
+	}
+	uniqueKeys, indexes, err := resolveIndexes(b, fields)
+	if err != nil {
+		return resolvedMetadata{}, err
+	}
+	resolved := resolvedMetadata{
+		primaryKey: primaryKey, notNulls: notNulls,
+		uniqueKeys: uniqueKeys, indexes: indexes,
+	}
+	return validateResolved(b, fields, resolved)
+}
+
+func validateResolved[T contracts.TypedTable](
+	b *Builder[T], fields []reflect.StructField, resolved resolvedMetadata,
+) (resolvedMetadata, error) {
+	if err := runChecks(b.checks, fields); err != nil {
+		return resolvedMetadata{}, err
+	}
+	return resolved, nil
+}
+
+func resolvePrimaryFields[T contracts.TypedTable](
+	b *Builder[T], fields []reflect.StructField,
+) (reflect.StructField, []reflect.StructField, error) {
+	primaryKey, err := resolvePrimaryKey(b.primaryKey, fields)
+	if err != nil {
+		return reflect.StructField{}, nil, err
+	}
+	notNulls, err := resolveFields(b.notNulls, fields)
+	if err != nil {
+		return reflect.StructField{}, nil, err
+	}
+	return primaryKey, notNulls, nil
+}
+
+func resolveFields(names []string, fields []reflect.StructField) ([]reflect.StructField, error) {
+	resolved := make([]reflect.StructField, 0, len(names))
+	for _, name := range names {
+		field, err := resolveField(name, fields)
+		if err != nil {
+			return nil, err
+		}
+		resolved = append(resolved, field)
+	}
+	return resolved, nil
+}
