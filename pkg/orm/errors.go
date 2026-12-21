@@ -4,6 +4,7 @@ import (
 	"github.com/nawaphonOHM/whatever/v3/internal/orm/contracts"
 	"github.com/nawaphonOHM/whatever/v3/internal/orm/crud"
 	"github.com/nawaphonOHM/whatever/v3/internal/orm/ddl"
+	"github.com/nawaphonOHM/whatever/v3/internal/orm/provider/postgres/config"
 )
 
 var (
@@ -35,4 +36,10 @@ var (
 	ErrNilProvider          = ddl.ErrNilProvider
 	ErrNilInspector         = ddl.ErrNilInspector
 	ErrNoTables             = ddl.ErrNoTables
+	ErrInvalidConfig        = config.ErrNilConfig
+	ErrMissingHost          = config.ErrMissingHost
+	ErrInvalidPort          = config.ErrInvalidPort
+	ErrInvalidSSLMode       = config.ErrInvalidSSL
+	ErrInvalidPool          = config.ErrInvalidPool
+	ErrInvalidTimeout       = config.ErrInvalidTime
 )

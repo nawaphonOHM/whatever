@@ -45,6 +45,6 @@ func TestWithTransactionRunsCallback(t *testing.T) {
 func TestNewRepositoryRejectsInvalidBatchSizeEnvironment(t *testing.T) {
 	t.Setenv("OHM9996_ORM_READ_BATCH_SIZE", "invalid")
 	var metadata *Metadata[*ddlFacadeRecord]
-	_, err := NewRepository[*ddlFacadeRecord](nil, nil, metadata)
+	_, err := NewRepository[*ddlFacadeRecord](&Client{}, metadata)
 	require.ErrorIs(t, err, ErrInvalidReadBatchSize)
 }

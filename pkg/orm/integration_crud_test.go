@@ -1,0 +1,43 @@
+//go:build testcontainers
+
+package orm_test
+
+import (
+	"context"
+	"testing"
+
+	"github.com/nawaphonOHM/whatever/v3/pkg/orm"
+	"github.com/stretchr/testify/require"
+)
+
+func TestPostgresCRUDRoundTrip(t *testing.T) {
+	ctx, client := startIntegrationClient(t)
+	repository := newIntegrationRepository(t, client)
+	require.NoError(t, repository.CreateSchema(ctx))
+	record := &integrationRecord{Name: "Ada Lovelace", Age: integrationInitialAge}
+	require.NoError(t, repository.Insert(ctx, record))
+	require.NotZero(t, record.ID)
+	assertUpdatedRecord(t, ctx, repository, record)
+	assertDeletedRecord(t, ctx, repository, record.ID)
+}
+
+func assertUpdatedRecord(
+	t *testing.T, ctx context.Context, repository *orm.Repository[*integrationRecord], record *integrationRecord,
+) {
+	record.Age = integrationUpdatedAge
+	require.NoError(t, repository.Update(ctx, record))
+	found, err := repository.FindByPK(ctx, record.ID)
+	require.NoError(t, err)
+	require.Equal(t, integrationUpdatedAge, found.Age)
+	all, err := repository.FindAll(ctx)
+	require.NoError(t, err)
+	require.Len(t, all, 1)
+}
+
+func assertDeletedRecord(t *testing.T, ctx context.Context, repository *orm.Repository[*integrationRecord], id int64) {
+	count, err := repository.Delete(ctx, id)
+	require.NoError(t, err)
+	require.Equal(t, int64(1), count)
+	_, err = repository.FindByPK(ctx, id)
+	require.ErrorIs(t, err, orm.ErrNotFound)
+}
