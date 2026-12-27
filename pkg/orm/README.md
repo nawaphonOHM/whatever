@@ -31,7 +31,13 @@ if err := repository.CreateSchema(ctx); err != nil {
 
 Named callbacks are registered with `Query`, `Update`, `Delete`, and `Insert`. They receive a prefilled, dialect-specific builder and runtime parameters, then return the built SQL and its argument slice. `RunExec` takes a kind (`orm.FunctionUpdate`, `orm.FunctionDelete`, or `orm.FunctionInsert`). Unknown names return `orm.ErrUnknownFunction`.
 
-`orm.Expressions(dialect, &builder.Cond)` provides bound comparison and regex helpers. `Like`/`NotLike` accept `*regexp.Regexp` and use the selected dialect's regex operators.
+`orm.Expressions(metadata, dialect, &builder.Cond)` binds comparison and regex helpers to one table. Column and table references must belong to that metadata. Compose helper-created conditions with `And` or `Or`, then pass the result to `OhmWhere`; raw `sqlbuilder.WhereClause` values are not accepted, and values remain bound arguments.
+
+```go
+set := orm.Expressions(metadata, dialect, &builder.Cond)
+condition := set.And(set.Equal1("age", "42"), set.Like1("name", regexp.MustCompile("^A")))
+builder = set.OhmWhere(builder)(condition)
+```
 
 ### DDL modes
 

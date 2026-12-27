@@ -20,6 +20,9 @@ var (
 	ErrEmptyIndex           = contracts.ErrEmptyIndex
 	ErrMissingTableName     = contracts.ErrMissingTableName
 	ErrInvalidTableName     = contracts.ErrInvalidTableName
+	ErrUnknownTable         = contracts.ErrUnknownTable
+	ErrInvalidExpression    = contracts.ErrInvalidExpression
+	ErrForeignExpression    = contracts.ErrForeignExpression
 	ErrNoRows               = contracts.ErrNoRows
 	ErrInvalidReadBatchSize = contracts.ErrInvalidReadBatchSize
 	ErrNilBatchHandler      = contracts.ErrNilBatchHandler

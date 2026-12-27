@@ -40,5 +40,5 @@ func (s *Set) regexExpression(left string, pattern *regexp.Regexp, negate bool, 
 	if pattern == nil {
 		return expressionError(s, contracts.ErrInvalidInstance)
 	}
-	return contracts.Expression(left + " " + s.dialect.RegexOp(negate) + " " + s.cond.Var(pattern.String()))
+	return s.newExpression(left + " " + s.dialect.RegexOp(negate) + " " + s.cond.Var(pattern.String()))
 }

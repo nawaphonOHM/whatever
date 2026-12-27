@@ -17,7 +17,11 @@ type SqlFunctionKind uint8
 type IndexName string
 type TableName string
 type QueryColumn *reflect.StructField
-type Expression string
+
+type Expression struct {
+	owner *ExpressionOwner
+	query string
+}
 
 const (
 	FunctionUpdate SqlFunctionKind = iota + 1

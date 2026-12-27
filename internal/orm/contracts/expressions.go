@@ -9,7 +9,7 @@ import (
 
 type OhmSelect func(...*reflect.StructField) *sqlbuilder.SelectBuilder
 type OhmFrom func(...TableName) *sqlbuilder.SelectBuilder
-type OhmWhere func(*sqlbuilder.WhereClause) *sqlbuilder.SelectBuilder
+type OhmWhere func(Expression) *sqlbuilder.SelectBuilder
 
 type OhmEqual1 func(string, string) Expression
 type OhmEqual2 func(*reflect.StructField, string) Expression

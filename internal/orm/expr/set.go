@@ -7,26 +7,28 @@ import (
 	"github.com/huandu/go-sqlbuilder"
 	"github.com/nawaphonOHM/whatever/v3/internal/orm/contracts"
 	"github.com/nawaphonOHM/whatever/v3/internal/orm/fieldmap"
+	"github.com/nawaphonOHM/whatever/v3/internal/orm/table"
 )
 
 var expressionIdentifierPattern = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
 
 type Set struct {
-	cond    *sqlbuilder.Cond
-	dialect contracts.Dialect
-	err     error
+	cond      *sqlbuilder.Cond
+	columns   map[string]struct{}
+	owner     *contracts.ExpressionOwner
+	dialect   contracts.Dialect
+	err       error
+	tableName string
 }
 
-func NewSet(cond *sqlbuilder.Cond, dialect contracts.Dialect) *Set {
-	set := &Set{cond: ensureCondition(cond), dialect: dialect}
-	if dialect == nil {
-		set.err = contracts.ErrInvalidDialect
-		return set
+func NewSet[T contracts.TypedTable](
+	metadata *table.Metadata[T], cond *sqlbuilder.Cond, dialect contracts.Dialect,
+) *Set {
+	set := &Set{
+		cond: ensureCondition(cond), columns: make(map[string]struct{}),
+		owner: contracts.NewExpressionOwner(), dialect: dialect,
 	}
-	if set.cond.Args == nil {
-		set.cond.Args = &sqlbuilder.Args{Flavor: dialect.Flavor()}
-	}
-	set.cond.Args.Flavor = dialect.Flavor()
+	initializeSet(set, metadata)
 	return set
 }
 
@@ -43,8 +45,8 @@ func (s *Set) quoteName(name string) (string, error) {
 	if s.err != nil {
 		return "", s.err
 	}
-	if !expressionIdentifierPattern.MatchString(name) {
-		return "", contracts.ErrInvalidDBTag
+	if err := s.validateColumn(name); err != nil {
+		return "", err
 	}
 	return s.dialect.Flavor().Quote(name), nil
 }
@@ -60,6 +62,16 @@ func (s *Set) quoteField(field *reflect.StructField) (string, error) {
 	return s.quoteName(column)
 }
 
+func (s *Set) quoteTable(name contracts.TableName) (string, error) {
+	if s.err != nil {
+		return "", s.err
+	}
+	if string(name) != s.tableName {
+		return "", contracts.ErrUnknownTable
+	}
+	return s.dialect.Flavor().Quote(string(name)), nil
+}
+
 func (s *Set) setError(err error) {
 	if s.err == nil {
 		s.err = err
@@ -68,5 +80,9 @@ func (s *Set) setError(err error) {
 
 func expressionError(set *Set, err error) contracts.Expression {
 	set.setError(err)
-	return ""
+	return contracts.Expression{}
+}
+
+func (s *Set) newExpression(query string) contracts.Expression {
+	return contracts.NewExpression(s.owner, query)
 }

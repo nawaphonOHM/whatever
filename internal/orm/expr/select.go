@@ -36,13 +36,32 @@ func (s *Set) OhmFrom() contracts.OhmFrom {
 }
 
 func (s *Set) OhmWhere(builder *sqlbuilder.SelectBuilder) contracts.OhmWhere {
-	return func(where *sqlbuilder.WhereClause) *sqlbuilder.SelectBuilder {
-		if builder == nil || where == nil {
-			s.setError(contracts.ErrInvalidInstance)
-			return builder
-		}
-		return builder.AddWhereClause(where)
+	return func(expression contracts.Expression) *sqlbuilder.SelectBuilder {
+		return s.addWhere(builder, expression)
 	}
+}
+
+func (s *Set) addWhere(builder *sqlbuilder.SelectBuilder, expression contracts.Expression) *sqlbuilder.SelectBuilder {
+	if builder == nil {
+		s.setError(contracts.ErrInvalidInstance)
+		return builder
+	}
+	if s.err != nil {
+		return builder
+	}
+	return s.addWhereExpression(builder, expression)
+}
+
+func (s *Set) addWhereExpression(
+	builder *sqlbuilder.SelectBuilder,
+	expression contracts.Expression,
+) *sqlbuilder.SelectBuilder {
+	where, err := s.whereClause(expression)
+	if err != nil {
+		s.setError(err)
+		return builder
+	}
+	return builder.AddWhereClause(where)
 }
 
 func (s *Set) newSelectBuilder() *sqlbuilder.SelectBuilder {

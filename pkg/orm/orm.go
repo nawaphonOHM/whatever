@@ -21,6 +21,6 @@ func NewTable[T contracts.TypedTable](instance T) *TableBuilder[T] {
 	return table.NewBuilder(instance)
 }
 
-func Expressions(dialect Dialect, cond *sqlbuilder.Cond) *ExpressionSet {
-	return expr.NewSet(cond, dialect)
+func Expressions[T contracts.TypedTable](metadata *Metadata[T], dialect Dialect, cond *sqlbuilder.Cond) *ExpressionSet {
+	return expr.NewSet(metadata, cond, dialect)
 }

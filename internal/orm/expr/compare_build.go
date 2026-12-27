@@ -13,7 +13,7 @@ func (s *Set) nameValue(name string, value any, operator string) contracts.Expre
 	if err != nil {
 		return expressionError(s, err)
 	}
-	return contracts.Expression(left + operatorSeparator + operator + operatorSeparator + s.cond.Var(value))
+	return s.newExpression(left + operatorSeparator + operator + operatorSeparator + s.cond.Var(value))
 }
 
 func (s *Set) fieldValue(field *reflect.StructField, value any, operator string) contracts.Expression {
@@ -21,7 +21,7 @@ func (s *Set) fieldValue(field *reflect.StructField, value any, operator string)
 	if err != nil {
 		return expressionError(s, err)
 	}
-	return contracts.Expression(left + operatorSeparator + operator + operatorSeparator + s.cond.Var(value))
+	return s.newExpression(left + operatorSeparator + operator + operatorSeparator + s.cond.Var(value))
 }
 
 func (s *Set) valueField(value any, field *reflect.StructField, operator string) contracts.Expression {
@@ -29,7 +29,7 @@ func (s *Set) valueField(value any, field *reflect.StructField, operator string)
 	if err != nil {
 		return expressionError(s, err)
 	}
-	return contracts.Expression(s.cond.Var(value) + operatorSeparator + operator + operatorSeparator + right)
+	return s.newExpression(s.cond.Var(value) + operatorSeparator + operator + operatorSeparator + right)
 }
 
 func (s *Set) fields(left, right *reflect.StructField, operator string) contracts.Expression {
@@ -41,5 +41,5 @@ func (s *Set) fields(left, right *reflect.StructField, operator string) contract
 	if err != nil {
 		return expressionError(s, err)
 	}
-	return contracts.Expression(leftName + operatorSeparator + operator + operatorSeparator + rightName)
+	return s.newExpression(leftName + operatorSeparator + operator + operatorSeparator + rightName)
 }

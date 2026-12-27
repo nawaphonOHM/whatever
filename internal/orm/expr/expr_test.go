@@ -21,14 +21,17 @@ func (testDialect) RegexOp(negate bool) string {
 }
 
 type expressionRow struct {
-	Age int `db:"age"`
+	Name string `db:"name"`
+	Age  int    `db:"age"`
 }
+
+func (*expressionRow) GetTableNameFor(reflect.Type) string { return "records" }
 
 func TestCompareExpressionsBindArguments(t *testing.T) {
 	field, _ := reflect.TypeFor[expressionRow]().FieldByName("Age")
 	selectBuilder := sqlbuilder.PostgreSQL.NewSelectBuilder().Select("1")
-	set := NewSet(&selectBuilder.Cond, testDialect{})
-	selectBuilder.Where(string(set.Equal2(&field, "5")))
+	set := newTestSet(t, &selectBuilder.Cond)
+	selectBuilder = set.OhmWhere(selectBuilder)(set.Equal2(&field, "5"))
 	query, args := selectBuilder.Build()
 	require.Equal(t, `SELECT 1 WHERE "age" = $1`, query)
 	require.Equal(t, []any{"5"}, args)
@@ -36,38 +39,40 @@ func TestCompareExpressionsBindArguments(t *testing.T) {
 
 func TestRegexExpressionsBindArguments(t *testing.T) {
 	regexBuilder := sqlbuilder.PostgreSQL.NewSelectBuilder().Select("1")
-	regexSet := NewSet(&regexBuilder.Cond, testDialect{})
-	regexBuilder.Where(string(regexSet.Like1("name", regexp.MustCompile("^A.*"))))
+	regexSet := newTestSet(t, &regexBuilder.Cond)
+	regexBuilder = regexSet.OhmWhere(regexBuilder)(regexSet.Like1("name", regexp.MustCompile("^A.*")))
 	regexQuery, regexArgs := regexBuilder.Build()
 	require.Equal(t, `SELECT 1 WHERE "name" ~ $1`, regexQuery)
 	require.Equal(t, []any{"^A.*"}, regexArgs)
 }
 
 func TestExpressionSetRejectsUnsafeIdentifiers(t *testing.T) {
-	set := NewSet(nil, testDialect{})
+	set := newTestSet(t, nil)
 	expression := set.Equal1(`name"; DROP TABLE users;--`, "x")
-	require.Empty(t, expression)
+	_, err := expression.SQLFor(set.owner)
+	require.ErrorIs(t, err, contracts.ErrInvalidExpression)
 	require.ErrorIs(t, set.Err(), contracts.ErrInvalidDBTag)
 }
 
 func TestExpressionVariants(t *testing.T) {
 	field, _ := reflect.TypeFor[expressionRow]().FieldByName("Age")
 	builder := sqlbuilder.PostgreSQL.NewSelectBuilder().Select("1")
-	set := NewSet(&builder.Cond, testDialect{})
-	builder.Where(
-		string(set.NotEqual2(&field, expressionOne)),
-		string(set.MoreThan3("2", &field)),
-		string(set.LessThan4(&field, &field)),
-		string(set.NotLike2(&field, regexp.MustCompile("x"))),
+	set := newTestSet(t, &builder.Cond)
+	condition := set.And(
+		set.NotEqual2(&field, expressionOne),
+		set.MoreThan3("2", &field),
+		set.LessThan4(&field, &field),
+		set.NotLike2(&field, regexp.MustCompile("x")),
 	)
+	builder = set.OhmWhere(builder)(condition)
 	query, args := builder.Build()
-	require.Equal(t, `SELECT 1 WHERE "age" <> $1 AND $2 > "age" AND "age" < "age" AND "age" !~ $3`, query)
+	require.Equal(t, `SELECT 1 WHERE ("age" <> $1 AND $2 > "age" AND "age" < "age" AND "age" !~ $3)`, query)
 	require.Equal(t, []any{expressionOne, "2", "x"}, args)
 }
 
 func TestOhmSelect(t *testing.T) {
 	field, _ := reflect.TypeFor[expressionRow]().FieldByName("Age")
-	set := NewSet(nil, testDialect{})
+	set := newTestSet(t, nil)
 	selectBuilder := set.OhmSelect()(&field)
 	selectBuilder.From(`"records"`)
 	query, _ := selectBuilder.Build()
@@ -75,7 +80,7 @@ func TestOhmSelect(t *testing.T) {
 }
 
 func TestOhmFrom(t *testing.T) {
-	set := NewSet(nil, testDialect{})
+	set := newTestSet(t, nil)
 	fromBuilder := set.OhmFrom()("records")
 	fromQuery, _ := fromBuilder.Select(expressionOne).Build()
 	require.Equal(t, `SELECT 1 FROM "records"`, fromQuery)
@@ -83,9 +88,9 @@ func TestOhmFrom(t *testing.T) {
 
 func TestOhmWhere(t *testing.T) {
 	whereBuilder := sqlbuilder.PostgreSQL.NewSelectBuilder()
-	whereSet := NewSet(&whereBuilder.Cond, testDialect{})
-	where := sqlbuilder.NewWhereClause().AddWhereExpr(whereBuilder.Args, string(whereSet.Equal1("age", "7")))
-	whereQuery, whereArgs := whereSet.OhmWhere(whereBuilder)(where).Select(expressionOne).Build()
+	whereSet := newTestSet(t, &whereBuilder.Cond)
+	whereBuilder = whereSet.OhmWhere(whereBuilder)(whereSet.Equal1("age", "7"))
+	whereQuery, whereArgs := whereBuilder.Select(expressionOne).Build()
 	require.Equal(t, `SELECT 1 WHERE "age" = $1`, whereQuery)
 	require.Equal(t, []any{"7"}, whereArgs)
 }
