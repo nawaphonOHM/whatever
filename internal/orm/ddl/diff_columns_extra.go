@@ -5,7 +5,6 @@ import (
 
 	"github.com/nawaphonOHM/whatever/v3/internal/orm/catalog"
 	"github.com/nawaphonOHM/whatever/v3/internal/orm/contracts"
-	"github.com/nawaphonOHM/whatever/v3/internal/orm/fieldmap"
 )
 
 func appendExtraColumns(
@@ -24,7 +23,7 @@ func appendExtraColumns(
 }
 
 func diffPrimaryKey(table contracts.TableSchema, info *catalog.TableInfo) []drift {
-	expectedColumn, err := fieldmap.Column(table.PrimaryKey())
+	expectedColumn, err := table.ColumnOf(table.PrimaryKey())
 	if err != nil {
 		return []drift{{
 			kind: driftPrimaryKey, table: table.TableName(),

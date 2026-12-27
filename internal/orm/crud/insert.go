@@ -4,7 +4,6 @@ import (
 	"context"
 
 	"github.com/nawaphonOHM/whatever/v3/internal/orm/contracts"
-	"github.com/nawaphonOHM/whatever/v3/internal/orm/fieldmap"
 )
 
 type insertData struct {
@@ -34,7 +33,7 @@ func (r *Repository[T]) executeInsert(ctx context.Context, instance T, data inse
 func (r *Repository[T]) insertReturning(ctx context.Context, instance T, data insertData) error {
 	found := false
 	err := r.executor.Query(ctx, data.query, data.args, func(row contracts.Row) error {
-		return scanReturnedID(instance, row, &found)
+		return r.scanReturnedID(instance, row, &found)
 	})
 	if err != nil {
 		return err
@@ -45,12 +44,9 @@ func (r *Repository[T]) insertReturning(ctx context.Context, instance T, data in
 	return nil
 }
 
-func scanReturnedID[T contracts.TypedTable](instance T, row contracts.Row, found *bool) error {
-	targets, err := fieldmap.ScanTargets(instance, row)
+func (r *Repository[T]) scanReturnedID(instance T, row contracts.Row, found *bool) error {
+	_, err := r.scanIntoRecord(instance, row)
 	if err != nil {
-		return err
-	}
-	if err := row.Scan(targets...); err != nil {
 		return err
 	}
 	*found = true

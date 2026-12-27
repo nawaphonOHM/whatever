@@ -14,7 +14,7 @@ var expressionIdentifierPattern = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
 
 type Set struct {
 	cond      *sqlbuilder.Cond
-	columns   map[string]struct{}
+	mapping   *fieldmap.Mapping
 	owner     *contracts.ExpressionOwner
 	dialect   contracts.Dialect
 	err       error
@@ -25,7 +25,7 @@ func NewSet[T contracts.TypedTable](
 	metadata *table.Metadata[T], cond *sqlbuilder.Cond, dialect contracts.Dialect,
 ) *Set {
 	set := &Set{
-		cond: ensureCondition(cond), columns: make(map[string]struct{}),
+		cond:  ensureCondition(cond),
 		owner: contracts.NewExpressionOwner(), dialect: dialect,
 	}
 	initializeSet(set, metadata)
@@ -55,7 +55,14 @@ func (s *Set) quoteField(field *reflect.StructField) (string, error) {
 	if field == nil {
 		return "", contracts.ErrUnknownField
 	}
-	column, err := fieldmap.Column(*field)
+	return s.quoteMappedField(field)
+}
+
+func (s *Set) quoteMappedField(field *reflect.StructField) (string, error) {
+	if s.err != nil {
+		return "", s.err
+	}
+	column, err := s.mapping.ColumnOf(*field)
 	if err != nil {
 		return "", err
 	}

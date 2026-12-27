@@ -32,6 +32,16 @@ func TestBuildCreatesValidatedMetadata(t *testing.T) {
 	require.Equal(t, []string{nameField}, names(metadata.UniqueKeys()["uq_name"]))
 }
 
+func TestBuildReusesMappingForSameType(t *testing.T) {
+	first, err := NewBuilder(&validRecord{}).PrimaryKey(idField).Build()
+	require.NoError(t, err)
+	second, err := NewBuilder(&validRecord{}).PrimaryKey(idField).Build()
+	require.NoError(t, err)
+	require.Same(t, first.Mapping(), second.Mapping())
+	require.Equal(t, "id", first.PrimaryKeyColumn())
+	require.True(t, first.IdentityPrimaryKey())
+}
+
 func TestBuildRunsChecksWithMappedFields(t *testing.T) {
 	called := false
 	metadata, err := NewBuilder(&validRecord{}).PrimaryKey(idField).Check(func(fields ...*reflect.StructField) bool {

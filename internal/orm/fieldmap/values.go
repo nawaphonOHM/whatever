@@ -12,19 +12,11 @@ func Values(instance any, fields []reflect.StructField) ([]any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return valuesFor(value, fields)
-}
-
-func valuesFor(value reflect.Value, fields []reflect.StructField) ([]any, error) {
-	values := make([]any, 0, len(fields))
-	for _, field := range fields {
-		mappedValue, err := valueFor(value, field)
-		if err != nil {
-			return nil, err
-		}
-		values = append(values, mappedValue)
+	mapping, err := MappingFor(value.Type())
+	if err != nil {
+		return nil, err
 	}
-	return values, nil
+	return mapping.valuesFor(value, fields)
 }
 
 func fieldValue(value reflect.Value, index []int) (reflect.Value, error) {

@@ -8,7 +8,6 @@ import (
 
 	"github.com/huandu/go-sqlbuilder"
 	"github.com/nawaphonOHM/whatever/v3/internal/orm/contracts"
-	"github.com/nawaphonOHM/whatever/v3/internal/orm/fieldmap"
 )
 
 type indexSpec struct {
@@ -21,7 +20,7 @@ func createIndexes(metadata contracts.TableSchema, dialect contracts.Dialect) ([
 	specs := append(indexSpecs(metadata.UniqueKeys(), true), indexSpecs(metadata.Indexes(), false)...)
 	statements := make([]string, 0, len(specs))
 	for _, spec := range specs {
-		statement, err := indexSQL(metadata.TableName(), spec, dialect.Flavor())
+		statement, err := indexSQL(metadata, spec, dialect.Flavor())
 		if err != nil {
 			return nil, err
 		}
@@ -43,8 +42,8 @@ func indexSpecs(indexes map[contracts.IndexName][]reflect.StructField, unique bo
 	return specs
 }
 
-func indexSQL(tableName string, spec indexSpec, flavor sqlbuilder.Flavor) (string, error) {
-	columns, err := indexColumns(spec.fields, flavor)
+func indexSQL(metadata contracts.TableSchema, spec indexSpec, flavor sqlbuilder.Flavor) (string, error) {
+	columns, err := indexColumns(metadata, spec.fields, flavor)
 	if err != nil {
 		return "", err
 	}
@@ -53,13 +52,15 @@ func indexSQL(tableName string, spec indexSpec, flavor sqlbuilder.Flavor) (strin
 		unique = "UNIQUE "
 	}
 	return fmt.Sprintf("CREATE %sINDEX IF NOT EXISTS %s ON %s (%s)", unique,
-		flavor.Quote(string(spec.name)), flavor.Quote(tableName), strings.Join(columns, ", ")), nil
+		flavor.Quote(string(spec.name)), flavor.Quote(metadata.TableName()), strings.Join(columns, ", ")), nil
 }
 
-func indexColumns(fields []reflect.StructField, flavor sqlbuilder.Flavor) ([]string, error) {
+func indexColumns(
+	metadata contracts.TableSchema, fields []reflect.StructField, flavor sqlbuilder.Flavor,
+) ([]string, error) {
 	columns := make([]string, 0, len(fields))
 	for _, field := range fields {
-		column, err := fieldmap.Column(field)
+		column, err := metadata.ColumnOf(field)
 		if err != nil {
 			return nil, err
 		}

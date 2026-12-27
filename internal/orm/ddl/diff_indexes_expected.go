@@ -4,42 +4,49 @@ import (
 	"reflect"
 
 	"github.com/nawaphonOHM/whatever/v3/internal/orm/contracts"
-	"github.com/nawaphonOHM/whatever/v3/internal/orm/fieldmap"
 )
+
+type expectedIndexInput struct {
+	table      contracts.TableSchema
+	indexes    map[contracts.IndexName][]reflect.StructField
+	statements map[contracts.IndexName]string
+	unique     bool
+}
 
 func expectedIndexMap(
 	table contracts.TableSchema, statements map[contracts.IndexName]string,
 ) (map[string]indexExpectation, error) {
 	expected := make(map[string]indexExpectation)
-	if err := addExpectedIndexes(expected, table.UniqueKeys(), true, statements); err != nil {
+	uniqueInput := expectedIndexInput{
+		table: table, indexes: table.UniqueKeys(), unique: true, statements: statements,
+	}
+	if err := addExpectedIndexes(expected, uniqueInput); err != nil {
 		return nil, err
 	}
-	if err := addExpectedIndexes(expected, table.Indexes(), false, statements); err != nil {
+	indexInput := expectedIndexInput{table: table, indexes: table.Indexes(), statements: statements}
+	if err := addExpectedIndexes(expected, indexInput); err != nil {
 		return nil, err
 	}
 	return expected, nil
 }
 
-func addExpectedIndexes(
-	expected map[string]indexExpectation, declared map[contracts.IndexName][]reflect.StructField,
-	unique bool, statements map[contracts.IndexName]string,
-) error {
-	for name, fields := range declared {
-		columns, err := indexColumnNames(fields)
+func addExpectedIndexes(expected map[string]indexExpectation, input expectedIndexInput) error {
+	for name, fields := range input.indexes {
+		columns, err := indexColumnNames(input.table, fields)
 		if err != nil {
 			return err
 		}
 		expected[string(name)] = indexExpectation{
-			statement: statements[name], columns: columns, unique: unique,
+			statement: input.statements[name], columns: columns, unique: input.unique,
 		}
 	}
 	return nil
 }
 
-func indexColumnNames(fields []reflect.StructField) ([]string, error) {
+func indexColumnNames(table contracts.TableSchema, fields []reflect.StructField) ([]string, error) {
 	columns := make([]string, 0, len(fields))
 	for _, field := range fields {
-		column, err := fieldmap.Column(field)
+		column, err := table.ColumnOf(field)
 		if err != nil {
 			return nil, err
 		}

@@ -4,11 +4,12 @@ import (
 	"reflect"
 
 	"github.com/nawaphonOHM/whatever/v3/internal/orm/contracts"
+	"github.com/nawaphonOHM/whatever/v3/internal/orm/fieldmap"
 )
 
 type buildInput struct {
+	mapping   *fieldmap.Mapping
 	tableName string
-	fields    []reflect.StructField
 }
 
 func (b *Builder[T]) Build() (*Metadata[T], error) {
@@ -20,11 +21,12 @@ func buildMetadata[T contracts.TypedTable](b *Builder[T]) (*Metadata[T], error) 
 	if err != nil {
 		return nil, err
 	}
-	resolved, err := resolveMetadata(b, input.fields)
+	fields := fieldsFromMapping(input.mapping)
+	resolved, err := resolveMetadata(b, fields)
 	if err != nil {
 		return nil, err
 	}
-	return makeMetadata(b, input, resolved), nil
+	return makeMetadata(b, input, resolved)
 }
 
 func resolveMetadata[T contracts.TypedTable](

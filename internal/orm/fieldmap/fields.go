@@ -9,15 +9,15 @@ import (
 )
 
 func Fields(t reflect.Type) ([]reflect.StructField, error) {
-	st, err := structType(t)
+	mapping, err := MappingFor(t)
 	if err != nil {
 		return nil, err
 	}
-	return mappedFields(st)
+	return mapping.fieldsCopy(), nil
 }
 
-func mappedFields(st reflect.Type) ([]reflect.StructField, error) {
-	fields := make([]reflect.StructField, 0, st.NumField())
+func mappedFields(st reflect.Type) ([]mappedField, error) {
+	fields := make([]mappedField, 0, st.NumField())
 	columns := make(map[string]struct{}, st.NumField())
 	for field := range st.Fields() {
 		mapped, err := appendField(fields, columns, field)
@@ -30,8 +30,8 @@ func mappedFields(st reflect.Type) ([]reflect.StructField, error) {
 }
 
 func appendField(
-	fields []reflect.StructField, columns map[string]struct{}, field reflect.StructField,
-) ([]reflect.StructField, error) {
+	fields []mappedField, columns map[string]struct{}, field reflect.StructField,
+) ([]mappedField, error) {
 	column, include, err := mappedColumn(field)
 	if err != nil {
 		return fields, err
@@ -43,13 +43,13 @@ func appendField(
 }
 
 func appendUniqueField(
-	fields []reflect.StructField, columns map[string]struct{}, column string, field reflect.StructField,
-) ([]reflect.StructField, error) {
+	fields []mappedField, columns map[string]struct{}, column string, field reflect.StructField,
+) ([]mappedField, error) {
 	if _, exists := columns[column]; exists {
 		return nil, fmt.Errorf(fieldErrorFormat, contracts.ErrDuplicateColumn, column)
 	}
 	columns[column] = struct{}{}
-	return append(fields, field), nil
+	return append(fields, mappedField{field: cloneField(field), column: column}), nil
 }
 
 func mappedColumn(field reflect.StructField) (string, bool, error) {

@@ -5,7 +5,6 @@ import (
 
 	"github.com/nawaphonOHM/whatever/v3/internal/orm/catalog"
 	"github.com/nawaphonOHM/whatever/v3/internal/orm/contracts"
-	"github.com/nawaphonOHM/whatever/v3/internal/orm/fieldmap"
 	"github.com/nawaphonOHM/whatever/v3/internal/orm/schema"
 )
 
@@ -21,10 +20,11 @@ func diffColumns(
 ) ([]drift, error) {
 	comparison := &columnDiff{
 		table: table, dialect: dialect, actual: columnsByName(info.Columns),
-		expected: make(map[string]struct{}, len(table.Fields())),
+		expected: make(map[string]struct{}, table.FieldCount()),
 	}
 	var drifts []drift
-	for _, field := range table.Fields() {
+	for index := 0; index < table.FieldCount(); index++ {
+		field := table.FieldAt(index)
 		fieldDrifts, err := comparison.diffField(field)
 		if err != nil {
 			return nil, err
@@ -43,7 +43,7 @@ func columnsByName(columns []catalog.ColumnInfo) map[string]catalog.ColumnInfo {
 }
 
 func (d *columnDiff) diffField(field reflect.StructField) ([]drift, error) {
-	column, err := fieldmap.Column(field)
+	column, err := d.table.ColumnOf(field)
 	if err != nil {
 		return nil, err
 	}

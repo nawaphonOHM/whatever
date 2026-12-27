@@ -16,7 +16,7 @@ func buildIndexStatementMap(
 	specs := append(indexSpecs(table.UniqueKeys(), true), indexSpecs(table.Indexes(), false)...)
 	statements := make(map[contracts.IndexName]string, len(specs))
 	for _, spec := range specs {
-		statement, err := indexSQL(table.TableName(), spec, dialect.Flavor())
+		statement, err := indexSQL(table, spec, dialect.Flavor())
 		if err != nil {
 			return nil, err
 		}

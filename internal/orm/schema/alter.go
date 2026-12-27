@@ -5,7 +5,6 @@ import (
 	"reflect"
 
 	"github.com/nawaphonOHM/whatever/v3/internal/orm/contracts"
-	"github.com/nawaphonOHM/whatever/v3/internal/orm/fieldmap"
 )
 
 func AddColumnSQL(table contracts.TableSchema, field reflect.StructField, dialect contracts.Dialect) (string, error) {
@@ -18,7 +17,7 @@ func AddColumnSQL(table contracts.TableSchema, field reflect.StructField, dialec
 func addColumnStatement(
 	table contracts.TableSchema, field reflect.StructField, dialect contracts.Dialect,
 ) (string, error) {
-	column, err := fieldmap.Column(field)
+	column, err := table.ColumnOf(field)
 	if err != nil {
 		return "", err
 	}

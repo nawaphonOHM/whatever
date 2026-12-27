@@ -1,8 +1,6 @@
 package expr
 
 import (
-	"reflect"
-
 	"github.com/huandu/go-sqlbuilder"
 	"github.com/nawaphonOHM/whatever/v3/internal/orm/contracts"
 	"github.com/nawaphonOHM/whatever/v3/internal/orm/fieldmap"
@@ -19,7 +17,7 @@ func initializeSet[T contracts.TypedTable](s *Set, metadata *table.Metadata[T]) 
 		s.setError(contracts.ErrInvalidInstance)
 		return
 	}
-	s.bindMetadata(metadata.TableName(), metadata.Fields())
+	s.bindMetadata(metadata.TableName(), metadata.Mapping())
 }
 
 func (s *Set) initializeArguments() {
@@ -29,17 +27,21 @@ func (s *Set) initializeArguments() {
 	s.cond.Args.Flavor = s.dialect.Flavor()
 }
 
-func (s *Set) bindMetadata(name string, fields []reflect.StructField) {
+func (s *Set) bindMetadata(name string, mapping *fieldmap.Mapping) {
 	if err := validateTableName(name); err != nil {
 		s.setError(err)
 		return
 	}
-	if len(fields) == 0 {
+	if !hasMappedFields(mapping) {
 		s.setError(contracts.ErrInvalidInstance)
 		return
 	}
 	s.tableName = name
-	s.addColumns(fields)
+	s.mapping = mapping
+}
+
+func hasMappedFields(mapping *fieldmap.Mapping) bool {
+	return mapping != nil && mapping.Len() > 0
 }
 
 func validateTableName(name string) error {
@@ -47,15 +49,4 @@ func validateTableName(name string) error {
 		return contracts.ErrInvalidTableName
 	}
 	return nil
-}
-
-func (s *Set) addColumns(fields []reflect.StructField) {
-	for _, field := range fields {
-		column, err := fieldmap.Column(field)
-		if err != nil {
-			s.setError(err)
-			return
-		}
-		s.columns[column] = struct{}{}
-	}
 }

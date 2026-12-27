@@ -6,7 +6,7 @@ func (s *Set) validateColumn(name string) error {
 	if !expressionIdentifierPattern.MatchString(name) {
 		return contracts.ErrInvalidDBTag
 	}
-	if _, ok := s.columns[name]; !ok {
+	if !s.mapping.HasColumn(name) {
 		return contracts.ErrUnknownField
 	}
 	return nil

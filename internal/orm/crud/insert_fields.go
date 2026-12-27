@@ -5,61 +5,49 @@ import (
 
 	"github.com/huandu/go-sqlbuilder"
 	"github.com/nawaphonOHM/whatever/v3/internal/orm/contracts"
-	"github.com/nawaphonOHM/whatever/v3/internal/orm/fieldmap"
 )
 
 type insertFieldsState struct {
-	columns    []string
-	args       []any
-	identity   *reflect.StructField
-	primaryKey reflect.StructField
-	flavor     sqlbuilder.Flavor
+	columns   []string
+	args      []any
+	flavor    sqlbuilder.Flavor
+	returnsID bool
 }
 
 type insertFieldsResult struct {
-	identity *reflect.StructField
-	columns  []string
-	args     []any
+	columns   []string
+	args      []any
+	returnsID bool
 }
 
-func insertFields(fields []reflect.StructField, values []any, primaryKey reflect.StructField,
-	dialect contracts.Dialect,
-) (insertFieldsResult, error) {
+func insertFields(input insertInput, identityColumn string, dialect contracts.Dialect) (insertFieldsResult, error) {
 	state := insertFieldsState{
-		columns: make([]string, 0, len(fields)), args: make([]any, 0, len(values)),
-		primaryKey: primaryKey, flavor: dialect.Flavor(),
+		columns: make([]string, 0, input.mapping.Len()),
+		args:    make([]any, 0, len(input.values)), flavor: dialect.Flavor(),
 	}
-	for i, field := range fields {
-		if err := state.append(field, values[i]); err != nil {
+	for index := 0; index < input.mapping.Len(); index++ {
+		column := input.mapping.ColumnAt(index)
+		if err := state.append(column, input.values[index], identityColumn); err != nil {
 			return insertFieldsResult{}, err
 		}
 	}
 	return insertFieldsResult{
-		columns: state.columns, args: state.args, identity: state.identity,
+		columns: state.columns, args: state.args, returnsID: state.returnsID,
 	}, nil
 }
 
-func (s *insertFieldsState) append(field reflect.StructField, value any) error {
-	if omitIdentity(field, value, s.primaryKey) {
-		identity := s.primaryKey
-		s.identity = &identity
+func (s *insertFieldsState) append(column string, value any, identityColumn string) error {
+	if omitIdentity(column, value, identityColumn) {
+		s.returnsID = true
 		return nil
-	}
-	column, err := fieldmap.Column(field)
-	if err != nil {
-		return err
 	}
 	s.columns = append(s.columns, s.flavor.Quote(column))
 	s.args = append(s.args, value)
 	return nil
 }
 
-func omitIdentity(field reflect.StructField, value any, primaryKey reflect.StructField) bool {
-	return field.Name == primaryKey.Name && isInteger(field.Type) && isZero(value)
-}
-
-func isInteger(t reflect.Type) bool {
-	return t.Kind() >= reflect.Int && t.Kind() <= reflect.Int64
+func omitIdentity(column string, value any, identityColumn string) bool {
+	return identityColumn != "" && column == identityColumn && isZero(value)
 }
 
 func isZero(value any) bool {

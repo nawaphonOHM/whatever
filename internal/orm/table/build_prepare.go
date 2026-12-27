@@ -42,11 +42,19 @@ func prepareFields[T contracts.TypedTable](instance T, typeOf reflect.Type) (bui
 	if err := validateTableName(name); err != nil {
 		return buildInput{}, err
 	}
-	fields, err := fieldmap.Fields(typeOf)
+	mapping, err := fieldmap.MappingFor(typeOf)
 	if err != nil {
 		return buildInput{}, err
 	}
-	return buildInput{tableName: name, fields: fields}, nil
+	return buildInput{tableName: name, mapping: mapping}, nil
+}
+
+func fieldsFromMapping(mapping *fieldmap.Mapping) []reflect.StructField {
+	fields := make([]reflect.StructField, 0, mapping.Len())
+	for index := 0; index < mapping.Len(); index++ {
+		fields = append(fields, mapping.FieldAt(index))
+	}
+	return fields
 }
 
 func validateTableName(name string) error {

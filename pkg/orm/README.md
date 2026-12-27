@@ -39,6 +39,10 @@ condition := set.And(set.Equal1("age", "42"), set.Like1("name", regexp.MustCompi
 builder = set.OhmWhere(builder)(condition)
 ```
 
+### Reflection cache
+
+`Build()` inspects each model type once and stores its immutable field-to-column mapping in a process-wide cache. Rebuilding metadata for the same type reuses that mapping; CRUD, scanning, expressions, schema generation, and DDL read the cached result.
+
 ### DDL modes
 
 `orm.ApplyDDL(ctx, provider, tables...)` applies the mode from `OHM9996_ORM_DDL_MODE` and returns a session. The variable is trimmed and case-insensitive; its default is `none`.

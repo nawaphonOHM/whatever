@@ -7,16 +7,14 @@ import (
 	"strings"
 
 	"github.com/nawaphonOHM/whatever/v3/internal/orm/contracts"
-	"github.com/nawaphonOHM/whatever/v3/internal/orm/fieldmap"
 )
 
 func columnDefinitions(metadata contracts.TableSchema, dialect contracts.Dialect) ([]string, error) {
-	fields := metadata.Fields()
-	primaryKey := metadata.PrimaryKey()
+	fieldCount := metadata.FieldCount()
 	notNulls := fieldNames(metadata.NotNullFields())
-	definitions := make([]string, 0, len(fields))
-	for _, field := range fields {
-		definition, err := columnDefinition(field, primaryKey, notNulls, dialect)
+	definitions := make([]string, 0, fieldCount)
+	for index := range fieldCount {
+		definition, err := columnDefinition(metadata, metadata.FieldAt(index), notNulls, dialect)
 		if err != nil {
 			return nil, err
 		}
@@ -26,12 +24,13 @@ func columnDefinitions(metadata contracts.TableSchema, dialect contracts.Dialect
 }
 
 func columnDefinition(
-	field, primaryKey reflect.StructField, notNulls []string, dialect contracts.Dialect,
+	metadata contracts.TableSchema, field reflect.StructField, notNulls []string, dialect contracts.Dialect,
 ) (string, error) {
-	column, err := fieldmap.Column(field)
+	column, err := metadata.ColumnOf(field)
 	if err != nil {
 		return "", err
 	}
+	primaryKey := metadata.PrimaryKey()
 	typeName, err := columnType(field, primaryKey, dialect)
 	if err != nil {
 		return "", err

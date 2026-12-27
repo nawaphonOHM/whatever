@@ -37,7 +37,7 @@ func (r *Repository[T]) queryInBatches(
 	}
 	collector := newBatchCollector(r.readBatchBytes, handler)
 	queryErr := r.executor.Query(ctx, query, args, func(row contracts.Row) error {
-		return appendBatchRecord(collector, row)
+		return r.appendBatchRecord(collector, row)
 	})
 	if queryErr != nil {
 		return queryErr
@@ -45,8 +45,8 @@ func (r *Repository[T]) queryInBatches(
 	return collector.Flush()
 }
 
-func appendBatchRecord[T contracts.TypedTable](collector *batchCollector[T], row contracts.Row) error {
-	record, err := scanRecord[T](row)
+func (r *Repository[T]) appendBatchRecord(collector *batchCollector[T], row contracts.Row) error {
+	record, err := r.scanRecord(row)
 	if err != nil {
 		return err
 	}

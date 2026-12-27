@@ -1,8 +1,6 @@
 package crud
 
 import (
-	"reflect"
-
 	"github.com/huandu/go-sqlbuilder"
 	"github.com/nawaphonOHM/whatever/v3/internal/orm/contracts"
 	"github.com/nawaphonOHM/whatever/v3/internal/orm/fieldmap"
@@ -35,33 +33,22 @@ func addKeyCondition[T contracts.TypedTable](
 func addPrimaryKeyCondition[T contracts.TypedTable](
 	builder *sqlbuilder.SelectBuilder, metadata *table.Metadata[T], dialect contracts.Dialect, key any,
 ) error {
-	column, err := fieldmap.Column(metadata.PrimaryKey())
-	if err != nil {
-		return err
-	}
-	builder.Where(builder.E(dialect.Flavor().Quote(column), key))
+	builder.Where(builder.E(dialect.Flavor().Quote(metadata.PrimaryKeyColumn()), key))
 	return nil
 }
 
 func selectBuilder[T contracts.TypedTable](
 	metadata *table.Metadata[T], dialect contracts.Dialect,
 ) (*sqlbuilder.SelectBuilder, error) {
-	columns, err := quotedColumns(metadata.Fields(), dialect.Flavor())
-	if err != nil {
-		return nil, err
-	}
+	columns := quotedColumns(metadata.Mapping(), dialect.Flavor())
 	builder := dialect.Flavor().NewSelectBuilder()
 	return builder.Select(columns...).From(dialect.Flavor().Quote(metadata.TableName())), nil
 }
 
-func quotedColumns(fields []reflect.StructField, flavor sqlbuilder.Flavor) ([]string, error) {
-	columns := make([]string, 0, len(fields))
-	for _, field := range fields {
-		column, err := fieldmap.Column(field)
-		if err != nil {
-			return nil, err
-		}
-		columns = append(columns, flavor.Quote(column))
+func quotedColumns(mapping *fieldmap.Mapping, flavor sqlbuilder.Flavor) []string {
+	columns := make([]string, 0, mapping.Len())
+	for index := 0; index < mapping.Len(); index++ {
+		columns = append(columns, flavor.Quote(mapping.ColumnAt(index)))
 	}
-	return columns, nil
+	return columns
 }
