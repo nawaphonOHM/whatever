@@ -78,12 +78,12 @@ func isSavepointFailure(err error) bool {
 
 func assertRecordExists(t *testing.T, ctx context.Context, repository *orm.Repository[*integrationRecord], id int64) {
 	t.Helper()
-	_, err := repository.FindByPK(ctx, id)
+	_, err := repository.FindByKey(ctx, &integrationRecord{ID: id})
 	require.NoError(t, err)
 }
 
 func assertRecordMissing(t *testing.T, ctx context.Context, repository *orm.Repository[*integrationRecord], id int64) {
 	t.Helper()
-	_, err := repository.FindByPK(ctx, id)
+	_, err := repository.FindByKey(ctx, &integrationRecord{ID: id})
 	require.ErrorIs(t, err, orm.ErrNotFound)
 }
