@@ -4,7 +4,7 @@ on:
   push:
     branches: [ main, master ]
   pull_request:
-    branches: [ main, master ]
+    branches: [ main, master, feature/** ]
 
 permissions:
   contents: read
@@ -58,7 +58,7 @@ jobs:
         run: go test -race -v -coverprofile=coverage.out ./...
 
       - name: Run Testcontainers integration tests
-        run: go test -tags=testcontainers -race -v ./pkg/testcontainers/mongodb/...
+        run: go test -tags=testcontainers -race -v ./pkg/testcontainers/... ./pkg/orm/...
 
       - name: Verify package compilation
         run: go build -v ./...

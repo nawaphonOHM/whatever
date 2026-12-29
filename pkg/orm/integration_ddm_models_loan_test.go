@@ -1,0 +1,22 @@
+//go:build testcontainers
+
+package orm_test
+
+import (
+	"testing"
+
+	"github.com/nawaphonOHM/whatever/v3/pkg/orm"
+	"github.com/stretchr/testify/require"
+)
+
+func newLoanMetadata(t *testing.T) *orm.Metadata[*Loan] {
+	t.Helper()
+	metadata, err := orm.NewTable(&Loan{}).
+		PrimaryKey("Year", "Month", "Day", "Number").PrimaryKeyName("loan_pk").
+		ColumnType("Principal", "MONEY").NotNull("Principal", "Year", "Month", "Day", "Number").
+		CheckConstraint("valid_date", "make_date(year, month, day) <= CURRENT_DATE").
+		Comment("loan record").
+		ConstraintComment("valid_date", "Checks every rows are valid date and not a future date").Build()
+	require.NoError(t, err)
+	return metadata
+}
