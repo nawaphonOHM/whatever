@@ -31,7 +31,16 @@ func newColumnOptions(metadata contracts.TableSchema, dialect contracts.Dialect)
 	required := make(map[string]bool)
 	markRequired(required, metadata.NotNullFields())
 	markRequired(required, metadata.PrimaryKeys())
+	markIdentityRequired(required, metadata)
 	return columnOptions{metadata: metadata, dialect: dialect, required: required}
+}
+
+func markIdentityRequired(required map[string]bool, metadata contracts.TableSchema) {
+	for index := 0; index < metadata.FieldCount(); index++ {
+		if metadata.ColumnSpec(index).Identity != contracts.IdentityNone {
+			required[metadata.FieldAt(index).Name] = true
+		}
+	}
 }
 
 func markRequired(required map[string]bool, fields []reflect.StructField) {

@@ -64,7 +64,7 @@ func appendColumnDrifts(typeDrift, nullDrift *drift) []drift {
 }
 
 func expectedNullable(table contracts.TableSchema, field reflect.StructField) bool {
-	if isPrimaryKeyField(table, field) {
+	if isPrimaryKeyField(table, field) || isIdentityField(table, field) {
 		return false
 	}
 	return !isNotNullField(table.NotNullFields(), field.Name)
