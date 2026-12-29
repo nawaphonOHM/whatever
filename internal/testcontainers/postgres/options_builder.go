@@ -27,6 +27,12 @@ func WithEnv(key, value string) Option {
 	}
 }
 
+func WithInitScripts(paths ...string) Option {
+	return func(options *Options) {
+		options.InitScripts = append(options.InitScripts, paths...)
+	}
+}
+
 func WithContainerOptions(customizers ...testcontainers.ContainerCustomizer) Option {
 	return func(options *Options) {
 		for _, customizer := range customizers {
