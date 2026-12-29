@@ -17,24 +17,24 @@ type Metadata[T contracts.TypedTable] struct {
 }
 
 type metadataDetails struct {
-	tableName          string
-	notNulls           []reflect.StructField
-	checks             []contracts.Check
-	identityPrimaryKey bool
-	primaryKeyIndex    int
-}
-
-type resolvedMetadata struct {
-	notNulls   []reflect.StructField
-	uniqueKeys map[contracts.IndexName][]reflect.StructField
-	indexes    map[contracts.IndexName][]reflect.StructField
-	primaryKey reflect.StructField
+	qualifiedName     contracts.QualifiedName
+	primaryKeyName    string
+	tableName         string
+	comment           string
+	primaryKeyComment string
+	notNulls          []reflect.StructField
+	runtimeChecks     []contracts.Check
+	primaryKeys       []reflect.StructField
+	primaryKeyIndex   []int
+	columnSpecs       []contracts.ColumnSpec
+	checks            []contracts.CheckSpec
+	indexSpecs        []contracts.IndexSpec
 }
 
 func makeMetadata[T contracts.TypedTable](
 	builder *Builder[T], input buildInput, resolved resolvedMetadata,
 ) (*Metadata[T], error) {
-	primaryKeyIndex, err := input.mapping.FieldIndex(resolved.primaryKey)
+	primaryKeyIndexes, err := fieldIndexes(input.mapping, resolved.primaryKeys)
 	if err != nil {
 		return nil, err
 	}
@@ -43,16 +43,26 @@ func makeMetadata[T contracts.TypedTable](
 		uniqueKeys: cloneFieldMap(resolved.uniqueKeys), indexes: cloneFieldMap(resolved.indexes),
 		named: cloneMap(builder.named), mapping: input.mapping,
 		derived: &metadataDetails{
-			notNulls:  cloneStructFields(resolved.notNulls),
-			checks:    append([]contracts.Check(nil), builder.checks...),
-			tableName: input.tableName, primaryKeyIndex: primaryKeyIndex,
-			identityPrimaryKey: isIntegerPrimaryKey(resolved.primaryKey),
+			notNulls:          cloneStructFields(resolved.notNulls),
+			runtimeChecks:     append([]contracts.Check(nil), builder.checks...),
+			tableName:         input.tableName,
+			qualifiedName:     input.qualifiedName,
+			primaryKeys:       cloneStructFields(resolved.primaryKeys),
+			primaryKeyName:    builder.primaryKeyName,
+			primaryKeyIndex:   primaryKeyIndexes,
+			columnSpecs:       append([]contracts.ColumnSpec(nil), resolved.columnSpecs...),
+			checks:            cloneCheckSpecs(resolved.checks),
+			indexSpecs:        cloneIndexSpecs(resolved.indexSpecs),
+			comment:           builder.comment,
+			primaryKeyComment: resolved.primaryKeyComment,
 		},
 	}, nil
 }
 
 func (m *Metadata[T]) TableName() string { return m.derived.tableName }
 func (m *Metadata[T]) Instance() T       { return m.instance }
+
+func (m *Metadata[T]) QualifiedName() contracts.QualifiedName { return m.derived.qualifiedName }
 
 func (m *Metadata[T]) Fields() []reflect.StructField {
 	fields := make([]reflect.StructField, 0, m.mapping.Len())
@@ -70,26 +80,16 @@ func (m *Metadata[T]) ColumnOf(field reflect.StructField) (string, error) {
 	return m.mapping.ColumnOf(field)
 }
 
-func (m *Metadata[T]) PrimaryKey() reflect.StructField {
-	return m.mapping.FieldAt(m.derived.primaryKeyIndex)
-}
-
-func (m *Metadata[T]) PrimaryKeyIndex() int { return m.derived.primaryKeyIndex }
-
 func (m *Metadata[T]) NotNullFields() []reflect.StructField {
 	return cloneStructFields(m.derived.notNulls)
 }
 
 func (m *Metadata[T]) Checks() []contracts.Check {
-	return append([]contracts.Check(nil), m.derived.checks...)
+	return append([]contracts.Check(nil), m.derived.runtimeChecks...)
 }
 
 func (m *Metadata[T]) Mapping() *fieldmap.Mapping { return m.mapping }
 
-func (m *Metadata[T]) PrimaryKeyColumn() string { return m.mapping.ColumnAt(m.derived.primaryKeyIndex) }
-
-func (m *Metadata[T]) IdentityPrimaryKey() bool { return m.derived.identityPrimaryKey }
-
-func isIntegerPrimaryKey(field reflect.StructField) bool {
-	return field.Type.Kind() >= reflect.Int && field.Type.Kind() <= reflect.Int64
+func (m *Metadata[T]) ColumnSpec(index int) contracts.ColumnSpec {
+	return m.derived.columnSpecs[index]
 }

@@ -12,6 +12,11 @@ const (
 	driftPrimaryKey
 	driftMissingIndex
 	driftIndexMismatch
+	driftIdentity
+	driftDefault
+	driftMissingCheck
+	driftComment
+	driftSchema
 	driftExtraColumn
 	driftExtraIndex
 )
@@ -26,12 +31,18 @@ var driftNames = map[driftKind]string{
 	driftIndexMismatch: "index definition mismatch",
 	driftExtraColumn:   "extra column",
 	driftExtraIndex:    "extra index",
+	driftIdentity:      "identity generation mismatch",
+	driftDefault:       "column default mismatch",
+	driftMissingCheck:  "missing check constraint",
+	driftComment:       "comment mismatch",
+	driftSchema:        "schema mismatch",
 }
 
 type drift struct {
 	statement  string
 	table      string
 	column     string
+	constraint string
 	comparison string
 	kind       driftKind
 	fixable    bool
@@ -45,13 +56,28 @@ func (d drift) Error() string {
 
 func (d drift) detail() string {
 	detail := driftNames[d.kind]
-	if d.column != "" {
-		detail += fmt.Sprintf(" column %q", d.column)
+	return detail + d.columnDetail() + d.constraintDetail() + d.comparisonDetail()
+}
+
+func (d drift) columnDetail() string {
+	if d.column == "" {
+		return ""
 	}
-	if d.comparison != "" {
-		detail += " " + d.comparison
+	return fmt.Sprintf(" column %q", d.column)
+}
+
+func (d drift) constraintDetail() string {
+	if d.constraint == "" {
+		return ""
 	}
-	return detail
+	return fmt.Sprintf(" constraint %q", d.constraint)
+}
+
+func (d drift) comparisonDetail() string {
+	if d.comparison == "" {
+		return ""
+	}
+	return " " + d.comparison
 }
 
 func driftComparison(expected, actual string) string {

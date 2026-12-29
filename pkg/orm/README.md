@@ -1,6 +1,6 @@
 # Typed ORM
 
-`pkg/orm` provides provider-neutral typed CRUD, schema generation, named sqlbuilder callbacks, and expression helpers. Table fields must be exported and have a valid `db` tag; `db:"-"` excludes a field. `GetTableNameFor` receives the underlying struct type and should return a single identifier.
+`pkg/orm` provides provider-neutral typed CRUD, schema generation, named sqlbuilder callbacks, and expression helpers. Table fields must be exported and have a valid `db` tag; `db:"-"` excludes a field. `GetTableNameFor` receives the underlying struct type and may return `schema.table`; each identifier part is validated and quoted separately.
 
 ```go
 type User struct {
@@ -12,7 +12,8 @@ type User struct {
 func (*User) GetTableNameFor(reflect.Type) string { return "users" }
 
 metadata, err := orm.NewTable(&User{}).
-	PrimaryKey("ID").NotNull("Name").Index("ix_users_age", "Age").Build()
+	PrimaryKey("ID").Identity("ID", orm.IdentityByDefault).
+	NotNull("Name").Index("ix_users_age", "Age").Build()
 if err != nil {
 	return err
 }
@@ -27,7 +28,27 @@ if err := repository.CreateSchema(ctx); err != nil {
 
 `Build()` validates the pointer-to-struct type, table name, mapped fields, primary key, index names/fields, and every `Check`. Each check is called once with pointers to copies of all mapped `reflect.StructField` values; a false result returns `orm.ErrCheckFailed`.
 
-`Repository` supports `Insert`, `FindByPK`, `FindAll`, `Update`, `Delete`, `RunQuery`, and `RunExec`. An integer primary key with value zero is omitted from inserts and populated using `RETURNING`; `FindByPK` returns `orm.ErrNotFound` when no record exists. Values are bound as arguments, and identifiers are quoted from validated metadata.
+Integer primary keys are not generated automatically. Declare generated values explicitly with `Identity(field, orm.IdentityAlways)` or `Identity(field, orm.IdentityByDefault)`; identities may also be non-PK integer fields. `Insert` never writes `GENERATED ALWAYS` fields and omits zero-valued by-default identities and defaulted columns, reading every omitted value back with `RETURNING`.
+
+`Repository` supports `Insert`, `FindByKey`, `FindAll`, `Update`, `DeleteByKey`, `RunQuery`, and `RunExec`. `FindByKey` and `DeleteByKey` take a partly filled model containing every non-zero primary-key value; composite keys use the declared `PrimaryKey` order. `FindByKey` returns `orm.ErrNotFound` when no record exists. This replaces the former single-value `FindByPK`/`Delete` API. Values are bound as arguments, and identifiers are quoted from validated metadata.
+
+### DDL metadata
+
+The table builder can model richer schemas:
+
+```go
+metadata, err := orm.NewTable(&Loan{}).
+	PrimaryKey("Year", "Month", "Day", "Number").PrimaryKeyName("loan_pk").
+	ColumnType("Principal", "MONEY").Default("CreatedDate", "CURRENT_DATE").
+	CheckConstraint("valid_date", "make_date(year, month, day) <= CURRENT_DATE").
+	IndexWith("negative_value_uq", orm.IndexOptions{
+		Unique: true, Where: "value < 0",
+	}, "Value").
+	Comment("loan records").ColumnComment("Principal", "loan principal").
+	ConstraintComment("valid_date", "dates must not be in the future").Build()
+```
+
+`IndexOptions.Method` selects an index method such as `hash`; `Where` declares a partial-index predicate. `ColumnType`, `Default`, CHECK expressions, index methods, and predicates are trusted developer-supplied SQL fragments; values in CRUD queries remain bound. Comments are escaped by the dialect as SQL string literals. `Check` remains a Go-side metadata assertion and is separate from `CheckConstraint`.
 
 Named callbacks are registered with `Query`, `Update`, `Delete`, and `Insert`. They receive a prefilled, dialect-specific builder and runtime parameters, then return the built SQL and its argument slice. `RunExec` takes a kind (`orm.FunctionUpdate`, `orm.FunctionDelete`, or `orm.FunctionInsert`). Unknown names return `orm.ErrUnknownFunction`.
 
@@ -50,8 +71,8 @@ builder = set.OhmWhere(builder)(condition)
 | Mode | Startup behavior |
 |---|---|
 | `none` | Do not inspect or modify the database. |
-| `validate` | Compare declared columns, types, nullability, primary key, and indexes; report every mismatch at ERROR and exit abnormally. Extra database columns and indexes are ignored. |
-| `update` | Add missing tables, columns, and indexes only. Applied statements and unfixable drift are logged at WARN; extra objects remain untouched. Missing `NOT NULL` columns are added nullable, with a warning. |
+| `validate` | Compare columns, types, nullability, identity mode, default presence, primary-key columns, CHECK names, index columns/uniqueness/method/predicate presence, and comments; report mismatches at ERROR and exit abnormally. Expression text and extra database objects are not compared. |
+| `update` | Add missing tables, columns, CHECK constraints, indexes, and comments only. Applied statements and unfixable drift (including type, identity, default, and unsafe nullability changes) are logged at WARN; extra objects remain untouched. Missing `NOT NULL` columns are added nullable, with a warning. |
 | `create` | Drop registered tables in reverse order with `CASCADE`, then create them in registration order. |
 | `create-drop` | Same as `create`; on SIGINT/SIGTERM, drop the tables once and re-raise the signal. `Close(ctx)` also drops them once. |
 

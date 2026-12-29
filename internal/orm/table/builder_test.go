@@ -33,9 +33,9 @@ func TestBuildCreatesValidatedMetadata(t *testing.T) {
 }
 
 func TestBuildReusesMappingForSameType(t *testing.T) {
-	first, err := NewBuilder(&validRecord{}).PrimaryKey(idField).Build()
+	first, err := NewBuilder(&validRecord{}).PrimaryKey(idField).Identity(idField, contracts.IdentityByDefault).Build()
 	require.NoError(t, err)
-	second, err := NewBuilder(&validRecord{}).PrimaryKey(idField).Build()
+	second, err := NewBuilder(&validRecord{}).PrimaryKey(idField).Identity(idField, contracts.IdentityByDefault).Build()
 	require.NoError(t, err)
 	require.Same(t, first.Mapping(), second.Mapping())
 	require.Equal(t, "id", first.PrimaryKeyColumn())

@@ -7,11 +7,6 @@ import (
 	"github.com/nawaphonOHM/whatever/v3/internal/orm/fieldmap"
 )
 
-type buildInput struct {
-	mapping   *fieldmap.Mapping
-	tableName string
-}
-
 func (b *Builder[T]) Build() (*Metadata[T], error) {
 	return buildMetadata(b)
 }
@@ -22,7 +17,7 @@ func buildMetadata[T contracts.TypedTable](b *Builder[T]) (*Metadata[T], error) 
 		return nil, err
 	}
 	fields := fieldsFromMapping(input.mapping)
-	resolved, err := resolveMetadata(b, fields)
+	resolved, err := resolveMetadata(b, input.mapping, fields)
 	if err != nil {
 		return nil, err
 	}
@@ -30,9 +25,62 @@ func buildMetadata[T contracts.TypedTable](b *Builder[T]) (*Metadata[T], error) 
 }
 
 func resolveMetadata[T contracts.TypedTable](
+	b *Builder[T], mapping *fieldmap.Mapping, fields []reflect.StructField,
+) (resolvedMetadata, error) {
+	if err := validatePrimaryKeyName(b.primaryKeyName); err != nil {
+		return resolvedMetadata{}, err
+	}
+	resolved, err := resolveMetadataFields(b, mapping, fields)
+	if err != nil {
+		return resolvedMetadata{}, err
+	}
+	return validateResolved(b, fields, resolved)
+}
+
+func resolveMetadataFields[T contracts.TypedTable](
+	b *Builder[T], mapping *fieldmap.Mapping, fields []reflect.StructField,
+) (resolvedMetadata, error) {
+	resolved, err := resolveKeyAndIndexMetadata(b, fields)
+	if err != nil {
+		return resolvedMetadata{}, err
+	}
+	return resolveDeclaredSpecs(b, mapping, fields, resolved)
+}
+
+func resolveDeclaredSpecs[T contracts.TypedTable](b *Builder[T], mapping *fieldmap.Mapping,
+	fields []reflect.StructField, resolved resolvedMetadata,
+) (resolvedMetadata, error) {
+	result, err := resolveColumnsAndChecks(b, mapping, fields, resolved)
+	if err != nil {
+		return resolvedMetadata{}, err
+	}
+	result.indexSpecs, err = resolveIndexSpecs(b, result.uniqueKeys, result.indexes)
+	if err != nil {
+		return resolvedMetadata{}, err
+	}
+	return result, nil
+}
+
+func resolveColumnsAndChecks[T contracts.TypedTable](b *Builder[T], mapping *fieldmap.Mapping,
+	fields []reflect.StructField, resolved resolvedMetadata,
+) (resolvedMetadata, error) {
+	columnSpecs, err := resolveColumnSpecs(b, mapping, fields)
+	if err != nil {
+		return resolvedMetadata{}, err
+	}
+	result := resolved
+	result.columnSpecs = columnSpecs
+	result.checks, result.primaryKeyComment, err = resolveCheckSpecs(b)
+	if err != nil {
+		return resolvedMetadata{}, err
+	}
+	return result, nil
+}
+
+func resolveKeyAndIndexMetadata[T contracts.TypedTable](
 	b *Builder[T], fields []reflect.StructField,
 ) (resolvedMetadata, error) {
-	primaryKey, notNulls, err := resolvePrimaryFields(b, fields)
+	primaryKeys, notNulls, err := resolvePrimaryFields(b, fields)
 	if err != nil {
 		return resolvedMetadata{}, err
 	}
@@ -40,44 +88,8 @@ func resolveMetadata[T contracts.TypedTable](
 	if err != nil {
 		return resolvedMetadata{}, err
 	}
-	resolved := resolvedMetadata{
-		primaryKey: primaryKey, notNulls: notNulls,
+	return resolvedMetadata{
+		primaryKeys: primaryKeys, notNulls: notNulls,
 		uniqueKeys: uniqueKeys, indexes: indexes,
-	}
-	return validateResolved(b, fields, resolved)
-}
-
-func validateResolved[T contracts.TypedTable](
-	b *Builder[T], fields []reflect.StructField, resolved resolvedMetadata,
-) (resolvedMetadata, error) {
-	if err := runChecks(b.checks, fields); err != nil {
-		return resolvedMetadata{}, err
-	}
-	return resolved, nil
-}
-
-func resolvePrimaryFields[T contracts.TypedTable](
-	b *Builder[T], fields []reflect.StructField,
-) (reflect.StructField, []reflect.StructField, error) {
-	primaryKey, err := resolvePrimaryKey(b.primaryKey, fields)
-	if err != nil {
-		return reflect.StructField{}, nil, err
-	}
-	notNulls, err := resolveFields(b.notNulls, fields)
-	if err != nil {
-		return reflect.StructField{}, nil, err
-	}
-	return primaryKey, notNulls, nil
-}
-
-func resolveFields(names []string, fields []reflect.StructField) ([]reflect.StructField, error) {
-	resolved := make([]reflect.StructField, 0, len(names))
-	for _, name := range names {
-		field, err := resolveField(name, fields)
-		if err != nil {
-			return nil, err
-		}
-		resolved = append(resolved, field)
-	}
-	return resolved, nil
+	}, nil
 }

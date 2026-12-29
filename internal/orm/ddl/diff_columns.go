@@ -25,7 +25,7 @@ func diffColumns(
 	var drifts []drift
 	for index := 0; index < table.FieldCount(); index++ {
 		field := table.FieldAt(index)
-		fieldDrifts, err := comparison.diffField(field)
+		fieldDrifts, err := comparison.diffField(index, field)
 		if err != nil {
 			return nil, err
 		}
@@ -42,7 +42,7 @@ func columnsByName(columns []catalog.ColumnInfo) map[string]catalog.ColumnInfo {
 	return result
 }
 
-func (d *columnDiff) diffField(field reflect.StructField) ([]drift, error) {
+func (d *columnDiff) diffField(index int, field reflect.StructField) ([]drift, error) {
 	column, err := d.table.ColumnOf(field)
 	if err != nil {
 		return nil, err
@@ -52,7 +52,7 @@ func (d *columnDiff) diffField(field reflect.StructField) ([]drift, error) {
 	if !ok {
 		return d.missingColumn(field, column)
 	}
-	return d.compareColumn(field, column, actual)
+	return d.compareColumn(index, field, column, actual)
 }
 
 func (d *columnDiff) missingColumn(field reflect.StructField, column string) ([]drift, error) {
@@ -60,7 +60,7 @@ func (d *columnDiff) missingColumn(field reflect.StructField, column string) ([]
 		kind: driftMissingColumn, table: d.table.TableName(), column: column,
 		comparison: driftComparison("present", "missing"), validate: true,
 	}
-	if field.Name == d.table.PrimaryKey().Name {
+	if isPrimaryKeyField(d.table, field) {
 		return []drift{driftEntry}, nil
 	}
 	statement, err := schema.AddColumnSQL(d.table, field, d.dialect)

@@ -42,11 +42,33 @@ func diffExistingTable(
 	if err != nil {
 		return nil, err
 	}
-	indexDrifts, err := diffDeclaredIndexes(table, info, dialect)
+	return appendOtherDrifts(table, info, dialect, append(diffSchemaDrifts(table, info), columnDrifts...))
+}
+
+func appendOtherDrifts(table contracts.TableSchema, info *catalog.TableInfo,
+	dialect contracts.Dialect, drifts []drift,
+) ([]drift, error) {
+	otherDrifts, err := diffIndexAndChecks(table, info, dialect)
 	if err != nil {
 		return nil, err
 	}
-	return append(columnDrifts, indexDrifts...), nil
+	comments, err := diffComments(table, info, dialect)
+	if err != nil {
+		return nil, err
+	}
+	result := append([]drift(nil), drifts...)
+	result = append(result, otherDrifts...)
+	return append(result, comments...), nil
+}
+
+func diffIndexAndChecks(table contracts.TableSchema, info *catalog.TableInfo,
+	dialect contracts.Dialect,
+) ([]drift, error) {
+	indexes, err := diffDeclaredIndexes(table, info, dialect)
+	if err != nil {
+		return nil, err
+	}
+	return append(indexes, diffChecks(table, info, dialect)...), nil
 }
 
 func diffColumnsAndPrimaryKey(

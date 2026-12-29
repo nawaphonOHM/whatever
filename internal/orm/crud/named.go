@@ -61,7 +61,8 @@ func (r *Repository[T]) namedUpdate(name contracts.SqlFunctionName, params ...an
 	if !ok || fn == nil {
 		return "", nil, contracts.ErrUnknownFunction
 	}
-	builder := r.dialect.Flavor().NewUpdateBuilder().Update(r.dialect.Flavor().Quote(r.metadata.TableName()))
+	flavor := r.dialect.Flavor()
+	builder := flavor.NewUpdateBuilder().Update(quoteTable(flavor, r.metadata.QualifiedName()))
 	sql, args := fn(builder, params...)
 	return sql, args, nil
 }

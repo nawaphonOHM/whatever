@@ -19,21 +19,21 @@ func TestInsertWritesGeneratedPrimaryKey(t *testing.T) {
 	require.Equal(t, []any{testRecordName, insertRecordAge}, executor.queryArgs)
 }
 
-func TestFindByPKScansMappedColumns(t *testing.T) {
+func TestFindByKeyScansMappedColumns(t *testing.T) {
 	executor := &fakeExecutor{rows: []fakeRow{{
 		columns: []string{"age", "id", "name"}, values: []any{foundRecordAge, foundRecordID, testRecordName},
 	}}}
 	repository := testRepository(t, executor)
-	record, err := repository.FindByPK(context.Background(), foundRecordID)
+	record, err := repository.FindByKey(context.Background(), &testRecord{ID: foundRecordID})
 	require.NoError(t, err)
 	require.Equal(t, &testRecord{ID: foundRecordID, Name: testRecordName, Age: foundRecordAge}, record)
 	require.Equal(t, `SELECT "name", "id", "age" FROM "records" WHERE "id" = $1`, executor.query)
 	require.Equal(t, []any{foundRecordID}, executor.queryArgs)
 }
 
-func TestFindByPKReturnsNotFound(t *testing.T) {
+func TestFindByKeyReturnsNotFound(t *testing.T) {
 	repository := testRepository(t, &fakeExecutor{})
-	_, err := repository.FindByPK(context.Background(), missingRecordID)
+	_, err := repository.FindByKey(context.Background(), &testRecord{ID: missingRecordID})
 	require.ErrorIs(t, err, contracts.ErrNotFound)
 }
 
@@ -46,7 +46,7 @@ func TestUpdateUsesBoundFieldsAndPrimaryKey(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, `UPDATE "records" SET "name" = $1, "age" = $2 WHERE "id" = $3`, executor.execs[0])
 	require.Equal(t, []any{"Grace", updatedRecordAge, updatedRecordID}, executor.execArgs[0])
-	count, err := repository.Delete(context.Background(), updatedRecordID)
+	count, err := repository.DeleteByKey(context.Background(), &testRecord{ID: updatedRecordID})
 	require.NoError(t, err)
 	require.Equal(t, int64(1), count)
 	require.Equal(t, `DELETE FROM "records" WHERE "id" = $1`, executor.execs[1])

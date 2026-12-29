@@ -8,9 +8,11 @@ import (
 )
 
 type indexExpectation struct {
-	statement string
-	columns   []string
-	unique    bool
+	statement    string
+	method       string
+	columns      []string
+	unique       bool
+	hasPredicate bool
 }
 
 func diffIndexes(
@@ -67,7 +69,7 @@ func missingIndexDrift(table string, expected indexExpectation) drift {
 }
 
 func compareExistingIndex(table string, expected indexExpectation, actual catalog.IndexInfo) []drift {
-	if expected.unique == actual.Unique && sameNames(expected.columns, actual.Columns) {
+	if sameIndexDefinition(expected, actual) {
 		return nil
 	}
 	return []drift{{

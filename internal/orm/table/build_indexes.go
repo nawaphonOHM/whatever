@@ -46,5 +46,12 @@ func validateIndex(name contracts.IndexName, names []string) error {
 	if name == "" || len(names) == 0 {
 		return contracts.ErrEmptyIndex
 	}
+	return validateIndexName(name)
+}
+
+func validateIndexName(name contracts.IndexName) error {
+	if !tableIdentifierPattern.MatchString(string(name)) {
+		return contracts.ErrInvalidIndex
+	}
 	return nil
 }

@@ -3,21 +3,14 @@ package schema
 import (
 	"fmt"
 	"reflect"
-	"slices"
 	"strings"
 
 	"github.com/huandu/go-sqlbuilder"
 	"github.com/nawaphonOHM/whatever/v3/internal/orm/contracts"
 )
 
-type indexSpec struct {
-	name   contracts.IndexName
-	fields []reflect.StructField
-	unique bool
-}
-
 func createIndexes(metadata contracts.TableSchema, dialect contracts.Dialect) ([]string, error) {
-	specs := append(indexSpecs(metadata.UniqueKeys(), true), indexSpecs(metadata.Indexes(), false)...)
+	specs := metadata.IndexSpecs()
 	statements := make([]string, 0, len(specs))
 	for _, spec := range specs {
 		statement, err := indexSQL(metadata, spec, dialect.Flavor())
@@ -29,30 +22,39 @@ func createIndexes(metadata contracts.TableSchema, dialect contracts.Dialect) ([
 	return statements, nil
 }
 
-func indexSpecs(indexes map[contracts.IndexName][]reflect.StructField, unique bool) []indexSpec {
-	names := make([]contracts.IndexName, 0, len(indexes))
-	for name := range indexes {
-		names = append(names, name)
-	}
-	slices.Sort(names)
-	specs := make([]indexSpec, 0, len(names))
-	for _, name := range names {
-		specs = append(specs, indexSpec{name: name, fields: indexes[name], unique: unique})
-	}
-	return specs
-}
-
-func indexSQL(metadata contracts.TableSchema, spec indexSpec, flavor sqlbuilder.Flavor) (string, error) {
-	columns, err := indexColumns(metadata, spec.fields, flavor)
+func indexSQL(
+	metadata contracts.TableSchema, spec contracts.IndexSpec, flavor sqlbuilder.Flavor,
+) (string, error) {
+	columns, err := indexColumns(metadata, spec.Fields, flavor)
 	if err != nil {
 		return "", err
 	}
 	unique := ""
-	if spec.unique {
+	if spec.Options.Unique {
 		unique = "UNIQUE "
 	}
-	return fmt.Sprintf("CREATE %sINDEX IF NOT EXISTS %s ON %s (%s)", unique,
-		flavor.Quote(string(spec.name)), flavor.Quote(metadata.TableName()), strings.Join(columns, ", ")), nil
+	statement := indexStatement(indexStatementInput{metadata: metadata, spec: spec, flavor: flavor},
+		unique, strings.Join(columns, ", "))
+	return statement, nil
+}
+
+type indexStatementInput struct {
+	metadata contracts.TableSchema
+	spec     contracts.IndexSpec
+	flavor   sqlbuilder.Flavor
+}
+
+func indexStatement(input indexStatementInput, unique, columns string) string {
+	statement := fmt.Sprintf("CREATE %sINDEX IF NOT EXISTS %s ON %s", unique, input.flavor.Quote(input.spec.Name),
+		quoteQualifiedName(input.flavor, input.metadata.QualifiedName()))
+	if input.spec.Options.Method != "" {
+		statement += " USING " + input.spec.Options.Method
+	}
+	statement += " (" + columns + ")"
+	if input.spec.Options.Where != "" {
+		statement += " WHERE " + input.spec.Options.Where
+	}
+	return statement
 }
 
 func indexColumns(

@@ -20,9 +20,10 @@ func buildUpdate[T contracts.TypedTable](
 	if err != nil {
 		return "", nil, err
 	}
-	builder := dialect.Flavor().NewUpdateBuilder().Update(dialect.Flavor().Quote(metadata.TableName()))
+	flavor := dialect.Flavor()
+	builder := flavor.NewUpdateBuilder().Update(quoteTable(flavor, metadata.QualifiedName()))
 	input := updateInput[T]{
-		metadata: metadata, values: values, flavor: dialect.Flavor(),
+		metadata: metadata, values: values, flavor: flavor,
 	}
 	return compileUpdate(builder, input)
 }
@@ -30,63 +31,41 @@ func buildUpdate[T contracts.TypedTable](
 func compileUpdate[T contracts.TypedTable](
 	builder *sqlbuilder.UpdateBuilder, input updateInput[T],
 ) (string, []any, error) {
-	key, updated, err := addAssignments(builder, input)
+	updated, err := addAssignments(builder, input)
 	if err != nil {
 		return "", nil, err
 	}
 	if !updated {
 		return "", nil, ErrNoUpdatableFields
 	}
-	return updateWithPrimaryKey(builder, input, key)
+	return buildUpdateWhere(builder, input)
 }
 
-func updateWithPrimaryKey[T contracts.TypedTable](
-	builder *sqlbuilder.UpdateBuilder, input updateInput[T], key any,
+func buildUpdateWhere[T contracts.TypedTable](
+	builder *sqlbuilder.UpdateBuilder, input updateInput[T],
 ) (string, []any, error) {
-	column := input.flavor.Quote(input.metadata.PrimaryKeyColumn())
-	builder.Where(builder.E(column, key))
+	conditions, err := whereKey(builder, input.metadata, input.flavor, input.values)
+	if err != nil {
+		return "", nil, err
+	}
+	builder.Where(conditions...)
 	query, args := builder.BuildWithFlavor(input.flavor)
 	return query, args, nil
 }
 
-type updateAssignments struct {
-	builder         *sqlbuilder.UpdateBuilder
-	key             *any
-	assignments     []string
-	primaryKeyIndex int
-}
-
 func addAssignments[T contracts.TypedTable](
 	builder *sqlbuilder.UpdateBuilder, input updateInput[T],
-) (any, bool, error) {
-	var key any
+) (bool, error) {
 	mapping := input.metadata.Mapping()
 	fieldCount := mapping.Len()
-	state := updateAssignments{
-		assignments: make([]string, 0, fieldCount-1),
-		key:         &key, primaryKeyIndex: input.metadata.PrimaryKeyIndex(), builder: builder,
-	}
+	assignments := make([]string, 0, fieldCount-len(input.metadata.PrimaryKeyIndexes()))
 	for index := range fieldCount {
-		column := input.flavor.Quote(mapping.ColumnAt(index))
-		if err := state.add(index, column, input.values[index]); err != nil {
-			return nil, false, err
+		if input.metadata.IsPrimaryKeyIndex(index) {
+			continue
 		}
+		column := input.flavor.Quote(mapping.ColumnAt(index))
+		assignments = append(assignments, builder.Assign(column, input.values[index]))
 	}
-	setAssignments(builder, state.assignments)
-	return key, len(state.assignments) > 0, nil
-}
-
-func (s *updateAssignments) add(index int, column string, value any) error {
-	if index == s.primaryKeyIndex {
-		*s.key = value
-		return nil
-	}
-	s.assignments = append(s.assignments, s.builder.Assign(column, value))
-	return nil
-}
-
-func setAssignments(builder *sqlbuilder.UpdateBuilder, assignments []string) {
-	if len(assignments) > 0 {
-		builder.Set(assignments...)
-	}
+	builder.Set(assignments...)
+	return len(assignments) > 0, nil
 }

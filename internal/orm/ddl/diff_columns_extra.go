@@ -23,7 +23,7 @@ func appendExtraColumns(
 }
 
 func diffPrimaryKey(table contracts.TableSchema, info *catalog.TableInfo) []drift {
-	expectedColumn, err := table.ColumnOf(table.PrimaryKey())
+	expected, err := primaryKeyColumns(table)
 	if err != nil {
 		return []drift{{
 			kind: driftPrimaryKey, table: table.TableName(),
@@ -31,7 +31,6 @@ func diffPrimaryKey(table contracts.TableSchema, info *catalog.TableInfo) []drif
 			validate:   true,
 		}}
 	}
-	expected := []string{expectedColumn}
 	if sameNames(expected, info.PrimaryKey) {
 		return nil
 	}

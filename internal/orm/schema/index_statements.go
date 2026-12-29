@@ -13,14 +13,14 @@ func IndexStatements(table contracts.TableSchema, dialect contracts.Dialect) (ma
 func buildIndexStatementMap(
 	table contracts.TableSchema, dialect contracts.Dialect,
 ) (map[contracts.IndexName]string, error) {
-	specs := append(indexSpecs(table.UniqueKeys(), true), indexSpecs(table.Indexes(), false)...)
+	specs := table.IndexSpecs()
 	statements := make(map[contracts.IndexName]string, len(specs))
 	for _, spec := range specs {
 		statement, err := indexSQL(table, spec, dialect.Flavor())
 		if err != nil {
 			return nil, err
 		}
-		statements[spec.name] = statement
+		statements[contracts.IndexName(spec.Name)] = statement
 	}
 	return statements, nil
 }

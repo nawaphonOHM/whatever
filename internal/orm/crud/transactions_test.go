@@ -22,7 +22,7 @@ func TestNonReadRepositoryOperationsUseTransactions(t *testing.T) {
 	record := &testRecord{ID: updatedRecordID, Name: "Ada", Age: updatedRecordAge}
 	require.NoError(t, repository.Insert(context.Background(), record))
 	require.NoError(t, repository.Update(context.Background(), record))
-	_, err := repository.Delete(context.Background(), updatedRecordID)
+	_, err := repository.DeleteByKey(context.Background(), &testRecord{ID: updatedRecordID})
 	require.NoError(t, err)
 	require.NoError(t, repository.CreateSchema(context.Background()))
 	require.Equal(t, expectedWriteTxCalls, executor.txCalls)

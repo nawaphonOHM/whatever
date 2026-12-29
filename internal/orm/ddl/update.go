@@ -21,7 +21,7 @@ func applyUpdate(ctx context.Context, manager *Manager) error {
 }
 
 func updateTable(ctx context.Context, manager *Manager, table contracts.TableSchema) {
-	info, err := manager.inspector.InspectTable(ctx, table.TableName())
+	info, err := manager.inspector.InspectTable(ctx, table.QualifiedName())
 	if err != nil {
 		logInspectionFailure(ctx, table.TableName(), err)
 		return

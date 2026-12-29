@@ -5,49 +5,62 @@ import (
 
 	"github.com/huandu/go-sqlbuilder"
 	"github.com/nawaphonOHM/whatever/v3/internal/orm/contracts"
+	"github.com/nawaphonOHM/whatever/v3/internal/orm/table"
 )
-
-type insertFieldsState struct {
-	columns   []string
-	args      []any
-	flavor    sqlbuilder.Flavor
-	returnsID bool
-}
 
 type insertFieldsResult struct {
 	columns   []string
 	args      []any
-	returnsID bool
+	returning []string
 }
 
-func insertFields(input insertInput, identityColumn string, dialect contracts.Dialect) (insertFieldsResult, error) {
-	state := insertFieldsState{
-		columns: make([]string, 0, input.mapping.Len()),
-		args:    make([]any, 0, len(input.values)), flavor: dialect.Flavor(),
+func insertFields[T contracts.TypedTable](input insertInput, metadata *table.Metadata[T],
+	dialect contracts.Dialect,
+) insertFieldsResult {
+	flavor := dialect.Flavor()
+	result := insertFieldsResult{
+		columns:   make([]string, 0, input.mapping.Len()),
+		args:      make([]any, 0, len(input.values)),
+		returning: make([]string, 0, input.mapping.Len()),
 	}
 	for index := 0; index < input.mapping.Len(); index++ {
 		column := input.mapping.ColumnAt(index)
-		if err := state.append(column, input.values[index], identityColumn); err != nil {
-			return insertFieldsResult{}, err
-		}
+		result.append(column, input.values[index], metadata.ColumnSpec(index), flavor)
 	}
-	return insertFieldsResult{
-		columns: state.columns, args: state.args, returnsID: state.returnsID,
-	}, nil
+	return result
 }
 
-func (s *insertFieldsState) append(column string, value any, identityColumn string) error {
-	if omitIdentity(column, value, identityColumn) {
-		s.returnsID = true
-		return nil
+func (r *insertFieldsResult) append(column string, value any, spec contracts.ColumnSpec,
+	flavor sqlbuilder.Flavor,
+) {
+	if omitGeneratedValue(value, spec) {
+		r.returning = append(r.returning, column)
+		return
 	}
-	s.columns = append(s.columns, s.flavor.Quote(column))
-	s.args = append(s.args, value)
-	return nil
+	r.columns = append(r.columns, flavor.Quote(column))
+	r.args = append(r.args, value)
 }
 
-func omitIdentity(column string, value any, identityColumn string) bool {
-	return identityColumn != "" && column == identityColumn && isZero(value)
+func omitGeneratedValue(value any, spec contracts.ColumnSpec) bool {
+	if spec.Identity == contracts.IdentityAlways {
+		return true
+	}
+	return shouldOmitZeroValue(value, spec)
+}
+
+func shouldOmitZeroValue(value any, spec contracts.ColumnSpec) bool {
+	if spec.Identity != contracts.IdentityByDefault && spec.Default == "" {
+		return false
+	}
+	return isZero(value)
+}
+
+func quotedInsertColumns(flavor sqlbuilder.Flavor, columns []string) []string {
+	quoted := make([]string, 0, len(columns))
+	for _, column := range columns {
+		quoted = append(quoted, flavor.Quote(column))
+	}
+	return quoted
 }
 
 func isZero(value any) bool {

@@ -10,24 +10,26 @@ import (
 )
 
 func (d *columnDiff) compareColumn(
-	field reflect.StructField, column string, actual catalog.ColumnInfo,
+	index int, field reflect.StructField, column string, actual catalog.ColumnInfo,
 ) ([]drift, error) {
-	typeDrift, err := d.columnTypeDrift(field, column, actual)
+	typeDrift, err := d.columnTypeDrift(index, field, column, actual)
 	if err != nil {
 		return nil, err
 	}
 	nullabilityDrift := d.columnNullabilityDrift(field, column, actual)
-	return appendColumnDrifts(typeDrift, nullabilityDrift), nil
+	return appendColumnSpecDrifts(columnSpecDriftInput{diff: d, index: index, column: column, actual: actual},
+		appendColumnDrifts(typeDrift, nullabilityDrift)), nil
 }
 
 func (d *columnDiff) columnTypeDrift(
-	field reflect.StructField, column string, actual catalog.ColumnInfo,
+	index int, field reflect.StructField, column string, actual catalog.ColumnInfo,
 ) (*drift, error) {
-	expected, err := d.dialect.ColumnType(field.Type, field.Name == d.table.PrimaryKey().Name)
+	spec := d.table.ColumnSpec(index)
+	expected, err := expectedColumnType(d.table, field, spec, d.dialect)
 	if err != nil {
 		return nil, err
 	}
-	if strings.EqualFold(strings.TrimSpace(actual.Type), strings.TrimSpace(expected)) {
+	if strings.EqualFold(normalizedColumnType(d.dialect, actual.Type), normalizedColumnType(d.dialect, expected)) {
 		return nil, nil
 	}
 	return &drift{
@@ -62,7 +64,7 @@ func appendColumnDrifts(typeDrift, nullDrift *drift) []drift {
 }
 
 func expectedNullable(table contracts.TableSchema, field reflect.StructField) bool {
-	if field.Name == table.PrimaryKey().Name {
+	if isPrimaryKeyField(table, field) {
 		return false
 	}
 	return !isNotNullField(table.NotNullFields(), field.Name)

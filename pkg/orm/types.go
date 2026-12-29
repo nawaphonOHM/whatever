@@ -13,6 +13,11 @@ type IndexName = contracts.IndexName
 type TableName = contracts.TableName
 type QueryColumn = contracts.QueryColumn
 type Expression = contracts.Expression
+type IdentityKind = contracts.IdentityKind
+type QualifiedName = contracts.QualifiedName
+type IndexOptions = contracts.IndexOptions
+type CheckSpec = contracts.CheckSpec
+type IndexSpec = contracts.IndexSpec
 
 type OhmSelect = contracts.OhmSelect
 type OhmFrom = contracts.OhmFrom
@@ -40,7 +45,10 @@ type OhmNotLike1 = contracts.OhmNotLike1
 type OhmNotLike2 = contracts.OhmNotLike2
 
 const (
-	FunctionUpdate = contracts.FunctionUpdate
-	FunctionDelete = contracts.FunctionDelete
-	FunctionInsert = contracts.FunctionInsert
+	FunctionUpdate    = contracts.FunctionUpdate
+	FunctionDelete    = contracts.FunctionDelete
+	FunctionInsert    = contracts.FunctionInsert
+	IdentityNone      = contracts.IdentityNone
+	IdentityByDefault = contracts.IdentityByDefault
+	IdentityAlways    = contracts.IdentityAlways
 )

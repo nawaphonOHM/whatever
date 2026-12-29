@@ -1,16 +1,18 @@
 package crud
 
 import (
+	"github.com/huandu/go-sqlbuilder"
 	"github.com/nawaphonOHM/whatever/v3/internal/orm/contracts"
 	"github.com/nawaphonOHM/whatever/v3/internal/orm/table"
 )
 
-func buildDelete[T contracts.TypedTable](
-	metadata *table.Metadata[T], dialect contracts.Dialect, key any,
-) (string, []any, error) {
-	flavor := dialect.Flavor()
-	builder := flavor.NewDeleteBuilder().DeleteFrom(flavor.Quote(metadata.TableName()))
-	builder.Where(builder.E(flavor.Quote(metadata.PrimaryKeyColumn()), key))
-	query, args := builder.BuildWithFlavor(flavor)
-	return query, args, nil
+func addDeleteKeys[T contracts.TypedTable](builder *sqlbuilder.DeleteBuilder,
+	metadata *table.Metadata[T], flavor sqlbuilder.Flavor, values []any,
+) error {
+	conditions, err := whereKey(builder, metadata, flavor, values)
+	if err != nil {
+		return err
+	}
+	builder.Where(conditions...)
+	return nil
 }

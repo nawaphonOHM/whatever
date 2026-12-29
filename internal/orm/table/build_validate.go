@@ -7,13 +7,6 @@ import (
 	"github.com/nawaphonOHM/whatever/v3/internal/orm/contracts"
 )
 
-func resolvePrimaryKey(name string, fields []reflect.StructField) (reflect.StructField, error) {
-	if name == "" {
-		return reflect.StructField{}, contracts.ErrNoPrimaryKey
-	}
-	return resolveField(name, fields)
-}
-
 func resolveField(name string, fields []reflect.StructField) (reflect.StructField, error) {
 	for _, field := range fields {
 		if field.Name == name {
@@ -21,6 +14,15 @@ func resolveField(name string, fields []reflect.StructField) (reflect.StructFiel
 		}
 	}
 	return reflect.StructField{}, fmt.Errorf("%w: %s", contracts.ErrUnknownField, name)
+}
+
+func validateResolved[T contracts.TypedTable](b *Builder[T], fields []reflect.StructField,
+	resolved resolvedMetadata,
+) (resolvedMetadata, error) {
+	if err := runChecks(b.checks, fields); err != nil {
+		return resolvedMetadata{}, err
+	}
+	return resolved, nil
 }
 
 func runChecks(checks []contracts.Check, fields []reflect.StructField) error {

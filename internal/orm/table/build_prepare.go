@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"reflect"
 	"regexp"
+	"strings"
 
 	"github.com/nawaphonOHM/whatever/v3/internal/orm/contracts"
 	"github.com/nawaphonOHM/whatever/v3/internal/orm/fieldmap"
@@ -39,14 +40,15 @@ func isNonNilInstance(instance reflect.Value) bool {
 
 func prepareFields[T contracts.TypedTable](instance T, typeOf reflect.Type) (buildInput, error) {
 	name := instance.GetTableNameFor(typeOf)
-	if err := validateTableName(name); err != nil {
+	qualifiedName, err := parseQualifiedName(name)
+	if err != nil {
 		return buildInput{}, err
 	}
 	mapping, err := fieldmap.MappingFor(typeOf)
 	if err != nil {
 		return buildInput{}, err
 	}
-	return buildInput{tableName: name, mapping: mapping}, nil
+	return buildInput{tableName: name, qualifiedName: qualifiedName, mapping: mapping}, nil
 }
 
 func fieldsFromMapping(mapping *fieldmap.Mapping) []reflect.StructField {
@@ -57,12 +59,36 @@ func fieldsFromMapping(mapping *fieldmap.Mapping) []reflect.StructField {
 	return fields
 }
 
-func validateTableName(name string) error {
+func parseQualifiedName(name string) (contracts.QualifiedName, error) {
 	if name == "" {
-		return contracts.ErrMissingTableName
+		return contracts.QualifiedName{}, contracts.ErrMissingTableName
 	}
-	if !tableIdentifierPattern.MatchString(name) {
-		return fmt.Errorf("%w: %s", contracts.ErrInvalidTableName, name)
+	parts := strings.Split(name, ".")
+	if !validTableParts(parts) {
+		return contracts.QualifiedName{}, fmt.Errorf("%w: %s", contracts.ErrInvalidTableName, name)
 	}
-	return nil
+	return qualifiedName(parts), nil
+}
+
+func validTableParts(parts []string) bool {
+	if len(parts) > 2 {
+		return false
+	}
+	return allTablePartsValid(parts)
+}
+
+func allTablePartsValid(parts []string) bool {
+	for _, part := range parts {
+		if !tableIdentifierPattern.MatchString(part) {
+			return false
+		}
+	}
+	return true
+}
+
+func qualifiedName(parts []string) contracts.QualifiedName {
+	if len(parts) == 1 {
+		return contracts.QualifiedName{Table: parts[0]}
+	}
+	return contracts.QualifiedName{Schema: parts[0], Table: parts[1]}
 }

@@ -17,7 +17,7 @@ func initializeSet[T contracts.TypedTable](s *Set, metadata *table.Metadata[T]) 
 		s.setError(contracts.ErrInvalidInstance)
 		return
 	}
-	s.bindMetadata(metadata.TableName(), metadata.Mapping())
+	s.bindMetadata(metadata.QualifiedName(), metadata.Mapping())
 }
 
 func (s *Set) initializeArguments() {
@@ -27,9 +27,9 @@ func (s *Set) initializeArguments() {
 	s.cond.Args.Flavor = s.dialect.Flavor()
 }
 
-func (s *Set) bindMetadata(name string, mapping *fieldmap.Mapping) {
-	if err := validateTableName(name); err != nil {
-		s.setError(err)
+func (s *Set) bindMetadata(name contracts.QualifiedName, mapping *fieldmap.Mapping) {
+	if !validQualifiedName(name) {
+		s.setError(contracts.ErrInvalidTableName)
 		return
 	}
 	if !hasMappedFields(mapping) {
@@ -44,9 +44,9 @@ func hasMappedFields(mapping *fieldmap.Mapping) bool {
 	return mapping != nil && mapping.Len() > 0
 }
 
-func validateTableName(name string) error {
-	if !expressionIdentifierPattern.MatchString(name) {
-		return contracts.ErrInvalidTableName
+func validQualifiedName(name contracts.QualifiedName) bool {
+	if !expressionIdentifierPattern.MatchString(name.Table) {
+		return false
 	}
-	return nil
+	return name.Schema == "" || expressionIdentifierPattern.MatchString(name.Schema)
 }

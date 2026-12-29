@@ -26,7 +26,7 @@ func dropTablesInTx(ctx context.Context, manager *Manager) error {
 
 func dropTables(ctx context.Context, manager *Manager) error {
 	for _, table := range slices.Backward(manager.tables) {
-		statement := schema.DropTableSQL(table.TableName(), manager.dialect.Flavor())
+		statement := schema.DropQualifiedTableSQL(table.QualifiedName(), manager.dialect.Flavor())
 		if _, err := manager.executor.Exec(ctx, statement); err != nil {
 			return fmt.Errorf("drop table %q: %w", table.TableName(), err)
 		}

@@ -8,17 +8,46 @@ import (
 )
 
 func expectedIndexDefinition(expected indexExpectation) string {
-	if expected.unique {
-		return indexDefinition("unique index", expected.columns)
-	}
-	return indexDefinition("index", expected.columns)
+	return fmt.Sprintf("%s using %s predicate=%t", indexDefinition(expectedIndexKind(expected), expected.columns),
+		expected.method, expected.hasPredicate)
 }
 
 func actualIndexDefinition(actual catalog.IndexInfo) string {
-	if actual.Unique {
-		return indexDefinition("unique index", actual.Columns)
+	return fmt.Sprintf("%s using %s predicate=%t", indexDefinition(actualIndexKind(actual), actual.Columns),
+		normalizedIndexMethod(actual.Method), actual.HasPredicate)
+}
+
+func expectedIndexKind(expected indexExpectation) string {
+	if expected.unique {
+		return "unique index"
 	}
-	return indexDefinition("index", actual.Columns)
+	return "index"
+}
+
+func actualIndexKind(actual catalog.IndexInfo) string {
+	if actual.Unique {
+		return "unique index"
+	}
+	return "index"
+}
+
+func normalizedIndexMethod(method string) string {
+	if method == "" {
+		return "btree"
+	}
+	return strings.ToLower(method)
+}
+
+func sameIndexDefinition(expected indexExpectation, actual catalog.IndexInfo) bool {
+	if expected.unique != actual.Unique || expected.hasPredicate != actual.HasPredicate {
+		return false
+	}
+	return sameIndexColumnsAndMethod(expected, actual)
+}
+
+func sameIndexColumnsAndMethod(expected indexExpectation, actual catalog.IndexInfo) bool {
+	return sameNames(expected.columns, actual.Columns) &&
+		strings.EqualFold(expected.method, normalizedIndexMethod(actual.Method))
 }
 
 func indexDefinition(kind string, columns []string) string {

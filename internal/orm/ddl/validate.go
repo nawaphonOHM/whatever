@@ -24,7 +24,7 @@ func applyValidate(ctx context.Context, manager *Manager) error {
 }
 
 func validateTable(ctx context.Context, manager *Manager, table contracts.TableSchema) []error {
-	info, err := manager.inspector.InspectTable(ctx, table.TableName())
+	info, err := manager.inspector.InspectTable(ctx, table.QualifiedName())
 	if err != nil {
 		return []error{fmt.Errorf("inspect table %q: %w", table.TableName(), err)}
 	}

@@ -18,7 +18,7 @@ type Set struct {
 	owner     *contracts.ExpressionOwner
 	dialect   contracts.Dialect
 	err       error
-	tableName string
+	tableName contracts.QualifiedName
 }
 
 func NewSet[T contracts.TypedTable](
@@ -73,10 +73,7 @@ func (s *Set) quoteTable(name contracts.TableName) (string, error) {
 	if s.err != nil {
 		return "", s.err
 	}
-	if string(name) != s.tableName {
-		return "", contracts.ErrUnknownTable
-	}
-	return s.dialect.Flavor().Quote(string(name)), nil
+	return s.quoteQualifiedTable(name)
 }
 
 func (s *Set) setError(err error) {

@@ -7,7 +7,8 @@ func (r *Repository[T]) namedDelete(name contracts.SqlFunctionName, params ...an
 	if !ok || fn == nil {
 		return "", nil, contracts.ErrUnknownFunction
 	}
-	builder := r.dialect.Flavor().NewDeleteBuilder().DeleteFrom(r.dialect.Flavor().Quote(r.metadata.TableName()))
+	flavor := r.dialect.Flavor()
+	builder := flavor.NewDeleteBuilder().DeleteFrom(quoteTable(flavor, r.metadata.QualifiedName()))
 	sql, args := fn(builder, params...)
 	return sql, args, nil
 }
@@ -17,7 +18,8 @@ func (r *Repository[T]) namedInsert(name contracts.SqlFunctionName, params ...an
 	if !ok || fn == nil {
 		return "", nil, contracts.ErrUnknownFunction
 	}
-	builder := r.dialect.Flavor().NewInsertBuilder().InsertInto(r.dialect.Flavor().Quote(r.metadata.TableName()))
+	flavor := r.dialect.Flavor()
+	builder := flavor.NewInsertBuilder().InsertInto(quoteTable(flavor, r.metadata.QualifiedName()))
 	sql, args := fn(builder, params...)
 	return sql, args, nil
 }

@@ -7,9 +7,9 @@ import (
 )
 
 type insertData struct {
-	query     string
-	args      []any
-	returnsID bool
+	query   string
+	args    []any
+	returns bool
 }
 
 func (r *Repository[T]) Insert(ctx context.Context, instance T) error {
@@ -23,7 +23,7 @@ func (r *Repository[T]) Insert(ctx context.Context, instance T) error {
 }
 
 func (r *Repository[T]) executeInsert(ctx context.Context, instance T, data insertData) error {
-	if data.returnsID {
+	if data.returns {
 		return r.insertReturning(ctx, instance, data)
 	}
 	_, err := r.executor.Exec(ctx, data.query, data.args...)

@@ -8,13 +8,13 @@ import (
 )
 
 func buildSelect[T contracts.TypedTable](
-	metadata *table.Metadata[T], dialect contracts.Dialect, key *any,
+	metadata *table.Metadata[T], dialect contracts.Dialect, keyValues []any,
 ) (string, []any, error) {
 	builder, err := selectBuilder(metadata, dialect)
 	if err != nil {
 		return "", nil, err
 	}
-	if err := addKeyCondition(builder, metadata, dialect, key); err != nil {
+	if err := addKeyCondition(builder, metadata, dialect, keyValues); err != nil {
 		return "", nil, err
 	}
 	query, args := builder.BuildWithFlavor(dialect.Flavor())
@@ -22,18 +22,16 @@ func buildSelect[T contracts.TypedTable](
 }
 
 func addKeyCondition[T contracts.TypedTable](
-	builder *sqlbuilder.SelectBuilder, metadata *table.Metadata[T], dialect contracts.Dialect, key *any,
+	builder *sqlbuilder.SelectBuilder, metadata *table.Metadata[T], dialect contracts.Dialect, keyValues []any,
 ) error {
-	if key == nil {
+	if keyValues == nil {
 		return nil
 	}
-	return addPrimaryKeyCondition(builder, metadata, dialect, *key)
-}
-
-func addPrimaryKeyCondition[T contracts.TypedTable](
-	builder *sqlbuilder.SelectBuilder, metadata *table.Metadata[T], dialect contracts.Dialect, key any,
-) error {
-	builder.Where(builder.E(dialect.Flavor().Quote(metadata.PrimaryKeyColumn()), key))
+	conditions, err := whereKey(builder, metadata, dialect.Flavor(), keyValues)
+	if err != nil {
+		return err
+	}
+	builder.Where(conditions...)
 	return nil
 }
 
@@ -42,7 +40,7 @@ func selectBuilder[T contracts.TypedTable](
 ) (*sqlbuilder.SelectBuilder, error) {
 	columns := quotedColumns(metadata.Mapping(), dialect.Flavor())
 	builder := dialect.Flavor().NewSelectBuilder()
-	return builder.Select(columns...).From(dialect.Flavor().Quote(metadata.TableName())), nil
+	return builder.Select(columns...).From(quoteTable(dialect.Flavor(), metadata.QualifiedName())), nil
 }
 
 func quotedColumns(mapping *fieldmap.Mapping, flavor sqlbuilder.Flavor) []string {
