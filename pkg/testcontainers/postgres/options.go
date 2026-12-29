@@ -20,6 +20,8 @@ func WithDatabase(database string) Option { return internal.WithDatabase(databas
 
 func WithEnv(key, value string) Option { return internal.WithEnv(key, value) }
 
+func WithInitScripts(paths ...string) Option { return internal.WithInitScripts(paths...) }
+
 func WithContainerOptions(opts ...testcontainers.ContainerCustomizer) Option {
 	return internal.WithContainerOptions(opts...)
 }

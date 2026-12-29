@@ -32,7 +32,7 @@ JOIN LATERAL unnest(index_info.indkey) WITH ORDINALITY AS key(attnum, ordinal) O
 LEFT JOIN pg_attribute AS attribute ON attribute.attrelid = table_info.oid AND attribute.attnum = key.attnum
 WHERE table_schema.nspname = COALESCE(NULLIF($1, ''), current_schema())
   AND table_info.relname = $2 AND NOT index_info.indisprimary
-GROUP BY index_table.relname, index_info.indisunique, access_method.amname, index_info.indpred
+GROUP BY index_table.relname, index_info.indisunique, access_method.amname, index_info.indpred IS NOT NULL
 ORDER BY index_table.relname`
 
 func inspectPrimaryKey(ctx context.Context, executor contracts.Executor,
