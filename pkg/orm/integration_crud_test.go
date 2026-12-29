@@ -26,7 +26,7 @@ func assertUpdatedRecord(
 ) {
 	record.Age = integrationUpdatedAge
 	require.NoError(t, repository.Update(ctx, record))
-	found, err := repository.FindByPK(ctx, record.ID)
+	found, err := repository.FindByKey(ctx, &integrationRecord{ID: record.ID})
 	require.NoError(t, err)
 	require.Equal(t, integrationUpdatedAge, found.Age)
 	all, err := repository.FindAll(ctx)
@@ -35,9 +35,9 @@ func assertUpdatedRecord(
 }
 
 func assertDeletedRecord(t *testing.T, ctx context.Context, repository *orm.Repository[*integrationRecord], id int64) {
-	count, err := repository.Delete(ctx, id)
+	count, err := repository.DeleteByKey(ctx, &integrationRecord{ID: id})
 	require.NoError(t, err)
 	require.Equal(t, int64(1), count)
-	_, err = repository.FindByPK(ctx, id)
+	_, err = repository.FindByKey(ctx, &integrationRecord{ID: id})
 	require.ErrorIs(t, err, orm.ErrNotFound)
 }

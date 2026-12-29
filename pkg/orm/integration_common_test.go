@@ -52,7 +52,8 @@ func newIntegrationMetadata(t *testing.T, client *orm.Client) *orm.Metadata[*int
 }
 
 func integrationTableBuilder(client *orm.Client) *orm.TableBuilder[*integrationRecord] {
-	builder := orm.NewTable(&integrationRecord{}).PrimaryKey("ID").NotNull("Name").Index("ix_orm_age", "Age")
+	builder := orm.NewTable(&integrationRecord{}).PrimaryKey("ID").Identity("ID", orm.IdentityByDefault).
+		NotNull("Name").Index("ix_orm_age", "Age")
 	registerNamedFunctions(builder, client)
 	return builder
 }
