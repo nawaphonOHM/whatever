@@ -1,11 +1,11 @@
 # whatever
 
 [![CI](https://github.com/nawaphonOHM/whatever/actions/workflows/ci.yml/badge.svg)](https://github.com/nawaphonOHM/whatever/actions/workflows/ci.yml)
-[![Go Version](https://img.shields.io/badge/go-%3E%3D1.27.4-00ADD8?style=flat&logo=go)](https://go.dev/)
+[![Go Version](https://img.shields.io/badge/go-%3E%3D1.27.5-00ADD8?style=flat&logo=go)](https://go.dev/)
 [![Go Reference](https://pkg.go.dev/badge/github.com/nawaphonOHM/whatever/v3.svg)](https://pkg.go.dev/github.com/nawaphonOHM/whatever/v3)
 [![Go Report Card](https://goreportcard.com/badge/github.com/nawaphonOHM/whatever/v3)](https://goreportcard.com/report/github.com/nawaphonOHM/whatever/v3)
 
-A production-ready, modular Go library designed to bootstrap high-performance microservices and RESTful API applications. It provides declarative Blueprint routing with preflight collision validation, encapsulated Gin HTTP server lifecycle management with signal-driven graceful shutdown, standardized RFC 9457 Problem Details error responses, uniform success envelopes, structured logging with `log/slog`, native OpenTelemetry distributed tracing correlation, managed MongoDB connectivity, cloud object storage for AWS S3, Google Cloud Storage, and S3-compatible endpoints, Testcontainers utilities for MongoDB and Firestore, an Azurite Azure Storage emulator wrapper, and ergonomic MongoDB test harnesses with automated fixture cleanup.
+A production-ready, modular Go library designed to bootstrap high-performance microservices and RESTful API applications. It provides declarative Blueprint routing with preflight collision validation, encapsulated Gin HTTP server lifecycle management with signal-driven graceful shutdown, standardized RFC 9457 Problem Details error responses, uniform success envelopes, structured logging with `log/slog`, native OpenTelemetry distributed tracing correlation, managed MongoDB connectivity, a provider-neutral typed SQL ORM, cloud object storage for AWS S3, Google Cloud Storage, and S3-compatible endpoints, Testcontainers utilities for MongoDB and Firestore, an Azurite Azure Storage emulator wrapper, and ergonomic MongoDB test harnesses with automated fixture cleanup.
 
 ---
 
@@ -18,6 +18,7 @@ A production-ready, modular Go library designed to bootstrap high-performance mi
   - [`pkg/logging`](#pkglogging)
   - [`pkg/logger`](#pkglogger)
   - [`pkg/mongodb`](#pkgmongodb)
+  - [`pkg/orm`](#pkgorm)
   - [`pkg/storage`](#pkgstorage)
   - [`pkg/testcontainers/firestore`](#pkgtestcontainersfirestore)
   - [`pkg/testcontainers/azurite`](#pkgtestcontainersazurite)
@@ -32,6 +33,7 @@ A production-ready, modular Go library designed to bootstrap high-performance mi
   - [CORS & Blueprint Metadata](#cors--blueprint-metadata)
   - [Middleware Pipeline](#middleware-pipeline)
   - [Preflight Route Validation & Safeguards](#preflight-route-validation--safeguards)
+  - [Route Deprecation (RFC 9745)](#route-deprecation-rfc-9745)
 - [Request Context (`rest.Context`)](#request-context-restcontext)
   - [URL Parameters & Request Metadata](#url-parameters--request-metadata)
   - [Query Parameters](#query-parameters)
@@ -71,6 +73,7 @@ A production-ready, modular Go library designed to bootstrap high-performance mi
   - [Database & Collection Handles](#database--collection-handles)
   - [Readiness & Health Verification](#readiness--health-verification)
   - [Raw Driver Access](#raw-driver-access)
+  - [BSON Helpers & Serialization](#bson-helpers--serialization)
   - [Termination Hooks & Sentinel Errors](#termination-hooks--sentinel-errors)
 - [Cloud Object Storage (`pkg/storage`)](#cloud-object-storage-pkgstorage)
   - [Connecting & Lifecycle](#connecting--lifecycle-1)
@@ -81,6 +84,15 @@ A production-ready, modular Go library designed to bootstrap high-performance mi
   - [Pre-signed URLs](#pre-signed-urls)
   - [Connectivity Probing & Readiness](#connectivity-probing--readiness)
   - [Termination Hooks & Sentinel Errors](#termination-hooks--sentinel-errors-1)
+- [Typed SQL ORM (`pkg/orm`)](#typed-sql-orm-pkgorm)
+  - [Model Mapping](#model-mapping)
+  - [Table Builder & DDL Metadata](#table-builder--ddl-metadata)
+  - [Repository CRUD & Named Callbacks](#repository-crud--named-callbacks)
+  - [Safe Expressions](#safe-expressions)
+  - [DDL Modes](#ddl-modes)
+  - [Transactions & Read Batches](#transactions--read-batches)
+  - [Provider Contracts](#provider-contracts)
+  - [Sentinel Errors](#sentinel-errors)
 - [Firestore Testcontainers (`pkg/testcontainers/firestore`)](#firestore-testcontainers-pkgtestcontainersfirestore)
   - [Container Lifecycle & Startup](#container-lifecycle--startup)
   - [Functional Options & Customization](#functional-options--customization)
@@ -110,6 +122,7 @@ A production-ready, modular Go library designed to bootstrap high-performance mi
   - [CORS Policy Configuration](#cors-policy-configuration)
   - [OpenTelemetry Tracing Configuration](#opentelemetry-tracing-configuration)
   - [MongoDB Configuration](#mongodb-configuration)
+  - [ORM Configuration](#orm-configuration)
   - [Object Storage Configuration](#object-storage-configuration)
   - [Structured Logger Configuration](#structured-logger-configuration)
 - [Consumer Bootstrap](#consumer-bootstrap)
@@ -129,7 +142,7 @@ A production-ready, modular Go library designed to bootstrap high-performance mi
 
 ### Prerequisites
 
-- **Go**: Version `1.27.4` or higher, as declared by this module's `go.mod`.
+- **Go**: Version `1.27.5` or higher, as declared by this module's `go.mod`.
 
 ### Installation
 
@@ -157,6 +170,18 @@ This repository is structured as a modular library. Consuming microservices impo
 │   ├── mongodb/
 │   │   ├── client/            # Managed MongoDB v2 client wrapper, pooling, and TLS fallback
 │   │   └── config/            # MongoDB environment configuration loader and validation
+│   ├── orm/
+│   │   ├── batch/
+│   │   │   └── config/        # Loads the ORM read batch memory limit
+│   │   ├── catalog/           # Defines provider-neutral database schema inspection results
+│   │   ├── contracts/         # Defines provider-neutral ORM types and interfaces
+│   │   ├── crud/              # Provides typed CRUD and named SQL execution
+│   │   ├── ddl/               # Validates and applies ORM table schemas using the configured DDL mode
+│   │   │   └── config/        # Loads provider-neutral ORM DDL configuration
+│   │   ├── expr/              # Provides safe expressions for sqlbuilder queries
+│   │   ├── fieldmap/          # Maps Go struct fields to database columns
+│   │   ├── schema/            # Generates CREATE TABLE and CREATE INDEX statements
+│   │   └── table/             # Builds and validates typed table metadata
 │   ├── opentelemetry/
 │   │   ├── config/            # OTel exporter and sampler configuration
 │   │   ├── middleware/        # OTel HTTP tracing middleware and W3C trace propagation
@@ -184,6 +209,7 @@ This repository is structured as a modular library. Consuming microservices impo
 │   ├── logger/                # Gin HTTP access logging middleware with OTel trace correlation
 │   ├── logging/               # Package-level structured logging facade and severity levels
 │   ├── mongodb/               # Public MongoDB connection entrypoint and managed client
+│   ├── orm/                   # Provider-neutral typed SQL ORM facade
 │   ├── rest/                  # Declarative Blueprint routing contracts, Context, Response, and StartREST
 │   ├── storage/               # Public Cloud Object Storage entrypoint and managed client
 │   ├── testcontainers/
@@ -195,8 +221,11 @@ This repository is structured as a modular library. Consuming microservices impo
 ├── .github/
 │   └── workflows/
 │       └── ci.yml             # Continuous integration pipeline
+├── ai-cheat-detector.sh       # Rejects disallowed //nolint directives
+├── docs/
+│   └── storage-compatibility-release-notes.md # Storage compatibility release notes
 ├── Makefile                   # Local development, test, and build targets
-├── go.mod                     # Go module definition (Go 1.27.4+)
+├── go.mod                     # Go module definition (Go 1.27.5+)
 ├── go.sum                     # Go module checksums
 └── README.md                  # Project documentation
 ```
@@ -213,6 +242,7 @@ The toolkit is divided into focused public packages under `pkg/`. Code blocks ar
 | [`pkg/logging`](#pkglogging) | Environment-driven structured logging facade with extended levels, GCP Cloud Logging format, & OTel trace injection | `logging.Info()`, `logging.InfoContext()`, `logging.ErrorContext()`, `logging.FatalContext()`, `logging.LogAttrs()` | `log/slog`, `go.opentelemetry.io/otel` |
 | [`pkg/logger`](#pkglogger) | Gin HTTP access logging middleware with trace context correlation & GCP httpRequest formatting | `logger.Logger()`, `logger.WithLogger()`, `logger.WithConfig()`, `logger.GetRequestID()` | `gin-gonic/gin`, `log/slog`, OpenTelemetry |
 | [`pkg/mongodb`](#pkgmongodb) | Managed MongoDB client with auto-TLS fallback, pooling & health verification | `mongodb.Connect()`, `client.Database()`, `client.Collection()`, `client.Ping()`, `client.RawClient()` | `go.mongodb.org/mongo-driver/v2` |
+| [`pkg/orm`](#pkgorm) | Provider-neutral typed SQL ORM for CRUD, schema metadata, DDL, transactions, and expressions | `orm.NewTable()`, `orm.NewRepository()`, `orm.ApplyDDL()`, `orm.WithTransaction()`, `orm.Expressions()` | `huandu/go-sqlbuilder` |
 | [`pkg/storage`](#pkgstorage) | Cloud object storage client for AWS S3, Google Cloud Storage, & S3-compatible endpoints | `storage.Connect()`, `client.PutObject()`, `client.GetObject()`, `client.PresignGetObject()`, `client.Ping()` | `aws/aws-sdk-go-v2/service/s3` |
 | [`pkg/testcontainers/azurite`](#pkgtestcontainersazurite) | Azurite Azure Storage emulator container for integration tests | `azurite.Run()`, `container.BlobServiceURL()`, `container.QueueServiceURL()`, `container.TableServiceURL()`, `container.Terminate()` | `testcontainers-go`, Docker |
 | [`pkg/testcontainers/firestore`](#pkgtestcontainersfirestore) | Ephemeral Firestore emulator containers for integration tests | `firestore.Run()`, `container.URI()`, `container.Host()`, `container.Port()`, `container.Terminate()` | `testcontainers-go`, Docker |
@@ -262,6 +292,17 @@ Managed client for MongoDB deployments using the official MongoDB Go driver v2 (
 - **Managed Connection Pool**: Configurable connection limits (`MaxPoolSize`, `MinPoolSize`), socket timeouts, and connect timeouts.
 - **Health Verification**: Built-in `Ping(ctx)` method to verify live cluster connectivity during readiness checks.
 - **Direct Handle & Raw Driver Access**: Provides `client.Database(...)` and `client.Collection(...)` helpers with fallback to default database, and `client.RawClient()` for transactions and change streams.
+- **BSON Types & Serialization**: Re-exports ordered and unordered BSON documents, elements, and arrays as `mongodb.D`, `mongodb.E`, `mongodb.M`, and `mongodb.A`, with constructors and `mongodb.Marshal`/`mongodb.Unmarshal` helpers.
+
+### `pkg/orm`
+
+Provider-neutral typed SQL ORM built on `huandu/go-sqlbuilder`:
+
+- **Typed Model Mapping**: Maps exported Go struct fields through `db` tags and requires each table type to provide `GetTableNameFor`.
+- **Schema Metadata & DDL**: Builds validated table metadata for keys, identities, defaults, checks, indexes, and comments, then supports explicit schema management modes.
+- **Typed Repositories**: Provides CRUD, named SQL callbacks, and memory-bounded read batching with bound query values.
+- **Provider Contracts**: Integrates through consumer-supplied SQL dialect, executor, and schema-provider implementations; this package ships no concrete database driver or provider.
+- **Transactions & Expressions**: Offers transaction-scoped writes and table-bound expression helpers for safe query composition.
 
 ### `pkg/storage`
 
@@ -1445,6 +1486,31 @@ func parseUserID(hex string) (mongodb.ObjectID, error) {
 }
 ```
 
+### BSON Helpers & Serialization
+
+`mongodb.D`, `mongodb.E`, `mongodb.M`, and `mongodb.A` alias the driver's ordered document, document element, unordered document map, and array types. Use `mongodb.NewD`, `mongodb.NewE`, `mongodb.NewM`, and `mongodb.NewA` to construct them without importing the driver; the no-argument `NewD`, `NewM`, and `NewA` calls return non-nil empty values. `mongodb.Marshal` uses the driver's default BSON registry, and `mongodb.Unmarshal` decodes into a non-nil pointer.
+
+```go
+package model
+
+import "github.com/nawaphonOHM/whatever/v3/pkg/mongodb"
+
+func bsonRoundTrip() error {
+	var roles mongodb.A = mongodb.NewA("admin", "editor")
+	var roleElement mongodb.E = mongodb.NewE("roles", roles)
+	var ordered mongodb.D = mongodb.NewD(roleElement)
+	var unordered mongodb.M = mongodb.NewM()
+	unordered["profile"] = ordered
+
+	data, err := mongodb.Marshal(unordered)
+	if err != nil {
+		return err
+	}
+	var decoded mongodb.M
+	return mongodb.Unmarshal(data, &decoded)
+}
+```
+
 ### Database & Collection Handles
 
 The managed client resolves default database names and exposes database and collection handles. Collection operations can use the public `mongodb.Collection` alias without importing the driver package:
@@ -1735,6 +1801,98 @@ The package exports standard sentinel errors:
 - `storage.ErrNilConfig`: Returned when configuration is nil.
 - `storage.ErrAccessDenied`: Returned when the storage service rejects the request (mapped from API error codes `AccessDenied`, `Forbidden`, `403` or HTTP 403).
 - `storage.ErrInvalidExpiry`: Returned when pre-signed URL expiration is negative or exceeds 7 days.
+
+## Typed SQL ORM (pkg/orm)
+
+`pkg/orm` is a provider-neutral typed ORM facade built on `huandu/go-sqlbuilder`. It maps Go structs to validated table metadata, offers repository CRUD and named SQL callbacks, and leaves dialect and database execution details to consumer-supplied contracts.
+
+### Model Mapping
+
+ORM model fields must be exported and have a valid `db` tag; use `db:"-"` to exclude a field. Each model type implements `GetTableNameFor(reflect.Type) string`; the method receives the underlying struct type and may return a qualified name such as `app.users`. Each table-name component is validated and quoted separately.
+
+### Table Builder & DDL Metadata
+
+`orm.NewTable(&Model{}).Build()` validates the model mapping and returns immutable `orm.Metadata`. Builder methods describe primary keys, identity generation, nullability, column types and defaults, CHECK constraints, indexes, and comments. Integer primary keys are not generated automatically; declare identity fields with `orm.IdentityAlways` or `orm.IdentityByDefault` when needed.
+
+```go
+package data
+
+import (
+	"context"
+	"reflect"
+
+	"github.com/nawaphonOHM/whatever/v3/pkg/orm"
+)
+
+type User struct {
+	ID   int64  `db:"id"`
+	Name string `db:"name"`
+	Age  int    `db:"age"`
+}
+
+func (*User) GetTableNameFor(reflect.Type) string { return "users" }
+
+func configureUsers(ctx context.Context, executor orm.Executor, dialect orm.Dialect, provider orm.Provider) error {
+	users, err := orm.NewTable(&User{}).
+		PrimaryKey("ID").Identity("ID", orm.IdentityByDefault).
+		NotNull("Name").Index("ix_users_age", "Age").Build()
+	if err != nil {
+		return err
+	}
+
+	repository, err := orm.NewRepository(executor, dialect, users)
+	if err != nil {
+		return err
+	}
+	_ = repository
+
+	session, err := orm.ApplyDDL(ctx, provider, users)
+	if err != nil {
+		return err
+	}
+	return session.Close(ctx)
+}
+```
+
+### Repository CRUD & Named Callbacks
+
+`orm.Repository` supports `Insert`, `FindByKey`, `FindAll`, `Update`, `DeleteByKey`, `RunQuery`, and `RunExec`. `FindByKey` and `DeleteByKey` take a partly filled model containing every non-zero primary-key value; composite keys follow the declared `PrimaryKey` order. A missing `FindByKey` result returns `orm.ErrNotFound`.
+
+Register named query, update, delete, or insert callbacks on the table builder with `Query`, `Update`, `Delete`, or `Insert`. Each callback receives a dialect-specific SQL builder and runtime parameters and returns SQL plus arguments. Execute named reads with `RunQuery`, named writes with `RunExec` and the matching `orm.FunctionUpdate`, `orm.FunctionDelete`, or `orm.FunctionInsert` kind. CRUD values are bound as arguments, and identifiers are quoted from validated metadata.
+
+### Safe Expressions
+
+`orm.Expressions(metadata, dialect, &builder.Cond)` binds comparison and regular-expression helpers to a single table. Compose helper-created conditions with `And` or `Or` and apply them using `OhmWhere`; raw `sqlbuilder.WhereClause` values are not accepted, and query values remain bound arguments.
+
+### DDL Modes
+
+`orm.ApplyDDL(ctx, provider, tables...)` applies the configured mode and returns a session. Use `orm.ApplyDDLWithMode` to select a mode directly in code.
+
+| Mode | Startup behavior |
+|---|---|
+| `none` | Does not inspect or modify the database. |
+| `validate` | Compares columns, types, nullability, identity mode, default presence, primary-key columns, CHECK names, index columns/uniqueness/method/predicate presence, and comments; mismatches are logged at ERROR and terminate startup abnormally. Expression text and extra database objects are not compared. |
+| `update` | Adds missing tables, columns, CHECK constraints, indexes, and comments only; extra objects remain untouched, and unfixable drift is logged as a warning. Missing `NOT NULL` columns are added nullable with a warning. |
+| `create` | Drops registered tables in reverse order with `CASCADE`, then recreates them in registration order. |
+| `create-drop` | Behaves like `create`, then drops registered tables on `Close` or SIGINT/SIGTERM. |
+
+`create` and `create-drop` delete existing data. Reserve both modes for development and tests, never production.
+
+### Transactions & Read Batches
+
+Each non-read repository operation runs inside a transaction. `orm.WithTransaction` delegates to `orm.Transactor.InTx`, which supplies a transaction-scoped context; pass that context to repository methods to group related work. Repository writes also call the executor's `InTx`, so the executor implementation defines how nested calls are handled.
+
+`orm.NewRepository` uses the configured read-batch limit. `FindAllInBatches` and `RunQueryInBatches` stream record slices up to the estimated memory limit; a record larger than the limit is delivered alone, and a handler error stops the query. `orm.NewRepositoryWithReadBatchSize` accepts an explicit positive byte count.
+
+### Provider Contracts
+
+Consumers supply the `orm.Dialect`, `orm.Executor`, and `orm.Provider` contracts. The dialect adapts SQL generation and type/identity handling, the executor performs queries and writes and provides transaction handling, and the provider combines execution, dialect, and schema inspection for DDL. The library ships no concrete dialect, executor, or provider; consumers can adapt their database driver or implement these interfaces.
+
+### Sentinel Errors
+
+The package exports errors for common invalid inputs and runtime conditions, including `orm.ErrNotFound`, `orm.ErrCheckFailed`, `orm.ErrUnknownFunction`, `orm.ErrNilProvider`, and `orm.ErrInvalidReadBatchSize`. Additional sentinels cover invalid model tags and table metadata, nil repository dependencies, schema mismatches, and invalid DDL modes.
+
+For complete API details and examples, see the [`pkg/orm` package README](pkg/orm/README.md).
 
 ---
 
@@ -2381,6 +2539,13 @@ CORS policies are supplied as literal YAML or JSON documents through environment
 
 If required configuration (`OHM9996_MONGODB_HOST`) is missing, `mongodb.Connect()` logs a diagnostic and triggers graceful exit handling (`os.Exit(0)` by default). Connection, ping, or probe failures trigger abnormal exit handling (`os.Exit(1)` by default). If the exit hook is replaced with one that returns, the error is returned to the caller.
 
+### ORM Configuration
+
+| Variable | Type | Default | Description |
+|---|---|---|---|
+| `OHM9996_ORM_DDL_MODE` | `string` | `none` | DDL mode: `none`, `validate`, `update`, `create`, or `create-drop` (trimmed and case-insensitive). `create` and `create-drop` delete existing data; use only for development and tests. |
+| `OHM9996_ORM_READ_BATCH_SIZE` | `string` | `20MB` (20 MiB) | Positive integer byte size; the unit suffix is optional. `B`, `KB`/`KiB`, `MB`/`MiB`, and `GB`/`GiB` are supported, case-insensitively, with `KB`/`KiB`, `MB`/`MiB`, and `GB`/`GiB` interpreted as powers of 1024. |
+
 ### Object Storage Configuration
 
 | Variable | Type | Default | Description |
@@ -2517,7 +2682,7 @@ The repository includes a dedicated `Makefile` defining verification, test, and 
 | `make test-integration` | `go test -tags=testcontainers -race -v ./...` | Runs the suite with Docker-dependent Testcontainers tests enabled; requires a working Docker-compatible runtime |
 | `make test-coverage` | `go test -race -coverprofile=coverage.out ./...` | Runs the standard, untagged test suite and generates an HTML code coverage report (`coverage.html`) |
 | `make vet` | `go vet ./...` | Runs standard Go static analysis (`go vet`) across all packages |
-| `make lint` | `golangci-lint run` | Executes `golangci-lint` (falls back to `go vet ./...` if `golangci-lint` is not installed) |
+| `make lint` | `bash ./ai-cheat-detector.sh`; `golangci-lint run --timeout=5m` (or `go vet ./...`) | Scans for and reports `//nolint:` directives first; the detector uses `jq` to format matches. |
 | `make tidy` | `go mod tidy && go mod verify` | Tidies and verifies Go module dependencies in `go.mod` and `go.sum` |
 | `make all` | `make test vet build` | Runs the full verification pipeline (`test`, `vet`, and `build`) |
 | `make clean` | `rm -rf bin tmp coverage.out coverage.html profile.out` | Cleans temporary test coverage, profiling, and build artifact files |
@@ -2576,10 +2741,11 @@ go test -v ./pkg/...
 # Run unit tests only for internal implementation packages
 go test -v ./internal/...
 
-# Run targeted package tests (e.g., REST routing or MongoDB client)
+# Run targeted package tests (e.g., REST routing, MongoDB client, or ORM)
 go test -v ./pkg/rest/...
 go test -v ./pkg/mongodb/...
 go test -v ./pkg/testing/mongodb/...
+go test -v ./pkg/orm/...
 
 # Run MongoDB Testcontainers integration tests (requires Docker)
 go test -tags=testcontainers -race -v ./pkg/testcontainers/mongodb/...
@@ -2595,9 +2761,11 @@ go test -tags=testcontainers -race -v ./pkg/testcontainers/azurite/...
 
 #### Linting & Vetting (Makefile)
 
-Run automated linters and static analyzers to catch issues early:
+`make lint` first runs `bash ./ai-cheat-detector.sh`, which scans for and reports `//nolint:` directives and uses `jq` to format matches. This detector is currently report-only: finding a directive does not itself fail the script. If installed, `golangci-lint run --timeout=5m` runs next; otherwise the target falls back to `go vet ./...`.
+
+Run the lint target or standard static analysis directly:
 ```bash
-# Run golangci-lint (with automatic fallback to go vet)
+# Run the detector, then golangci-lint (or go vet if golangci-lint is unavailable)
 make lint
 
 # Run go vet explicitly across all packages
@@ -2649,7 +2817,7 @@ make all
 
 The repository includes a GitHub Actions workflow (`.github/workflows/ci.yml`) configured to:
 - Enforce Go module integrity (`go mod verify` and dirty check on `go.mod`/`go.sum`).
-- Execute static analysis with `golangci-lint` (`--timeout=5m`) using the `testcontainers` build tag.
+- Run `ai-cheat-detector.sh` to scan for and report `//nolint:` directives, then execute static analysis with `golangci-lint` (`--timeout=5m --build-tags=testcontainers`).
 - Run the standard untagged test suite across all packages with race detection and coverage collection (`go test -race -v -coverprofile=coverage.out ./...`).
 - Run only the tagged MongoDB Testcontainers integration tests separately (`go test -tags=testcontainers -race -v ./pkg/testcontainers/mongodb/...`); CI does not run the tagged Firestore, LocalStack storage, or Azurite integration suites.
 - Verify compilation of all library packages with `go build -v ./...`.
