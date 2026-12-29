@@ -1,0 +1,55 @@
+package schema
+
+import (
+	"fmt"
+	"reflect"
+	"strings"
+
+	"github.com/nawaphonOHM/whatever/v3/internal/orm/contracts"
+)
+
+func AddColumnSQL(table contracts.TableSchema, field reflect.StructField, dialect contracts.Dialect) (string, error) {
+	if err := validateSchemaInputs(table, dialect); err != nil {
+		return "", err
+	}
+	return addColumnStatement(table, field, dialect)
+}
+
+func addColumnStatement(
+	table contracts.TableSchema, field reflect.StructField, dialect contracts.Dialect,
+) (string, error) {
+	column, err := table.ColumnOf(field)
+	if err != nil {
+		return "", err
+	}
+	return makeAddColumnStatement(table, field, column, dialect)
+}
+
+func makeAddColumnStatement(table contracts.TableSchema, field reflect.StructField, column string,
+	dialect contracts.Dialect,
+) (string, error) {
+	index, err := fieldIndex(table, field)
+	if err != nil {
+		return "", err
+	}
+	primaryKey := isPrimaryKey(table, field)
+	typeName, err := columnType(field, table.ColumnSpec(index), primaryKey, dialect)
+	if err != nil {
+		return "", err
+	}
+	definition := strings.Join([]string{dialect.Flavor().Quote(column), typeName}, " ")
+	definition = addColumnGeneration(definition, table.ColumnSpec(index), dialect)
+	return fmt.Sprintf("ALTER TABLE %s ADD COLUMN IF NOT EXISTS %s",
+		quoteQualifiedName(dialect.Flavor(), table.QualifiedName()), definition), nil
+}
+
+func addColumnGeneration(definition string, spec contracts.ColumnSpec, dialect contracts.Dialect) string {
+	parts := []string{definition}
+	if spec.Identity != contracts.IdentityNone {
+		parts = append(parts, dialect.IdentityClause(spec.Identity))
+	}
+	if spec.Default != "" {
+		parts = append(parts, "DEFAULT "+spec.Default)
+	}
+	return strings.Join(parts, " ")
+}
