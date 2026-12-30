@@ -19,6 +19,7 @@ A production-ready, modular Go library designed to bootstrap high-performance mi
   - [`pkg/logger`](#pkglogger)
   - [`pkg/mongodb`](#pkgmongodb)
   - [`pkg/orm`](#pkgorm)
+  - [`pkg/sqlbuilder`](#pkgsqlbuilder)
   - [`pkg/uuids`](#pkguuids)
   - [`pkg/storage`](#pkgstorage)
   - [`pkg/testcontainers/firestore`](#pkgtestcontainersfirestore)
@@ -212,6 +213,7 @@ This repository is structured as a modular library. Consuming microservices impo
 │   ├── mongodb/               # Public MongoDB connection entrypoint and managed client
 │   ├── orm/                   # Provider-neutral typed SQL ORM facade
 │   ├── rest/                  # Declarative Blueprint routing contracts, Context, Response, and StartREST
+│   ├── sqlbuilder/            # Public SQL builder type aliases and flavor constants
 │   ├── storage/               # Public Cloud Object Storage entrypoint and managed client
 │   ├── testcontainers/
 │   │   ├── azurite/           # Public Azurite emulator runner, options, and service URL accessors
@@ -244,7 +246,8 @@ The toolkit is divided into focused public packages under `pkg/`. Code blocks ar
 | [`pkg/logging`](#pkglogging) | Environment-driven structured logging facade with extended levels, GCP Cloud Logging format, & OTel trace injection | `logging.Info()`, `logging.InfoContext()`, `logging.ErrorContext()`, `logging.FatalContext()`, `logging.LogAttrs()` | `log/slog`, `go.opentelemetry.io/otel` |
 | [`pkg/logger`](#pkglogger) | Gin HTTP access logging middleware with trace context correlation & GCP httpRequest formatting | `logger.Logger()`, `logger.WithLogger()`, `logger.WithConfig()`, `logger.GetRequestID()` | `gin-gonic/gin`, `log/slog`, OpenTelemetry |
 | [`pkg/mongodb`](#pkgmongodb) | Managed MongoDB client with auto-TLS fallback, pooling & health verification | `mongodb.Connect()`, `client.Database()`, `client.Collection()`, `client.Ping()`, `client.RawClient()` | `go.mongodb.org/mongo-driver/v2` |
-| [`pkg/orm`](#pkgorm) | Provider-neutral typed SQL ORM for CRUD, schema metadata, DDL, transactions, and expressions | `orm.NewTable()`, `orm.NewRepository()`, `orm.ApplyDDL()`, `orm.WithTransaction()`, `orm.Expressions()` | `huandu/go-sqlbuilder` |
+| [`pkg/orm`](#pkgorm) | Provider-neutral typed SQL ORM for CRUD, schema metadata, DDL, transactions, and expressions | `orm.NewTable()`, `orm.NewRepository()`, `orm.ApplyDDL()`, `orm.WithTransaction()`, `orm.Expressions()` | `huandu/go-sqlbuilder` (re-exported by `pkg/sqlbuilder`) |
+| [`pkg/sqlbuilder`](#pkgsqlbuilder) | Type aliases for the SQL builders, conditions, and flavors used by the ORM | `sqlbuilder.SelectBuilder`, `sqlbuilder.Cond`, `sqlbuilder.PostgreSQL` | `huandu/go-sqlbuilder` |
 | [`pkg/uuids`](#pkguuids) | UUID type aliases, constructors, and parsers | `uuids.New()`, `uuids.NewTimeOrdered()`, `uuids.Parse()`, `uuids.MustParse()` | `google/uuid` |
 | [`pkg/storage`](#pkgstorage) | Cloud object storage client for AWS S3, Google Cloud Storage, & S3-compatible endpoints | `storage.Connect()`, `client.PutObject()`, `client.GetObject()`, `client.PresignGetObject()`, `client.Ping()` | `aws/aws-sdk-go-v2/service/s3` |
 | [`pkg/testcontainers/azurite`](#pkgtestcontainersazurite) | Azurite Azure Storage emulator container for integration tests | `azurite.Run()`, `container.BlobServiceURL()`, `container.QueueServiceURL()`, `container.TableServiceURL()`, `container.Terminate()` | `testcontainers-go`, Docker |
@@ -299,13 +302,26 @@ Managed client for MongoDB deployments using the official MongoDB Go driver v2 (
 
 ### `pkg/orm`
 
-Provider-neutral typed SQL ORM built on `huandu/go-sqlbuilder`:
+Provider-neutral typed SQL ORM whose SQL builder types are re-exported by `pkg/sqlbuilder`:
 
 - **Typed Model Mapping**: Maps exported Go struct fields through `db` tags and requires each table type to provide `GetTableNameFor`.
 - **Schema Metadata & DDL**: Builds validated table metadata for keys, identities, defaults, checks, indexes, and comments, then supports explicit schema management modes.
 - **Typed Repositories**: Provides CRUD, named SQL callbacks, and memory-bounded read batching with bound query values.
 - **Provider Contracts**: Integrates through consumer-supplied SQL dialect, executor, and schema-provider implementations; this package ships no concrete database driver or provider.
 - **Transactions & Expressions**: Offers transaction-scoped writes and table-bound expression helpers for safe query composition.
+
+### `pkg/sqlbuilder`
+
+Re-exports the builder types, conditions, and SQL flavors used by `pkg/orm` as aliases of `huandu/go-sqlbuilder`. These aliases remain interchangeable with upstream types, so consumers can implement ORM dialects and callbacks without importing the upstream package directly.
+
+```go
+import "github.com/nawaphonOHM/whatever/v3/pkg/sqlbuilder"
+
+func selectUser(builder *sqlbuilder.SelectBuilder, id int64) (string, []any) {
+	builder.Select("id").From("users").Where(builder.Equal("id", id))
+	return builder.BuildWithFlavor(sqlbuilder.PostgreSQL)
+}
+```
 
 ### `pkg/uuids`
 
@@ -1841,7 +1857,7 @@ The package exports standard sentinel errors:
 
 ## Typed SQL ORM (pkg/orm)
 
-`pkg/orm` is a provider-neutral typed ORM facade built on `huandu/go-sqlbuilder`. It maps Go structs to validated table metadata, offers repository CRUD and named SQL callbacks, and leaves dialect and database execution details to consumer-supplied contracts.
+`pkg/orm` is a provider-neutral typed ORM facade. Its builder types are re-exported through [`pkg/sqlbuilder`](#pkgsqlbuilder), whose aliases preserve compatibility with `huandu/go-sqlbuilder`. The ORM maps Go structs to validated table metadata, offers repository CRUD and named SQL callbacks, and leaves dialect and database execution details to consumer-supplied contracts.
 
 ### Model Mapping
 
@@ -1899,7 +1915,22 @@ Register named query, update, delete, or insert callbacks on the table builder w
 
 ### Safe Expressions
 
-`orm.Expressions(metadata, dialect, &builder.Cond)` binds comparison and regular-expression helpers to a single table. Compose helper-created conditions with `And` or `Or` and apply them using `OhmWhere`; raw `sqlbuilder.WhereClause` values are not accepted, and query values remain bound arguments.
+`orm.Expressions(metadata, dialect, &builder.Cond)` binds comparison and regular-expression helpers to a single table. Compose helper-created conditions with `And` or `Or` and apply them using `OhmWhere`; raw builder WHERE clauses are not accepted, and query values remain bound arguments.
+
+```go
+import (
+	"regexp"
+
+	"github.com/nawaphonOHM/whatever/v3/pkg/orm"
+	"github.com/nawaphonOHM/whatever/v3/pkg/sqlbuilder"
+)
+
+builder := sqlbuilder.PostgreSQL.NewSelectBuilder()
+builder.Select("id").From("users")
+set := orm.Expressions(metadata, client.Dialect(), &builder.Cond)
+condition := set.Like1("name", regexp.MustCompile("^A"))
+query, args := set.OhmWhere(builder)(condition).Build()
+```
 
 ### DDL Modes
 

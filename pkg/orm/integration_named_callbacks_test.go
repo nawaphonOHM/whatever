@@ -5,8 +5,8 @@ package orm_test
 import (
 	"regexp"
 
-	"github.com/huandu/go-sqlbuilder"
 	"github.com/nawaphonOHM/whatever/v3/pkg/orm"
+	"github.com/nawaphonOHM/whatever/v3/pkg/sqlbuilder"
 )
 
 func regexQuery(client *orm.Client) orm.Query {
