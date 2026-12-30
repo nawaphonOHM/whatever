@@ -57,9 +57,18 @@ metadata, err := orm.NewTable(&Loan{}).
 
 Named callbacks are registered with `Query`, `Update`, `Delete`, and `Insert`. They receive a prefilled, dialect-specific builder and runtime parameters, then return the built SQL and its argument slice. `RunExec` takes a kind (`orm.FunctionUpdate`, `orm.FunctionDelete`, or `orm.FunctionInsert`). Unknown names return `orm.ErrUnknownFunction`.
 
-`orm.Expressions(metadata, dialect, &builder.Cond)` binds comparison and regex helpers to one table. Column and table references must belong to that metadata. Compose helper-created conditions with `And` or `Or`, then pass the result to `OhmWhere`; raw `sqlbuilder.WhereClause` values are not accepted, and values remain bound arguments. With PostgreSQL, pass `client.Dialect()`; `Like`/`NotLike` accept `*regexp.Regexp` and use the `~`/`!~` operators.
+`orm.Expressions(metadata, dialect, &builder.Cond)` binds comparison and regex helpers to one table. Column and table references must belong to that metadata. Compose helper-created conditions with `And` or `Or`, then pass the result to `OhmWhere`; raw builder WHERE clauses are not accepted, and values remain bound arguments. With PostgreSQL, pass `client.Dialect()`; `Like`/`NotLike` accept `*regexp.Regexp` and use the `~`/`!~` operators. Import `pkg/sqlbuilder` to create the builder and implement ORM callbacks without importing `huandu/go-sqlbuilder` directly.
 
 ```go
+import (
+	"regexp"
+
+	"github.com/nawaphonOHM/whatever/v3/pkg/orm"
+	"github.com/nawaphonOHM/whatever/v3/pkg/sqlbuilder"
+)
+
+builder := sqlbuilder.PostgreSQL.NewSelectBuilder()
+builder.Select("id").From("users")
 set := orm.Expressions(metadata, client.Dialect(), &builder.Cond)
 condition := set.And(set.Equal1("age", "42"), set.Like1("name", regexp.MustCompile("^A")))
 builder = set.OhmWhere(builder)(condition)

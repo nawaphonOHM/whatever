@@ -5,8 +5,8 @@ import (
 	"reflect"
 	"regexp"
 
-	"github.com/huandu/go-sqlbuilder"
 	"github.com/nawaphonOHM/whatever/v3/pkg/orm"
+	"github.com/nawaphonOHM/whatever/v3/pkg/sqlbuilder"
 )
 
 type exampleRecord struct {
