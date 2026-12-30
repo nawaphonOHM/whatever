@@ -19,6 +19,7 @@ A production-ready, modular Go library designed to bootstrap high-performance mi
   - [`pkg/logger`](#pkglogger)
   - [`pkg/mongodb`](#pkgmongodb)
   - [`pkg/orm`](#pkgorm)
+  - [`pkg/uuids`](#pkguuids)
   - [`pkg/storage`](#pkgstorage)
   - [`pkg/testcontainers/firestore`](#pkgtestcontainersfirestore)
   - [`pkg/testcontainers/azurite`](#pkgtestcontainersazurite)
@@ -216,8 +217,9 @@ This repository is structured as a modular library. Consuming microservices impo
 │   │   ├── azurite/           # Public Azurite emulator runner, options, and service URL accessors
 │   │   ├── firestore/         # Public Testcontainers Firestore emulator runner, options, and container handle
 │   │   └── mongodb/           # Public Testcontainers MongoDB testing runner, options, and container handle
-│   └── testing/
-│       └── mongodb/           # Public MongoDB test client, functional options, fixture helpers, and testing.TB helpers
+│   ├── testing/
+│   │   └── mongodb/           # Public MongoDB test client, functional options, fixture helpers, and testing.TB helpers
+│   └── uuids/                 # Public UUID type aliases, constructors, and parsers
 ├── .github/
 │   └── workflows/
 │       └── ci.yml             # Continuous integration pipeline
@@ -243,6 +245,7 @@ The toolkit is divided into focused public packages under `pkg/`. Code blocks ar
 | [`pkg/logger`](#pkglogger) | Gin HTTP access logging middleware with trace context correlation & GCP httpRequest formatting | `logger.Logger()`, `logger.WithLogger()`, `logger.WithConfig()`, `logger.GetRequestID()` | `gin-gonic/gin`, `log/slog`, OpenTelemetry |
 | [`pkg/mongodb`](#pkgmongodb) | Managed MongoDB client with auto-TLS fallback, pooling & health verification | `mongodb.Connect()`, `client.Database()`, `client.Collection()`, `client.Ping()`, `client.RawClient()` | `go.mongodb.org/mongo-driver/v2` |
 | [`pkg/orm`](#pkgorm) | Provider-neutral typed SQL ORM for CRUD, schema metadata, DDL, transactions, and expressions | `orm.NewTable()`, `orm.NewRepository()`, `orm.ApplyDDL()`, `orm.WithTransaction()`, `orm.Expressions()` | `huandu/go-sqlbuilder` |
+| [`pkg/uuids`](#pkguuids) | UUID type aliases, constructors, and parsers | `uuids.New()`, `uuids.NewTimeOrdered()`, `uuids.Parse()`, `uuids.MustParse()` | `google/uuid` |
 | [`pkg/storage`](#pkgstorage) | Cloud object storage client for AWS S3, Google Cloud Storage, & S3-compatible endpoints | `storage.Connect()`, `client.PutObject()`, `client.GetObject()`, `client.PresignGetObject()`, `client.Ping()` | `aws/aws-sdk-go-v2/service/s3` |
 | [`pkg/testcontainers/azurite`](#pkgtestcontainersazurite) | Azurite Azure Storage emulator container for integration tests | `azurite.Run()`, `container.BlobServiceURL()`, `container.QueueServiceURL()`, `container.TableServiceURL()`, `container.Terminate()` | `testcontainers-go`, Docker |
 | [`pkg/testcontainers/firestore`](#pkgtestcontainersfirestore) | Ephemeral Firestore emulator containers for integration tests | `firestore.Run()`, `container.URI()`, `container.Host()`, `container.Port()`, `container.Terminate()` | `testcontainers-go`, Docker |
@@ -303,6 +306,40 @@ Provider-neutral typed SQL ORM built on `huandu/go-sqlbuilder`:
 - **Typed Repositories**: Provides CRUD, named SQL callbacks, and memory-bounded read batching with bound query values.
 - **Provider Contracts**: Integrates through consumer-supplied SQL dialect, executor, and schema-provider implementations; this package ships no concrete database driver or provider.
 - **Transactions & Expressions**: Offers transaction-scoped writes and table-bound expression helpers for safe query composition.
+
+### `pkg/uuids`
+
+Re-exports the common UUID types and helpers from `github.com/google/uuid`:
+
+- **Interoperable UUID Type**: `uuids.UUID` is a type alias for `google/uuid.UUID`, so values and methods are interchangeable without conversion.
+- **PostgreSQL ORM Support**: UUID fields continue to map to PostgreSQL `UUID` columns through the ORM's existing type mapping; use `uuids.NullUUID` for nullable values.
+- **Generation & Parsing**: Generate random version 4 or in-house RFC 9562 time-ordered version 7 UUIDs, then parse and validate their string representations. UUIDs generated in the same millisecond are not guaranteed to sort in creation order.
+
+```go
+import (
+	"reflect"
+
+	"github.com/nawaphonOHM/whatever/v3/pkg/uuids"
+)
+
+type User struct {
+	Identity uuids.UUID `db:"identity"`
+}
+
+func (*User) GetTableNameFor(reflect.Type) string { return "users" }
+
+func newUser() (*User, error) {
+	identity, err := uuids.NewTimeOrdered()
+	if err != nil {
+		return nil, err
+	}
+	return &User{Identity: identity}, nil
+}
+
+func parseUserIdentity(value string) (uuids.UUID, error) {
+	return uuids.Parse(value)
+}
+```
 
 ### `pkg/storage`
 
