@@ -2738,6 +2738,19 @@ func main() {
 
 The project provides standard local development, testing, linting, formatting, and dependency verification targets for contributors and CI pipelines.
 
+### Linux Development Container
+
+For a consistent Linux environment, open this repository in a Dev Container-capable IDE (for example, VS Code with the Dev Containers extension) and choose **Reopen in Container**. The container provides Go `1.27.5`, Git, Make, Bash, `jq`, and `golangci-lint`.
+
+Run the standard checks from the repository root:
+
+```bash
+make test
+make lint
+```
+
+`make test-integration` is optional and requires a running Docker-compatible host runtime accessible through the forwarded Docker socket. The regular unit tests and lint checks do not require Docker.
+
 ### Makefile Targets
 
 The repository includes a dedicated `Makefile` defining verification, test, and maintenance targets:

@@ -1,0 +1,15 @@
+{
+  "name": "whatever Go development",
+  "build": {
+    "dockerfile": "Dockerfile",
+    "context": ".."
+  },
+  "features": {
+    "ghcr.io/devcontainers/features/docker-outside-of-docker:1": {},
+    "ghcr.io/devcontainers/features/go:1": {
+      "version": "1.27.5",
+      "golangciLintVersion": "latest"
+    }
+  },
+  "remoteUser": "vscode"
+}
