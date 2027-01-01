@@ -105,7 +105,7 @@ func captureCallerFrame(name string) *Frame {
 }
 
 // splitPackageAndFunc separates a runtime function name into package and function.
-func splitPackageAndFunc(fullName string) (string, string) {
+func splitPackageAndFunc(fullName string) (pkg, function string) {
 	lastSlash := strings.LastIndex(fullName, "/")
 
 	prefix := ""
