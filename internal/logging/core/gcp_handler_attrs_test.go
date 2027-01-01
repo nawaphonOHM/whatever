@@ -6,7 +6,6 @@ package core_test
 
 import (
 	"bytes"
-	"context"
 	"log/slog"
 	"testing"
 
@@ -70,7 +69,7 @@ func TestGCPHandlerLevelEnabled(t *testing.T) {
 
 	handler := core.NewGCPHandler(&buf, &slog.HandlerOptions{Level: slog.LevelWarn})
 
-	assert.False(t, handler.Enabled(context.Background(), slog.LevelDebug))
-	assert.True(t, handler.Enabled(context.Background(), slog.LevelWarn))
-	assert.True(t, handler.Enabled(context.Background(), slog.LevelError))
+	assert.False(t, handler.Enabled(t.Context(), slog.LevelDebug))
+	assert.True(t, handler.Enabled(t.Context(), slog.LevelWarn))
+	assert.True(t, handler.Enabled(t.Context(), slog.LevelError))
 }

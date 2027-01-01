@@ -96,7 +96,7 @@ func verifyLogValuerExtraction(t *testing.T, data []byte) {
 	httpReq, ok := entry[testKeyHTTPRequest].(map[string]any)
 	require.True(t, ok)
 	assert.Equal(t, testRedactedStr, httpReq[testKeyReqRemoteIP])
-	assert.Equal(t, float64(testStatus200Num), httpReq[testKeyStatusStr])
+	assert.InDelta(t, float64(testStatus200Num), httpReq[testKeyStatusStr], 0)
 	assert.Equal(t, "0.015s", httpReq[testKeyReqLatency])
 }
 
@@ -105,7 +105,7 @@ func verifyStatusPayloadMatch(t *testing.T, expected, actual any) {
 	t.Helper()
 
 	if n, ok := expected.(int); ok {
-		assert.Equal(t, float64(n), actual)
+		assert.InDelta(t, float64(n), actual, 0)
 
 		return
 	}
@@ -139,7 +139,7 @@ func verifyNonStringPayload(t *testing.T, data []byte) {
 	t.Helper()
 
 	entry := parseLogMap(t, data)
-	assert.Equal(t, float64(testMethodInt42), entry[testKeyMethodStr])
+	assert.InDelta(t, float64(testMethodInt42), entry[testKeyMethodStr], 0)
 	assert.Equal(t, []any{"custom", "agent"}, entry["user_agent"])
 
 	httpReq, ok := entry[testKeyHTTPRequest].(map[string]any)

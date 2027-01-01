@@ -63,7 +63,7 @@ func verifyMergeNonHTTP(t *testing.T, data []byte) {
 	assert.Equal(t, testMethodGETName, httpReq[testKeyReqMethod])
 	assert.Equal(t, "/a", httpReq[testKeyReqURL])
 	assert.Equal(t, "/tmp/file", entry[testKeyPathName])
-	assert.Equal(t, float64(testHTTPStatus201Num), entry[testKeyStatusName])
+	assert.InDelta(t, float64(testHTTPStatus201Num), entry[testKeyStatusName], 0)
 }
 
 // verifyMergeHTTP checks that explicit and flat fields merge for an HTTP message.
@@ -74,5 +74,5 @@ func verifyMergeHTTP(t *testing.T, data []byte) {
 	httpReq, ok := entry[testKeyHTTPRequest].(map[string]any)
 	require.True(t, ok)
 	assert.Equal(t, testMethodGETName, httpReq[testKeyReqMethod])
-	assert.Equal(t, float64(testHTTPStatus404Num), httpReq[testKeyStatusName])
+	assert.InDelta(t, float64(testHTTPStatus404Num), httpReq[testKeyStatusName], 0)
 }

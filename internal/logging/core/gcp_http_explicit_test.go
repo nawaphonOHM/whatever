@@ -95,9 +95,9 @@ func verifyExplicitMapLeftover(t *testing.T, data []byte) {
 	require.True(t, ok)
 	assert.Equal(t, testMethodGET, httpReq[testKeyReqMethod])
 	assert.Equal(t, "0.015s", httpReq[testKeyReqLatency])
-	assert.Equal(t, float64(testHTTPStatus200Num), httpReq[testKeyStatus])
+	assert.InDelta(t, float64(testHTTPStatus200Num), httpReq[testKeyStatus], 0)
 
 	customReq, ok := entry["custom_httpRequest"].(map[string]any)
 	require.True(t, ok)
-	assert.Equal(t, float64(1), customReq[testKeyFoo])
+	assert.InDelta(t, float64(1), customReq[testKeyFoo], 0)
 }

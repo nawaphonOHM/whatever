@@ -92,7 +92,7 @@ func TestTraceHandler_NilSafety_NilHandler(t *testing.T) {
 	var th *TraceHandler
 
 	assert.False(t, th.Enabled(t.Context(), slog.LevelInfo))
-	assert.NoError(t, th.Handle(t.Context(), slog.Record{}))
+	require.NoError(t, th.Handle(t.Context(), slog.Record{}))
 	assert.Nil(t, th.WithAttrs(nil))
 	assert.Nil(t, th.WithGroup("test"))
 	assert.Nil(t, th.Unwrap())
@@ -101,7 +101,7 @@ func TestTraceHandler_NilSafety_NilHandler(t *testing.T) {
 func TestTraceHandler_NilSafety_NilInnerHandler(t *testing.T) {
 	thNilInner := NewTraceHandler(nil)
 	assert.False(t, thNilInner.Enabled(t.Context(), slog.LevelInfo))
-	assert.NoError(t, thNilInner.Handle(t.Context(), slog.Record{}))
+	require.NoError(t, thNilInner.Handle(t.Context(), slog.Record{}))
 	assert.NotNil(t, thNilInner.WithAttrs(nil))
 	assert.NotNil(t, thNilInner.WithGroup("test"))
 	assert.Nil(t, thNilInner.Unwrap())

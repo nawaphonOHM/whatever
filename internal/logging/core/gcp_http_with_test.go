@@ -87,7 +87,7 @@ func verifyUngroupedWithHTTP(t *testing.T, data []byte) {
 	require.True(t, ok)
 	assert.Equal(t, testMethodGETStr, httpReq[testKeyReqMethod])
 	assert.Equal(t, testPathXStr, httpReq[testKeyReqURL])
-	assert.Equal(t, float64(testHTTPStatus200Num), httpReq[testKeyStatusStr])
+	assert.InDelta(t, float64(testHTTPStatus200Num), httpReq[testKeyStatusStr], 0)
 	assert.Nil(t, entry[testKeyMethodStr])
 	assert.Nil(t, entry[testKeyPathStr])
 }
@@ -103,7 +103,7 @@ func verifyGroupedWithHTTP(t *testing.T, data []byte) {
 	require.True(t, ok)
 	assert.Equal(t, testMethodGETStr, gMap[testKeyMethodStr])
 	assert.Equal(t, testPathXStr, gMap[testKeyPathStr])
-	assert.Equal(t, float64(testHTTPStatus200Num), gMap[testKeyStatusStr])
+	assert.InDelta(t, float64(testHTTPStatus200Num), gMap[testKeyStatusStr], 0)
 }
 
 // verifyDerivedBaseLine checks that an ungrouped derived logger extracts its inherited fields.
@@ -129,5 +129,5 @@ func verifyDerivedGroupLine(t *testing.T, line []byte) {
 
 	gMap, ok := entry[testGroupName].(map[string]any)
 	require.True(t, ok)
-	assert.Equal(t, float64(testHTTPStatus200Num), gMap[testKeyStatusStr])
+	assert.InDelta(t, float64(testHTTPStatus200Num), gMap[testKeyStatusStr], 0)
 }

@@ -79,6 +79,6 @@ func verifyStatusLog(t *testing.T, rawVal any, expectedStatus float64) {
 	entry := parseLogMap(t, buf.Bytes())
 	httpReq, ok := entry[testKeyHTTPRequest].(map[string]any)
 	assert.True(t, ok)
-	assert.Equal(t, expectedStatus, httpReq[testHTTPKeyStatus])
+	assert.InDelta(t, expectedStatus, httpReq[testHTTPKeyStatus], 0)
 	assert.NotContains(t, entry, testHTTPKeyStatus)
 }
