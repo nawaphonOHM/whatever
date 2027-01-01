@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package server
 
 import (
@@ -27,9 +29,11 @@ func resolveAPIGroup(group contracts.APIGroup, regIdx int) (contracts.APIGroup, 
 	if !isKnownGroup(group) {
 		return "", errInvalidRegistrationGroupAt(regIdx, group)
 	}
+
 	if group == contracts.APIGroupRaw {
 		return contracts.APIGroupRaw, nil
 	}
+
 	return contracts.APIGroupStandard, nil
 }
 
@@ -62,6 +66,7 @@ func (s *registrationScan) matchExistingGroup(grp contracts.APIGroup, regIdx int
 	if grp != s.firstGroup {
 		return errMixedAPIGroupsAt(regIdx, grp, s.firstIdx, s.firstGroup)
 	}
+
 	return nil
 }
 
@@ -70,6 +75,7 @@ func (s *registrationScan) effectiveGroup() contracts.APIGroup {
 	if s.hasGroup {
 		return s.firstGroup
 	}
+
 	return contracts.APIGroupStandard
 }
 
@@ -82,9 +88,12 @@ func (s *registrationScan) checkAPIGroup(
 	if err != nil {
 		return err
 	}
+
 	if !s.hasGroup {
 		s.recordFirstGroup(grp, regIdx)
+
 		return nil
 	}
+
 	return s.matchExistingGroup(grp, regIdx)
 }

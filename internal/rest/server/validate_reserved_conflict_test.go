@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package server
 
 import (
@@ -8,13 +10,39 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-type probeConflictCase struct {
-	name      string
-	prefix    contracts.Pathz
-	path      contracts.Pathz
-	expectMsg string
+type (
+	// probeConflictCase describes a raw route conflicting with reserved probes.
+	probeConflictCase struct {
+		name      string
+		prefix    contracts.Pathz
+		path      contracts.Pathz
+		expectMsg string
+	}
+)
+
+// TestValidateRegistrations_RawCatchAllAndProbeSubpaths rejects router paths that conflict with probes.
+func TestValidateRegistrations_RawCatchAllAndProbeSubpaths(t *testing.T) {
+	for _, tt := range probeConflictCases() {
+		t.Run("raw/"+tt.name, func(t *testing.T) {
+			regs := []*contracts.RRestAPIRegistration{{
+				Group:  contracts.APIGroupRaw,
+				Prefix: tt.prefix,
+				Apis: []*contracts.ExportableAPI{{
+					Path:    tt.path,
+					Method:  contracts.GET,
+					Handler: dummyHandler,
+				}},
+			}}
+
+			_, err := validateRegistrations(regs)
+			require.Error(t, err)
+			assert.ErrorIs(t, err, ErrReservedPath)
+			assert.Contains(t, err.Error(), tt.expectMsg)
+		})
+	}
 }
 
+// probeConflictCases lists catch-all and probe-subpath rejection cases.
 func probeConflictCases() []*probeConflictCase {
 	return []*probeConflictCase{
 		{
@@ -49,27 +77,5 @@ func probeConflictCases() []*probeConflictCase {
 			path:      "/ready/status",
 			expectMsg: `path "/ready/status" is reserved for framework liveness/readiness probes`,
 		},
-	}
-}
-
-// TestValidateRegistrations_RawCatchAllAndProbeSubpaths rejects router paths that conflict with probes.
-func TestValidateRegistrations_RawCatchAllAndProbeSubpaths(t *testing.T) {
-	for _, tt := range probeConflictCases() {
-		t.Run("raw/"+tt.name, func(t *testing.T) {
-			regs := []*contracts.RRestAPIRegistration{{
-				Group:  contracts.APIGroupRaw,
-				Prefix: tt.prefix,
-				Apis: []*contracts.ExportableAPI{{
-					Path:    tt.path,
-					Method:  contracts.GET,
-					Handler: dummyHandler,
-				}},
-			}}
-
-			_, err := validateRegistrations(regs)
-			require.Error(t, err)
-			assert.ErrorIs(t, err, ErrReservedPath)
-			assert.Contains(t, err.Error(), tt.expectMsg)
-		})
 	}
 }

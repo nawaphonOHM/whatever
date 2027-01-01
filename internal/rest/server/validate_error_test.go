@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package server
 
 import (
@@ -7,11 +9,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
-
-// dummyHandler is a no-op handler used by validation tests.
-func dummyHandler(contracts.Context) contracts.Response {
-	return testNoContent()
-}
 
 // TestValidateRegistrations_NilRegistration rejects nil groups.
 func TestValidateRegistrations_NilRegistration(t *testing.T) {
@@ -77,4 +74,9 @@ func TestValidateRegistrations_InvalidMethod(t *testing.T) {
 	// Assert
 	require.Error(t, err)
 	assert.ErrorIs(t, err, ErrInvalidMethod)
+}
+
+// dummyHandler is a no-op handler used by validation tests.
+func dummyHandler(contracts.Context) contracts.Response {
+	return testNoContent()
 }

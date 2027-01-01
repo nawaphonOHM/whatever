@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package config
 
 import (
@@ -7,12 +9,18 @@ import (
 )
 
 const (
+	// testStandardURIPort is the MongoDB port used in standard URI cases.
 	testStandardURIPort = 27017
-	testRemoteURIPort   = 27018
-	testLocalhost       = "localhost"
+	// testRemoteURIPort is the nondefault port used in the remote URI case.
+	testRemoteURIPort = 27018
+	// testLocalhost is the hostname used in local URI cases.
+	testLocalhost = "localhost"
 )
 
 // TestConfig_BuildURI tests MongoDB URI construction for various configs and TLS settings.
+// Credentials must be escaped, while SRV URIs must omit the configured port.
+// Empty protocol and UUID settings use defaults, and anonymous URIs omit userinfo.
+// Ordinary MongoDB URIs preserve the caller's TLS choice.
 func TestConfig_BuildURI(t *testing.T) {
 	t.Run("standard mongodb scheme with TLS false", func(t *testing.T) {
 		cfg := &Config{

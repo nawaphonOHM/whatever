@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package client
 
 import (
@@ -10,30 +12,49 @@ import (
 )
 
 const (
-	secSecretKey    = "SUPER_SECRET_KEY_999"
+	// secSecretKey is a sentinel for secret-key leakage.
+	secSecretKey = "SUPER_SECRET_KEY_999"
+	// secSessionToken is a sentinel for session-token leakage.
 	secSessionToken = "SESSION_TOKEN_SENSITIVE_SENTINEL_777"
-	secToken        = "token_xyz_do_not_log"
-	secPassword     = "pass_sensitive_123"
-	secFragment     = "frag_secret_part"
-	secHashFrag     = "#" + secFragment
-	secAt           = "@"
+	// secToken is a sentinel for query-token leakage.
+	secToken = "token_xyz_do_not_log"
+	// secPassword is a sentinel for URL password leakage.
+	secPassword = "pass_sensitive_123"
+	// secFragment is a sentinel for URL fragment leakage.
+	secFragment = "frag_secret_part"
+	// secHashFrag adds the fragment delimiter to the fragment sentinel.
+	secHashFrag = "#" + secFragment
+	// secAt separates URL userinfo from the host.
+	secAt = "@"
 
-	secTestBucket    = "test-bucket"
-	secTestRegion    = "us-east-1"
+	// secTestBucket identifies the bucket used by redaction tests.
+	secTestBucket = "test-bucket"
+	// secTestRegion supplies the region for redaction tests.
+	secTestRegion = "us-east-1"
+	// secTestAccessKey supplies a static access key for redaction tests.
 	secTestAccessKey = "test-access-key-id"
 
-	secHostMinio   = "minio.internal"
+	// secHostMinio is the expected sanitized MinIO host.
+	secHostMinio = "minio.internal"
+	// secAdminPrefix starts an endpoint containing admin userinfo.
 	secAdminPrefix = "https://admin:"
-	secUserPrefix  = "user:"
-	secProviderS3  = "s3-compatible"
+	// secUserPrefix starts a bucket URL containing userinfo.
+	secUserPrefix = "user:"
+	// secProviderS3 is the expected provider for custom endpoints.
+	secProviderS3 = "s3-compatible"
 
-	secLogEvalDetect  = "evaluating storage provider detection"
+	// secLogEvalDetect identifies the provider detection diagnostic record.
+	secLogEvalDetect = "evaluating storage provider detection"
+	// secLogInspectHost identifies the inspected host field.
 	secLogInspectHost = "inspected_host"
-	secLogDetectProv  = "detected_provider"
+	// secLogDetectProv identifies the detected provider field.
+	secLogDetectProv = "detected_provider"
 )
 
+// securityTestConfig constructs a configuration containing all redaction sentinels.
 func securityTestConfig() *config.Config {
 	cfg := config.DefaultConfig()
+
 	cfg.Bucket = secTestBucket
 	cfg.Region = secTestRegion
 	cfg.AccessKeyID = secTestAccessKey
@@ -41,9 +62,11 @@ func securityTestConfig() *config.Config {
 	cfg.SessionToken = secSessionToken
 	cfg.Endpoint = secAdminPrefix + secPassword + secAt + secHostMinio + ":9000/data?" + secToken + secHashFrag
 	cfg.BucketURL = "https://user:" + secPassword + "@bucket.storage.googleapis.com?" + secToken + secHashFrag
+
 	return cfg
 }
 
+// assertNoSensitiveDataInOutput checks the full log for credential and URL sentinels.
 func assertNoSensitiveDataInOutput(t *testing.T, rawOutput string) {
 	t.Helper()
 	assert.NotContains(t, rawOutput, secSecretKey)
@@ -53,6 +76,7 @@ func assertNoSensitiveDataInOutput(t *testing.T, rawOutput string) {
 	assert.NotContains(t, rawOutput, secFragment)
 }
 
+// assertErrorNoSecrets requires an error and checks it for sensitive sentinels.
 func assertErrorNoSecrets(t *testing.T, err error) {
 	t.Helper()
 	require.Error(t, err)
@@ -61,6 +85,7 @@ func assertErrorNoSecrets(t *testing.T, err error) {
 	assert.NotContains(t, err.Error(), secToken)
 }
 
+// assertMalformedRejection checks validation and connection errors as well as logs.
 func assertMalformedRejection(t *testing.T, cfg *config.Config, rawOutput string, connErr error) {
 	t.Helper()
 	assertErrorNoSecrets(t, connErr)
@@ -68,8 +93,10 @@ func assertMalformedRejection(t *testing.T, cfg *config.Config, rawOutput string
 	assertNoSensitiveDataInOutput(t, rawOutput)
 }
 
+// assertSecurityLogEntries checks sanitized detection fields and the authentication mode.
 func assertSecurityLogEntries(t *testing.T, entries []map[string]any) {
 	t.Helper()
+
 	detectLog := findStorageLog(entries, secLogEvalDetect)
 	require.NotNil(t, detectLog)
 	assert.Equal(t, "https://minio.internal:9000/data", detectLog["raw_endpoint"])

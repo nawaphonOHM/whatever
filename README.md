@@ -328,6 +328,7 @@ func selectUser(builder *sqlbuilder.SelectBuilder, id int64) (string, []any) {
 Re-exports the common UUID types and helpers from `github.com/google/uuid`:
 
 - **Interoperable UUID Type**: `uuids.UUID` is a type alias for `google/uuid.UUID`, so values and methods are interchangeable without conversion.
+- **Zero and Maximum Values**: Call `uuids.Nil()` and `uuids.Max()` to obtain the all-zero and all-ones UUID values. These functions replace the previous exported variables; existing callers must add parentheses.
 - **PostgreSQL ORM Support**: UUID fields continue to map to PostgreSQL `UUID` columns through the ORM's existing type mapping; use `uuids.NullUUID` for nullable values.
 - **Generation & Parsing**: Generate random version 4 or in-house RFC 9562 time-ordered version 7 UUIDs, then parse and validate their string representations. UUIDs generated in the same millisecond are not guaranteed to sort in creation order.
 

@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package client
 
 import (
@@ -7,10 +9,13 @@ import (
 )
 
 const (
-	calcWhenRequired  = "WHEN_REQUIRED"
+	// calcWhenRequired is the SDK's opt-in checksum calculation mode.
+	calcWhenRequired = "WHEN_REQUIRED"
+	// calcWhenSupported is the SDK's default checksum calculation mode.
 	calcWhenSupported = "WHEN_SUPPORTED"
 )
 
+// compatMatrixCasesGCSAndS3 covers checksum and path-style defaults for non-AWS providers.
 func compatMatrixCasesGCSAndS3() []debugCompatCase {
 	return []debugCompatCase{
 		{
@@ -45,6 +50,7 @@ func compatMatrixCasesGCSAndS3() []debugCompatCase {
 	}
 }
 
+// compatMatrixCasesAWS covers AWS defaults and explicit driver overrides.
 func compatMatrixCasesAWS() []debugCompatCase {
 	return []debugCompatCase{
 		{

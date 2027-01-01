@@ -1,3 +1,6 @@
+// This is the text that must appear at the top of source files.
+// It can span multiple lines, as shown here.
+
 package rest
 
 import (
@@ -10,12 +13,14 @@ import (
 	"github.com/nawaphonOHM/whatever/v3/internal/rest/contracts"
 )
 
-// streamResponse represents an HTTP response that streams content from an io.ReadCloser.
-type streamResponse struct {
-	headers    map[string]string
-	body       io.ReadCloser
-	statusCode int
-}
+type (
+	// streamResponse represents an HTTP response that streams content from an [io.ReadCloser].
+	streamResponse struct {
+		headers    map[string]string
+		body       io.ReadCloser
+		statusCode int
+	}
+)
 
 // Stream creates a streaming Response with the given status code and body reader.
 // When Write is invoked, headers and status code are written, the body is streamed
@@ -37,6 +42,7 @@ func (r *streamResponse) StatusCode() int {
 	if r == nil || r.statusCode == 0 {
 		return http.StatusOK
 	}
+
 	return r.statusCode
 }
 
@@ -47,42 +53,55 @@ func (r *streamResponse) Write(c *gin.Context) {
 	if r == nil {
 		return
 	}
+
 	defer closeStream(r.body, c)
+
 	r.writeTo(c)
 }
 
+// writeTo sends headers, status, and body when the context has a writer.
 func (r *streamResponse) writeTo(c *gin.Context) {
 	if c == nil || c.Writer == nil {
 		return
 	}
+
 	contracts.WriteHeaders(c, r.headers)
 	c.Status(r.StatusCode())
 	copyStreamBody(c, r.body)
 }
 
+// copyStreamBody transfers a non-nil body and records any copy error.
 func copyStreamBody(c *gin.Context, body io.Reader) {
 	if body == nil {
 		return
 	}
-	if _, err := io.Copy(c.Writer, body); err != nil {
+
+	_, err := io.Copy(c.Writer, body)
+	if err != nil {
 		recordError(c, err)
 	}
 }
 
+// closeStream closes a non-nil body and records any close error.
 func closeStream(body io.Closer, c *gin.Context) {
 	if body == nil {
 		return
 	}
-	if err := body.Close(); err != nil {
+
+	err := body.Close()
+	if err != nil {
 		recordError(c, err)
 	}
 }
 
+// recordError attaches an error to a non-nil Gin context.
 func recordError(c *gin.Context, err error) {
 	if c == nil {
 		return
 	}
-	if ginErr := c.Error(err); ginErr != nil {
+
+	ginErr := c.Error(err)
+	if ginErr != nil {
 		return
 	}
 }
@@ -92,7 +111,9 @@ func (r *streamResponse) WithHeader(key, value string) Response {
 	if r == nil {
 		return r
 	}
+
 	contracts.SetHeader(&r.headers, key, value)
+
 	return r
 }
 
@@ -101,21 +122,25 @@ func (r *streamResponse) WithHeaderInt(key string, value int) Response {
 	if r == nil {
 		return r
 	}
+
 	return r.WithHeader(key, strconv.Itoa(value))
 }
 
-// WithHeaderStringer attaches a custom header whose value is obtained from fmt.Stringer.
+// WithHeaderStringer attaches a custom header whose value is obtained from [fmt.Stringer].
 func (r *streamResponse) WithHeaderStringer(key string, value fmt.Stringer) Response {
 	if r == nil {
 		return r
 	}
+
 	return applyStreamHeaderStringer(r, key, value)
 }
 
+// applyStreamHeaderStringer adds a header only when value can be stringified.
 func applyStreamHeaderStringer(r *streamResponse, key string, value fmt.Stringer) Response {
 	str, ok := contracts.SafeStringer(value)
 	if !ok {
 		return r
 	}
+
 	return r.WithHeader(key, str)
 }

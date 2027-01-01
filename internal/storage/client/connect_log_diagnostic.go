@@ -1,5 +1,5 @@
-// Package client provides managed cloud object storage client implementation
-// wrapping the AWS SDK for Go v2.
+// This is the text that must appear at the top of source files.
+
 package client
 
 import (
@@ -11,24 +11,30 @@ import (
 	"github.com/nawaphonOHM/whatever/v3/internal/storage/detector"
 )
 
+// isDebugLoggingEnabled checks whether diagnostics can be emitted for the config.
 func isDebugLoggingEnabled(ctx context.Context, cfg *config.Config, logger *slog.Logger) bool {
 	if cfg == nil {
 		return false
 	}
+
 	return logger.Enabled(ctx, slog.LevelDebug)
 }
 
+// resolveNormalizedEndpoint returns the sanitized effective endpoint for logging.
 func resolveNormalizedEndpoint(cfg *config.Config, detection detector.Detection) string {
 	if cfg == nil {
 		return ""
 	}
+
 	ep, err := resolveEndpointWithError(cfg, detection.Provider)
 	if err != nil {
 		return ""
 	}
+
 	return formatLoggedEndpoint(ep)
 }
 
+// logDetectionDiagnostics records provider detection details when debug logging is enabled.
 func logDetectionDiagnostics(
 	ctx context.Context,
 	cfg *config.Config,
@@ -38,6 +44,7 @@ func logDetectionDiagnostics(
 	if !isDebugLoggingEnabled(ctx, cfg, logger) {
 		return
 	}
+
 	logger.DebugContext(ctx, "evaluating storage provider detection",
 		"raw_endpoint", sanitizeLoggedURL(cfg.Endpoint),
 		"raw_bucket_url", sanitizeLoggedURL(cfg.BucketURL),

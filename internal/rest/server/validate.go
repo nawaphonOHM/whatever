@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package server
 
 import (
@@ -7,24 +9,32 @@ import (
 	"github.com/nawaphonOHM/whatever/v3/internal/rest/contracts"
 )
 
-// validatedRoute is a fully resolved route ready for engine mount.
-type validatedRoute struct {
-	Handler         contracts.Handler
-	DeprecationDate *time.Time
-	Path            string
-	Method          string
-	DeprecationLink string
-	Middlewares     []contracts.Middleware
-}
+type (
+	// validatedRoute is a fully resolved route ready for engine mount.
+	validatedRoute struct {
+		Handler         contracts.Handler
+		DeprecationDate *time.Time
+		Path            string
+		Method          string
+		DeprecationLink string
+		Middlewares     []contracts.Middleware
+	}
 
-// registrationScan holds mutable validation state.
-type registrationScan struct {
-	firstGroup contracts.APIGroup
-	seen       map[string]bool
-	out        []*validatedRoute
-	firstIdx   int
-	hasGroup   bool
-}
+	// registrationScan holds mutable validation state.
+	registrationScan struct {
+		firstGroup contracts.APIGroup
+		seen       map[string]bool
+		out        []*validatedRoute
+		firstIdx   int
+		hasGroup   bool
+	}
+
+	// validationResult encapsulates validated routes and resolved API group.
+	validationResult struct {
+		group  contracts.APIGroup
+		routes []*validatedRoute
+	}
+)
 
 // appendRoute validates one API and appends it when valid.
 func (s *registrationScan) appendRoute(
@@ -35,11 +45,14 @@ func (s *registrationScan) appendRoute(
 	if err := validateAPIEntry(api, apiIdx, reg.Prefix); err != nil {
 		return err
 	}
+
 	route, err := buildValidatedRoute(reg, api, s.seen)
 	if err != nil {
 		return err
 	}
+
 	s.out = append(s.out, route)
+
 	return nil
 }
 
@@ -51,6 +64,7 @@ func requireRegistration(
 	if reg != nil {
 		return nil
 	}
+
 	return fmt.Errorf(
 		"%w: registration at index %d is nil",
 		ErrNilRegistration,
@@ -65,6 +79,7 @@ func (s *registrationScan) scanAPIs(reg *contracts.RRestAPIRegistration) error {
 			return err
 		}
 	}
+
 	return nil
 }
 
@@ -76,16 +91,12 @@ func (s *registrationScan) scanRegistration(
 	if err := requireRegistration(reg, regIdx); err != nil {
 		return err
 	}
+
 	if err := s.checkAPIGroup(reg, regIdx); err != nil {
 		return err
 	}
-	return s.scanAPIs(reg)
-}
 
-// validationResult encapsulates validated routes and resolved API group.
-type validationResult struct {
-	group  contracts.APIGroup
-	routes []*validatedRoute
+	return s.scanAPIs(reg)
 }
 
 // validateRegistrationsWithResult validates registrations and returns routes and resolved group.
@@ -101,6 +112,7 @@ func validateRegistrationsWithResult(
 			return nil, err
 		}
 	}
+
 	return &validationResult{
 		routes: scan.out,
 		group:  scan.effectiveGroup(),
@@ -115,5 +127,6 @@ func validateRegistrations(
 	if err != nil {
 		return nil, err
 	}
+
 	return res.routes, nil
 }

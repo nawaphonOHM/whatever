@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package firestore_test
 
 import (
@@ -7,18 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func verifyOptionImageAndProject(t *testing.T, o *firestore.Options) {
-	if o.Image != "custom-image:1.0" || o.ProjectID != "test-proj" {
-		t.Error("image or projectID mismatch")
-	}
-}
-
-func verifyOptionDatastoreAndEnv(t *testing.T, o *firestore.Options) {
-	if !o.DatastoreMode || o.Env["K1"] != "V1" {
-		t.Error("datastore mode or env mismatch")
-	}
-}
-
+// TestOptionsBuilders checks that the public option builders populate configuration.
 func TestOptionsBuilders(t *testing.T) {
 	opts := firestore.NewOptions(
 		nil,
@@ -38,4 +29,22 @@ func TestDefaultOptions(t *testing.T) {
 	assert.Equal(t, firestore.DefaultProjectID, def.ProjectID)
 	assert.False(t, def.DatastoreMode)
 	assert.NotNil(t, def.Env)
+}
+
+// verifyOptionImageAndProject checks the configured image and project.
+func verifyOptionImageAndProject(t *testing.T, o *firestore.Options) {
+	t.Helper()
+
+	if o.Image != "custom-image:1.0" || o.ProjectID != "test-proj" {
+		t.Error("image or projectID mismatch")
+	}
+}
+
+// verifyOptionDatastoreAndEnv checks datastore mode and environment options.
+func verifyOptionDatastoreAndEnv(t *testing.T, o *firestore.Options) {
+	t.Helper()
+
+	if !o.DatastoreMode || o.Env["K1"] != "V1" {
+		t.Error("datastore mode or env mismatch")
+	}
 }

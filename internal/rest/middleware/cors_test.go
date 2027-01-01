@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package middleware
 
 import (
@@ -11,51 +13,39 @@ import (
 )
 
 const (
-	testOriginApp  = "https://app.example.com"
+	// testOriginApp is the origin allowed by the custom configuration.
+	testOriginApp = "https://app.example.com"
+	// testOriginEvil is an origin absent from the allow list.
 	testOriginEvil = "https://evil.com"
-	testOriginEx   = "http://example.com"
-	testAPIData    = "/api/data"
-	testOriginHdr  = "Origin"
-	testPath       = "/test"
-	methodGet      = "GET"
-	hdrVary        = "Vary"
+	// testOriginEx is an origin used for default and wildcard configurations.
+	testOriginEx = "http://example.com"
+	// testAPIData is the route used by the custom configuration.
+	testAPIData = "/api/data"
+	// testOriginHdr names the request's origin header.
+	testOriginHdr = "Origin"
+	// testPath is the default CORS test route.
+	testPath = "/test"
+	// methodGet is the method requested by preflight tests.
+	methodGet = "GET"
+	// hdrVary names the response's Vary header.
+	hdrVary = "Vary"
 )
 
-func init() { gin.SetMode(gin.TestMode) }
-
-func executePreflightRequest(t *testing.T, r *gin.Engine, path, origin string) *httptest.ResponseRecorder {
-	w := httptest.NewRecorder()
-	req, err := http.NewRequest(http.MethodOptions, path, nil)
-	require.NoError(t, err)
-	req.Header.Set(testOriginHdr, origin)
-	req.Header.Set("Access-Control-Request-Method", methodGet)
-	r.ServeHTTP(w, req)
-	return w
-}
-
-func executeTestRequest(t *testing.T, r *gin.Engine, path, origin string) *httptest.ResponseRecorder {
-	w := httptest.NewRecorder()
-	req, err := http.NewRequest(http.MethodGet, path, nil)
-	require.NoError(t, err)
-	if origin != "" {
-		req.Header.Set(testOriginHdr, origin)
-	}
-	r.ServeHTTP(w, req)
-	return w
-}
-
-func assertNoCORSResponse(t *testing.T, w *httptest.ResponseRecorder) {
-	assert.Empty(t, w.Header().Get(headerAllowOrg))
-	assert.Empty(t, w.Header().Get(hdrVary))
+// TestMain configures Gin for the package's tests.
+func TestMain(m *testing.M) {
+	gin.SetMode(gin.TestMode)
+	m.Run()
 }
 
 func TestCORS_DefaultDisabled(t *testing.T) {
 	r := gin.New()
 	r.Use(CORS(DefaultCORSConfig()))
 	r.GET(testPath, func(c *gin.Context) { c.String(http.StatusOK, "ok") })
+
 	wPreflight := executePreflightRequest(t, r, testPath, testOriginEx)
 	assert.NotEqual(t, http.StatusNoContent, wPreflight.Code)
 	assertNoCORSResponse(t, wPreflight)
+
 	wGet := executeTestRequest(t, r, testPath, testOriginEx)
 	assert.Equal(t, http.StatusOK, wGet.Code)
 	assertNoCORSResponse(t, wGet)
@@ -65,14 +55,10 @@ func TestCORS_NilAndEmptyConfig(t *testing.T) {
 	r := gin.New()
 	r.Use(CORS(nil))
 	r.GET(testPath, func(c *gin.Context) { c.String(http.StatusOK, "ok") })
+
 	wGet := executeTestRequest(t, r, testPath, testOriginEx)
 	assert.Equal(t, http.StatusOK, wGet.Code)
 	assertNoCORSResponse(t, wGet)
-}
-
-func assertWildcardResponse(t *testing.T, w *httptest.ResponseRecorder) {
-	assert.Equal(t, wildcardOrigin, w.Header().Get(headerAllowOrg))
-	assert.Empty(t, w.Header().Get(hdrVary))
 }
 
 func TestCORS_WildcardConfig(t *testing.T) {
@@ -83,10 +69,57 @@ func TestCORS_WildcardConfig(t *testing.T) {
 	r := gin.New()
 	r.Use(CORS(cfg))
 	r.GET(testPath, func(c *gin.Context) { c.String(http.StatusOK, "ok") })
+
 	wPre := executePreflightRequest(t, r, testPath, testOriginEx)
 	assert.Equal(t, http.StatusNoContent, wPre.Code)
 	assertWildcardResponse(t, wPre)
+
 	wGet := executeTestRequest(t, r, testPath, testOriginEx)
 	assert.Equal(t, http.StatusOK, wGet.Code)
 	assertWildcardResponse(t, wGet)
+}
+
+// executePreflightRequest sends an OPTIONS request for the given origin.
+func executePreflightRequest(t *testing.T, r *gin.Engine, path, origin string) *httptest.ResponseRecorder {
+	t.Helper()
+
+	w := httptest.NewRecorder()
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodOptions, path, http.NoBody)
+	require.NoError(t, err)
+	req.Header.Set(testOriginHdr, origin)
+	req.Header.Set("Access-Control-Request-Method", methodGet)
+	r.ServeHTTP(w, req)
+
+	return w
+}
+
+// executeTestRequest sends a GET request with an optional origin.
+func executeTestRequest(t *testing.T, r *gin.Engine, path, origin string) *httptest.ResponseRecorder {
+	t.Helper()
+
+	w := httptest.NewRecorder()
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, path, http.NoBody)
+	require.NoError(t, err)
+
+	if origin != "" {
+		req.Header.Set(testOriginHdr, origin)
+	}
+
+	r.ServeHTTP(w, req)
+
+	return w
+}
+
+// assertNoCORSResponse checks that disabled CORS adds no origin headers.
+func assertNoCORSResponse(t *testing.T, w *httptest.ResponseRecorder) {
+	t.Helper()
+	assert.Empty(t, w.Header().Get(headerAllowOrg))
+	assert.Empty(t, w.Header().Get(hdrVary))
+}
+
+// assertWildcardResponse checks that wildcard CORS does not vary by origin.
+func assertWildcardResponse(t *testing.T, w *httptest.ResponseRecorder) {
+	t.Helper()
+	assert.Equal(t, wildcardOrigin, w.Header().Get(headerAllowOrg))
+	assert.Empty(t, w.Header().Get(hdrVary))
 }

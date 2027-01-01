@@ -1,3 +1,6 @@
+// This is the text that must appear at the top of source files.
+// It can span multiple lines, as shown here.
+
 package rest
 
 import (
@@ -9,18 +12,20 @@ import (
 	"github.com/nawaphonOHM/whatever/v3/internal/rest/contracts"
 )
 
-// MediaTypeProblemJSON is the canonical media type for RFC 9457 Problem
-// Details.
-const MediaTypeProblemJSON = contracts.MediaTypeProblemJSON
+type (
+	// Response represents any HTTP response that can write itself to a Gin context.
+	Response = contracts.Response
 
-// Response represents any HTTP response that can write itself to a Gin
-// context.
-type Response = contracts.Response
+	// noContentResponse represents an empty HTTP 204 No Content response.
+	noContentResponse struct {
+		headers map[string]string
+	}
+)
 
-// noContentResponse represents an empty HTTP 204 No Content response.
-type noContentResponse struct {
-	headers map[string]string
-}
+const (
+	// MediaTypeProblemJSON is the canonical media type for RFC 9457 Problem Details.
+	MediaTypeProblemJSON = contracts.MediaTypeProblemJSON
+)
 
 // StatusCode returns 204 No Content.
 func (*noContentResponse) StatusCode() int {
@@ -40,7 +45,9 @@ func (r *noContentResponse) WithHeader(key, value string) Response {
 	if r == nil {
 		return r
 	}
+
 	contracts.SetHeader(&r.headers, key, value)
+
 	return r
 }
 
@@ -49,29 +56,25 @@ func (r *noContentResponse) WithHeaderInt(key string, value int) Response {
 	if r == nil {
 		return r
 	}
+
 	return r.WithHeader(key, strconv.Itoa(value))
 }
 
-// WithHeaderStringer attaches a custom header whose value is obtained from fmt.Stringer.
+// WithHeaderStringer attaches a custom header whose value is obtained from [fmt.Stringer].
 func (r *noContentResponse) WithHeaderStringer(key string, value fmt.Stringer) Response {
 	if r == nil {
 		return r
 	}
+
 	return applyNoContentHeaderStringer(r, key, value)
 }
 
-func applyNoContentHeaderStringer(r *noContentResponse, key string, value fmt.Stringer) Response {
-	str, ok := contracts.SafeStringer(value)
-	if !ok {
-		return r
-	}
-	return r.WithHeader(key, str)
-}
-
-// JSON creates a Response pointer with the given status code and data.
+// JSON creates a response with the given status code, data, and optional message.
 func JSON(statusCode int, data any, message ...string) Response {
 	resp := newSuccessResponse(data, message...)
+
 	resp.Code = statusCode
+
 	return resp
 }
 
@@ -88,4 +91,14 @@ func Created(data any, message ...string) Response {
 // NoContent creates a 204 No Content Response.
 func NoContent() Response {
 	return &noContentResponse{}
+}
+
+// applyNoContentHeaderStringer adds a header only when value can be stringified.
+func applyNoContentHeaderStringer(r *noContentResponse, key string, value fmt.Stringer) Response {
+	str, ok := contracts.SafeStringer(value)
+	if !ok {
+		return r
+	}
+
+	return r.WithHeader(key, str)
 }

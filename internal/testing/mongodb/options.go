@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package mongodb
 
 import (
@@ -8,31 +10,33 @@ import (
 	"github.com/nawaphonOHM/whatever/v3/internal/mongodb/config"
 )
 
-// Option defines a functional option for configuring MongoDB test connections.
-type Option func(*Options)
+type (
+	// Option defines a functional option for configuring MongoDB test connections.
+	Option func(*Options)
 
-// Options holds configuration settings for test MongoDB connections.
-type Options struct {
-	URI                    string
-	Host                   string
-	Protocol               string
-	Database               string
-	Username               string
-	Password               string
-	AuthSource             string
-	AppName                string
-	UUIDRepresentation     string
-	DriverOptions          []*options.ClientOptions
-	ConnectTimeout         time.Duration
-	ServerSelectionTimeout time.Duration
-	SocketTimeout          time.Duration
-	MaxConnIdleTime        time.Duration
-	MaxPoolSize            uint64
-	MinPoolSize            uint64
-	Port                   int
-	EnableTLS              bool
-	DirectConnection       bool
-}
+	// Options holds configuration settings for test MongoDB connections.
+	Options struct {
+		URI                    string
+		Host                   string
+		Protocol               string
+		Database               string
+		Username               string
+		Password               string
+		AuthSource             string
+		AppName                string
+		UUIDRepresentation     string
+		DriverOptions          []*options.ClientOptions
+		ConnectTimeout         time.Duration
+		ServerSelectionTimeout time.Duration
+		SocketTimeout          time.Duration
+		MaxConnIdleTime        time.Duration
+		MaxPoolSize            uint64
+		MinPoolSize            uint64
+		Port                   int
+		EnableTLS              bool
+		DirectConnection       bool
+	}
+)
 
 // DefaultOptions returns an Options struct populated with recommended test defaults.
 func DefaultOptions() *Options {
@@ -60,6 +64,7 @@ func NewOptions(opts ...Option) *Options {
 			opt(o)
 		}
 	}
+
 	return o
 }
 
@@ -68,5 +73,6 @@ func (o *Options) IsFirestore() bool {
 	if o == nil {
 		return false
 	}
+
 	return config.IsFirestoreURL(o.Host) || config.IsFirestoreURL(o.URI)
 }

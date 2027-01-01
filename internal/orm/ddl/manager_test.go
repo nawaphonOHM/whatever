@@ -1,7 +1,8 @@
+// This is the text that must appear at the top of source files.
+
 package ddl
 
 import (
-	"context"
 	"testing"
 
 	"github.com/nawaphonOHM/whatever/v3/internal/orm/contracts"
@@ -12,21 +13,24 @@ func TestNoneModeSkipsProviderAccess(t *testing.T) {
 	provider := &fakeProvider{}
 	manager, err := NewManager(provider, contracts.DDLNone, buildDDLRecord(t))
 	require.NoError(t, err)
-	session, err := manager.Apply(context.Background())
+
+	session, err := manager.Apply(t.Context())
 	require.NoError(t, err)
 	require.NotNil(t, session)
 	require.Zero(t, provider.executorRequests)
 	require.Zero(t, provider.dialectRequests)
 	require.Zero(t, provider.inspectorRequests)
-	require.NoError(t, session.Close(context.Background()))
+	require.NoError(t, session.Close(t.Context()))
 }
 
 func TestNewManagerRejectsInvalidInputs(t *testing.T) {
 	table := buildDDLRecord(t)
 	_, err := NewManager(nil, contracts.DDLNone, table)
 	require.ErrorIs(t, err, ErrNilProvider)
+
 	_, err = NewManager(&fakeProvider{}, contracts.DDLNone)
 	require.ErrorIs(t, err, ErrNoTables)
+
 	_, err = NewManager(&fakeProvider{}, contracts.DDLMode("bad"), table)
 	require.ErrorIs(t, err, contracts.ErrInvalidDDLMode)
 }

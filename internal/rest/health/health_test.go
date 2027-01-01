@@ -1,5 +1,6 @@
-// Package health provides unit tests for internal health probe endpoints.
-package health
+// This is the text that must appear at the top of source files.
+
+package health_test
 
 import (
 	"encoding/json"
@@ -9,66 +10,76 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"github.com/nawaphonOHM/whatever/v3/internal/rest/health"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-// testVersion defines the test version string used across health tests.
-const testVersion = "2.0.0"
+type (
+	// testResponseEnvelope represents the expected envelope structure in tests.
+	testResponseEnvelope[T any] struct {
+		Data      T         `json:"data"`
+		Timestamp time.Time `json:"timestamp"`
+		Success   bool      `json:"success"`
+	}
+)
 
-// init configures gin to test mode for all test executions.
-func init() {
+const (
+	// testVersion defines the test version string used across health tests.
+	testVersion = "2.0.0"
+)
+
+// TestMain configures Gin for the package's tests.
+func TestMain(m *testing.M) {
 	gin.SetMode(gin.TestMode)
+	m.Run()
+}
+
+// TestHealthHandler_Health tests the liveness probe endpoint.
+func TestHealthHandler_Health(t *testing.T) {
+	h := health.New(testVersion)
+	w := performProbeRequest(t, h, "/health")
+	verifyProbeResponse(t, w, "up")
+}
+
+// TestHealthHandler_Ready tests the readiness probe endpoint.
+func TestHealthHandler_Ready(t *testing.T) {
+	h := health.New(testVersion)
+	w := performProbeRequest(t, h, "/ready")
+	verifyProbeResponse(t, w, "ready")
 }
 
 // performProbeRequest executes a GET request against the given path.
-func performProbeRequest(h *Handler, path string) *httptest.ResponseRecorder {
-	r := gin.New()
+func performProbeRequest(t *testing.T, h *health.Handler, path string) *httptest.ResponseRecorder {
+	t.Helper()
+
+	router := gin.New()
 	if path == "/health" {
-		r.GET("/health", h.Health)
+		router.GET("/health", h.Health)
 	} else {
-		r.GET("/ready", h.Ready)
+		router.GET("/ready", h.Ready)
 	}
-	req := httptest.NewRequest(http.MethodGet, path, nil)
+
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, path, http.NoBody)
 	w := httptest.NewRecorder()
-	r.ServeHTTP(w, req)
+	router.ServeHTTP(w, req)
+
 	return w
 }
 
-// testResponseEnvelope represents the expected envelope structure in tests.
-type testResponseEnvelope[T any] struct {
-	Data      T         `json:"data"`
-	Timestamp time.Time `json:"timestamp"`
-	Success   bool      `json:"success"`
-}
-
 // verifyProbeResponse validates the HTTP status and JSON response body.
-func verifyProbeResponse(
-	t *testing.T,
-	w *httptest.ResponseRecorder,
-	expectedStatus string,
-) {
-	assert.Equal(t, http.StatusOK, w.Code)
-	var resp testResponseEnvelope[Status]
-	err := json.Unmarshal(w.Body.Bytes(), &resp)
+func verifyProbeResponse(t *testing.T, response *httptest.ResponseRecorder, expectedStatus string) {
+	t.Helper()
+
+	assert.Equal(t, http.StatusOK, response.Code)
+
+	var resp testResponseEnvelope[health.Status]
+
+	err := json.Unmarshal(response.Body.Bytes(), &resp)
 	require.NoError(t, err)
 
 	assert.True(t, resp.Success)
 	assert.Equal(t, expectedStatus, resp.Data.Status)
 	assert.Equal(t, testVersion, resp.Data.Version)
 	assert.False(t, resp.Data.Timestamp.IsZero())
-}
-
-// TestHealthHandler_Health tests the liveness probe endpoint.
-func TestHealthHandler_Health(t *testing.T) {
-	h := New(testVersion)
-	w := performProbeRequest(h, "/health")
-	verifyProbeResponse(t, w, "up")
-}
-
-// TestHealthHandler_Ready tests the readiness probe endpoint.
-func TestHealthHandler_Ready(t *testing.T) {
-	h := New(testVersion)
-	w := performProbeRequest(h, "/ready")
-	verifyProbeResponse(t, w, "ready")
 }

@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package server
 
 import (
@@ -13,6 +15,7 @@ import (
 func TestStartREST_ReservedPathRejected(t *testing.T) {
 	// Arrange
 	t.Setenv(envGinMode, gin.TestMode)
+
 	bp := contracts.NewBluePrint()
 	bluePrint := bp.WithAPIs(&contracts.RRestAPIRegistration{
 		Apis: []*contracts.ExportableAPI{{
@@ -36,6 +39,7 @@ func TestStartREST_ReservedPathRejected(t *testing.T) {
 func TestStartREST_DuplicateRejected(t *testing.T) {
 	// Arrange
 	t.Setenv(envGinMode, gin.TestMode)
+
 	handler := func(contracts.Context) contracts.Response {
 		return testNoContent()
 	}

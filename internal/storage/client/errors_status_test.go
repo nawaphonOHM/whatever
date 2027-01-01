@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package client_test
 
 import (
@@ -17,30 +19,6 @@ var (
 	errBucket = contracts.ErrBucketNotFound
 	errDenied = contracts.ErrAccessDenied
 )
-
-func newStatusClient(responder func(recordedRequest) *http.Response) *client.Client {
-	rec := &recorder{respond: responder}
-	return client.NewClient(client.ClientParams{
-		Raw:           buildRawClientForTest(rec.httpClient()),
-		DefaultBucket: "my-bucket",
-	})
-}
-
-func xmlError(status int, code string) func(recordedRequest) *http.Response {
-	return func(recordedRequest) *http.Response {
-		return newHTTPResponse(status, "<Error><Code>"+code+"</Code><Message>m</Message></Error>", nil)
-	}
-}
-
-// headRoute answers object HEADs with objectStatus and bucket HEADs (path "/") with bucketStatus.
-func headRoute(objectStatus, bucketStatus int) func(recordedRequest) *http.Response {
-	return func(rec recordedRequest) *http.Response {
-		if rec.Path == "/" {
-			return newHTTPResponse(bucketStatus, "", nil)
-		}
-		return newHTTPResponse(objectStatus, "", nil)
-	}
-}
 
 func TestErrorMapping_ObjectVersusBucketVersusAccess(t *testing.T) {
 	t.Parallel()
@@ -68,27 +46,55 @@ func TestErrorMapping_ObjectVersusBucketVersusAccess(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			err := tc.call(t.Context(), newStatusClient(tc.respond))
+
+			err := tc.call(t.Context(), newStatusClient(trackResponseBodies(t, tc.respond)))
 			require.ErrorIs(t, err, tc.want)
 			assertNotOtherSentinels(t, err, tc.want)
 		})
 	}
 }
 
+func TestExists_FalseOnlyWhenObjectIsMissing(t *testing.T) {
+	t.Parallel()
+
+	c := newStatusClient(trackResponseBodies(t, headRoute(http.StatusNotFound, http.StatusOK)))
+	exists, err := c.Exists(t.Context(), "", testObjectKey)
+	require.NoError(t, err)
+	assert.False(t, exists)
+}
+
+func newStatusClient(responder func(recordedRequest) *http.Response) *client.Client {
+	rec := &recorder{respond: responder}
+
+	return client.NewClient(client.ClientParams{
+		Raw:           buildRawClientForTest(rec.httpClient()),
+		DefaultBucket: "my-bucket",
+	})
+}
+
+func xmlError(status int, code string) func(recordedRequest) *http.Response {
+	return func(recordedRequest) *http.Response {
+		return newHTTPResponse(status, "<Error><Code>"+code+"</Code><Message>m</Message></Error>", nil)
+	}
+}
+
+// headRoute answers object HEADs with objectStatus and bucket HEADs (path "/") with bucketStatus.
+func headRoute(objectStatus, bucketStatus int) func(recordedRequest) *http.Response {
+	return func(rec recordedRequest) *http.Response {
+		if rec.Path == "/" {
+			return newHTTPResponse(bucketStatus, "", nil)
+		}
+
+		return newHTTPResponse(objectStatus, "", nil)
+	}
+}
+
 func assertNotOtherSentinels(t *testing.T, err, want error) {
 	t.Helper()
+
 	for _, s := range []error{contracts.ErrObjectNotFound, contracts.ErrBucketNotFound, contracts.ErrAccessDenied} {
 		if !errors.Is(s, want) {
 			assert.NotErrorIs(t, err, s)
 		}
 	}
-}
-
-func TestExists_FalseOnlyWhenObjectIsMissing(t *testing.T) {
-	t.Parallel()
-
-	c := newStatusClient(headRoute(http.StatusNotFound, http.StatusOK))
-	exists, err := c.Exists(t.Context(), "", testObjectKey)
-	require.NoError(t, err)
-	assert.False(t, exists)
 }

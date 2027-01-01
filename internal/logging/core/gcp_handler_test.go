@@ -1,3 +1,7 @@
+/*
+This is the text that must appear at the top of source files.
+*/
+
 package core_test
 
 import (
@@ -14,28 +18,31 @@ import (
 )
 
 const (
-	testKeyMessage     = "message"
-	testKeySeverity    = "severity"
-	testKeyTimestamp   = "timestamp"
+	// testKeyMessage identifies the message field in a log entry.
+	testKeyMessage = "message"
+	// testKeySeverity identifies the severity field in a log entry.
+	testKeySeverity = "severity"
+	// testKeyTimestamp identifies the timestamp field in a log entry.
+	testKeyTimestamp = "timestamp"
+	// testKeyHTTPRequest identifies the HTTP request object in a log entry.
 	testKeyHTTPRequest = "httpRequest"
-	testKeyReqMethod   = "requestMethod"
-	testKeyReqURL      = "requestUrl"
-	testKeyReqLatency  = "latency"
-	testSampleLatency  = 15 * time.Millisecond
-	testBytes1024      = 1024
-	testStatus200      = 200
+	// testKeyReqMethod identifies the HTTP request method field.
+	testKeyReqMethod = "requestMethod"
+	// testKeyReqURL identifies the HTTP request URL field.
+	testKeyReqURL = "requestUrl"
+	// testKeyReqLatency identifies the HTTP request latency field.
+	testKeyReqLatency = "latency"
+	// testSampleLatency is the duration recorded in the HTTP logging fixture.
+	testSampleLatency = 15 * time.Millisecond
+	// testBytes1024 is the response byte count recorded in the HTTP logging fixture.
+	testBytes1024 = 1024
+	// testStatus200 is the response status recorded in the HTTP logging fixture.
+	testStatus200 = 200
 )
-
-func parseLogMap(t *testing.T, data []byte) map[string]any {
-	t.Helper()
-	var entry map[string]any
-	err := json.Unmarshal(data, &entry)
-	require.NoError(t, err)
-	return entry
-}
 
 func TestGCPHandlerBasic(t *testing.T) {
 	var buf bytes.Buffer
+
 	handler := core.NewGCPHandler(&buf, &slog.HandlerOptions{Level: slog.LevelDebug})
 	logger := slog.New(handler)
 
@@ -50,6 +57,7 @@ func TestGCPHandlerBasic(t *testing.T) {
 
 func TestGCPHandlerJSONMessage(t *testing.T) {
 	var buf bytes.Buffer
+
 	handler := core.NewGCPHandler(&buf, nil)
 	logger := slog.New(handler)
 
@@ -63,6 +71,7 @@ func TestGCPHandlerJSONMessage(t *testing.T) {
 
 func TestGCPHandlerHTTPLogging(t *testing.T) {
 	var buf bytes.Buffer
+
 	handler := core.NewGCPHandler(&buf, nil)
 	logger := slog.New(handler)
 
@@ -83,4 +92,16 @@ func TestGCPHandlerHTTPLogging(t *testing.T) {
 	assert.Equal(t, "GET", httpReq[testKeyReqMethod])
 	assert.Equal(t, "/api/v1/users?limit=10", httpReq[testKeyReqURL])
 	assert.Equal(t, "0.015s", httpReq[testKeyReqLatency])
+}
+
+// parseLogMap decodes a JSON log entry and fails the test if it is invalid.
+func parseLogMap(t *testing.T, data []byte) map[string]any {
+	t.Helper()
+
+	var entry map[string]any
+
+	err := json.Unmarshal(data, &entry)
+	require.NoError(t, err)
+
+	return entry
 }

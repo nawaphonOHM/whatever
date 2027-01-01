@@ -1,3 +1,5 @@
+/* This is the text that must appear at the top of source files. */
+
 package central
 
 import (
@@ -11,60 +13,17 @@ import (
 	"github.com/nawaphonOHM/whatever/v3/internal/logging/callstack"
 )
 
+var (
+	// defaultWorker publishes the package singleton to concurrent callers.
+	defaultWorker atomic.Pointer[Worker]
+	// initWorkerOnce initializes the default worker at most once on demand.
+	initWorkerOnce sync.Once
+)
+
 // Exit dispatches an exit event to the worker and flushes.
 func (w *Worker) Exit(ctx context.Context, msg string, flag ExitFlag, args ...any) {
 	w.Enqueue(newExitEvent(ctx, msg, flag, args...))
 	w.Flush()
-}
-
-func newExitEvent(ctx context.Context, msg string, flag ExitFlag, args ...any) *LogEvent {
-	stack, err := parseExitArgs(args)
-	return &LogEvent{
-		Ctx:       ctx,
-		Message:   msg,
-		Level:     exitLevel(flag),
-		Err:       err,
-		ExitFlag:  flag,
-		Stack:     stack,
-		Timestamp: time.Now(),
-	}
-}
-
-func parseExitArgs(args []any) (*callstack.CallStack, error) {
-	var err error
-	var stack *callstack.CallStack
-	for _, arg := range args {
-		stack, err = parseExitArg(arg, stack, err)
-	}
-	return stack, err
-}
-
-func parseExitArg(arg any, stack *callstack.CallStack, err error) (*callstack.CallStack, error) {
-	if value, ok := arg.(error); ok {
-		return stack, value
-	}
-	if value, ok := arg.(*callstack.CallStack); ok {
-		return value, err
-	}
-	return stack, err
-}
-
-func exitLevel(flag ExitFlag) slog.Level {
-	if flag == ExitAbnormal {
-		return slog.LevelError
-	}
-	return slog.LevelInfo
-}
-
-var (
-	defaultWorker  atomic.Pointer[Worker]
-	initWorkerOnce sync.Once
-)
-
-func initDefaultWorker() *Worker {
-	w := New(nil, DefaultBufferSize, os.Exit)
-	w.Start()
-	return w
 }
 
 // DefaultWorker returns the package-level default worker.
@@ -72,10 +31,12 @@ func DefaultWorker() *Worker {
 	if w := defaultWorker.Load(); w != nil {
 		return w
 	}
+
 	initWorkerOnce.Do(func() {
 		w := initDefaultWorker()
 		defaultWorker.Store(w)
 	})
+
 	return defaultWorker.Load()
 }
 
@@ -87,7 +48,7 @@ func SetDefaultWorker(w *Worker) {
 }
 
 // ResetDefaultLogger clears any explicit logger on the default central worker,
-// restoring dynamic delegation to slog.Default().
+// restoring dynamic delegation to [slog.Default].
 func ResetDefaultLogger() {
 	DefaultWorker().ResetLogger()
 }
@@ -125,4 +86,63 @@ func ExitWithAbnormal(ctx context.Context, msg string, err error, stack *callsta
 	// False positive: this wrapper borrows the singleton worker;
 	// proof: TestDefaultWorker_SingletonResourceProof in worker_singleton_proof_test.go.
 	DefaultWorker().Exit(ctx, msg, ExitAbnormal, err, stack)
+}
+
+// newExitEvent builds an exit event from the optional error and stack arguments.
+func newExitEvent(ctx context.Context, msg string, flag ExitFlag, args ...any) *LogEvent {
+	stack, err := parseExitArgs(args)
+
+	return &LogEvent{
+		Ctx:       ctx,
+		Message:   msg,
+		Level:     exitLevel(flag),
+		Err:       err,
+		ExitFlag:  flag,
+		Stack:     stack,
+		Timestamp: time.Now(),
+	}
+}
+
+// parseExitArgs extracts the last error and stack independently, ignoring other arguments.
+func parseExitArgs(args []any) (*callstack.CallStack, error) {
+	var (
+		err   error
+		stack *callstack.CallStack
+	)
+
+	for _, arg := range args {
+		stack, err = parseExitArg(arg, stack, err)
+	}
+
+	return stack, err
+}
+
+// parseExitArg replaces the matching payload and retains the other one.
+func parseExitArg(arg any, stack *callstack.CallStack, err error) (*callstack.CallStack, error) {
+	if value, ok := arg.(error); ok {
+		return stack, value
+	}
+
+	if value, ok := arg.(*callstack.CallStack); ok {
+		return value, err
+	}
+
+	return stack, err
+}
+
+// exitLevel uses error level for abnormal exits and info for all other flags.
+func exitLevel(flag ExitFlag) slog.Level {
+	if flag == ExitAbnormal {
+		return slog.LevelError
+	}
+
+	return slog.LevelInfo
+}
+
+// initDefaultWorker creates and starts the asynchronous package worker.
+func initDefaultWorker() *Worker {
+	w := New(nil, DefaultBufferSize, os.Exit)
+	w.Start()
+
+	return w
 }

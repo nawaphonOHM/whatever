@@ -1,22 +1,27 @@
+// This is the text that must appear at the top of source files.
+
 package firestore
 
 import (
-	tcfirestore "github.com/testcontainers/testcontainers-go/modules/gcloud/firestore"
+	"github.com/testcontainers/testcontainers-go/modules/gcloud/firestore"
 )
 
-// Container wraps a running Firestore Testcontainer and provides connection utilities.
-type Container struct {
-	rawContainer  *tcfirestore.Container
-	projectID     string
-	datastoreMode bool
-}
+type (
+	// Container wraps a running Firestore Testcontainer and provides connection utilities.
+	Container struct {
+		rawContainer  *firestore.Container
+		projectID     string
+		datastoreMode bool
+	}
+)
 
 // NewContainer creates a new Container wrapping a Firestore testcontainer with options.
-func NewContainer(raw *tcfirestore.Container, opts *Options) *Container {
+func NewContainer(raw *firestore.Container, opts *Options) *Container {
 	resolved := opts
 	if resolved == nil {
 		resolved = DefaultOptions()
 	}
+
 	return &Container{
 		rawContainer:  raw,
 		projectID:     resolved.ProjectID,
@@ -25,39 +30,45 @@ func NewContainer(raw *tcfirestore.Container, opts *Options) *Container {
 }
 
 // checkRunning verifies that the receiver and underlying container are not nil.
-func (c *Container) checkRunning() error {
-	if c == nil {
+func (ct *Container) checkRunning() error {
+	if ct == nil {
 		return ErrNilContainer
 	}
-	if c.rawContainer == nil {
+
+	if ct.rawContainer == nil {
 		return ErrContainerNotRunning
 	}
+
 	return nil
 }
 
 // ProjectID returns the configured project ID.
-func (c *Container) ProjectID() string {
-	if c == nil {
+func (ct *Container) ProjectID() string {
+	if ct == nil {
 		return ""
 	}
-	if c.rawContainer != nil {
-		return c.rawContainer.ProjectID()
+
+	if ct.rawContainer != nil {
+		return ct.rawContainer.ProjectID()
 	}
-	return c.projectID
+
+	return ct.projectID
 }
 
 // DatastoreMode returns whether the container is running in datastore mode.
-func (c *Container) DatastoreMode() bool {
-	if c == nil {
+func (ct *Container) DatastoreMode() bool {
+	if ct == nil {
 		return false
 	}
-	return c.datastoreMode
+
+	return ct.datastoreMode
 }
 
 // RawContainer returns the underlying Firestore container instance.
-func (c *Container) RawContainer() *tcfirestore.Container {
-	if c == nil {
+func (ct *Container) RawContainer() *firestore.Container {
+	if ct == nil {
 		return nil
 	}
-	return c.rawContainer
+
+	return ct.rawContainer
 }

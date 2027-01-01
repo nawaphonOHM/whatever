@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package client_test
 
 import (
@@ -11,7 +13,10 @@ import (
 	"github.com/nawaphonOHM/whatever/v3/internal/storage/contracts"
 )
 
-const testAWSRegionEU = "eu-west-1"
+const (
+	// testAWSRegionEU is used for regional endpoint and trailing-dot cases.
+	testAWSRegionEU = "eu-west-1"
+)
 
 func TestBuildS3Options_AWSAmazonEndpointTrailingDot(t *testing.T) {
 	t.Parallel()
@@ -60,6 +65,7 @@ func TestBuildS3Options_AWSAmazonEndpointTrailingDot(t *testing.T) {
 	for _, tt := range cases {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
+
 			opts, err := client.BuildS3Options(tt.cfg, contracts.ProviderAWS, nil)
 			require.NoError(t, err)
 			assert.Nil(t, opts.BaseEndpoint)
@@ -71,6 +77,7 @@ func TestBuildS3Options_AWSAmazonEndpointTrailingDot(t *testing.T) {
 
 func TestBuildS3Options_UserinfoStrippedEndpoint(t *testing.T) {
 	t.Parallel()
+
 	cfg := &config.Config{
 		Bucket:   testBucket,
 		Endpoint: "https://user:pass@minio.internal:9000",
@@ -85,6 +92,7 @@ func TestBuildS3Options_UserinfoStrippedEndpoint(t *testing.T) {
 
 func TestBuildS3Options_UserinfoStrippedBucketURL(t *testing.T) {
 	t.Parallel()
+
 	cfg := &config.Config{
 		Bucket:    testBucket,
 		BucketURL: "https://admin:secret@storage.googleapis.com/" + testBucket,

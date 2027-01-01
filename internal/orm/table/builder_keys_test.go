@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package table
 
 import (
@@ -8,15 +10,22 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-const optionsTableName = "options"
+type (
+	// optionsRecord supplies configurable table names and fields for option tests.
+	optionsRecord struct {
+		Name  string `db:"name"`
+		Table string `db:"table_name"`
+		ID    int    `db:"id"`
+		Year  int    `db:"year"`
+	}
+)
 
-type optionsRecord struct {
-	Name  string `db:"name"`
-	Table string `db:"table_name"`
-	ID    int    `db:"id"`
-	Year  int    `db:"year"`
-}
+const (
+	// optionsTableName is the unqualified table name used by option tests.
+	optionsTableName = "options"
+)
 
+// GetTableNameFor returns the table name configured on the fixture.
 func (r *optionsRecord) GetTableNameFor(reflect.Type) string { return r.Table }
 
 func TestBuildStoresQualifiedCompositeKeyAndColumnOptions(t *testing.T) {
@@ -48,4 +57,13 @@ func TestIntegerPrimaryKeyDoesNotImplyIdentity(t *testing.T) {
 func TestBuildRejectsInvalidQualifiedName(t *testing.T) {
 	_, err := NewBuilder(&optionsRecord{Table: "a.b.c"}).PrimaryKey("ID").Build()
 	require.ErrorIs(t, err, contracts.ErrInvalidTableName)
+}
+
+func TestBuildRejectsSQLInQualifiedNames(t *testing.T) {
+	for _, name := range []string{`main.records"; DROP TABLE users; --`, `main"; DROP SCHEMA main; --.records`} {
+		t.Run(name, func(t *testing.T) {
+			_, err := NewBuilder(&optionsRecord{Table: name}).PrimaryKey(idField).Build()
+			require.ErrorIs(t, err, contracts.ErrInvalidTableName)
+		})
+	}
 }

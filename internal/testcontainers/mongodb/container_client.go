@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package mongodb
 
 import (
@@ -13,34 +15,42 @@ func (c *Container) resolveHostPort(ctx context.Context) (string, int, error) {
 	if err != nil {
 		return "", 0, err
 	}
+
 	port, err := c.Port(ctx)
+
 	return host, port, err
 }
 
 // populateConfig constructs a Config struct from container connection settings.
-func (c *Container) populateConfig(host string, port int) *config.Config {
+func (container *Container) populateConfig(host string, port int) *config.Config {
 	cfg := config.DefaultConfig()
+
 	cfg.Host = host
 	cfg.Port = port
-	cfg.Database = c.defaultDatabase
-	cfg.Username = c.username
-	cfg.Password = c.password
-	if c.username != "" {
+	cfg.Database = container.defaultDatabase
+	cfg.Username = container.username
+	cfg.Password = container.password
+
+	if container.username != "" {
 		cfg.AuthSource = "admin"
 	}
+
 	return cfg
 }
 
 // Config returns a populated MongoDB config struct initialized with container connection details.
-func (c *Container) Config(ctx context.Context) (*config.Config, error) {
-	if err := c.checkRunning(); err != nil {
-		return nil, err
-	}
-	host, port, err := c.resolveHostPort(ctx)
+func (container *Container) Config(ctx context.Context) (*config.Config, error) {
+	err := container.checkRunning()
 	if err != nil {
 		return nil, err
 	}
-	return c.populateConfig(host, port), nil
+
+	host, port, err := container.resolveHostPort(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	return container.populateConfig(host, port), nil
 }
 
 // Client connects to the running MongoDB container, verifies ping connectivity, and returns a Client.
@@ -49,5 +59,6 @@ func (c *Container) Client(ctx context.Context, opts ...client.Option) (*client.
 	if err != nil {
 		return nil, err
 	}
+
 	return client.ConnectWithConfig(ctx, cfg, opts...)
 }

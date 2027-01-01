@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package mongodb_test
 
 import (
@@ -9,30 +11,6 @@ import (
 
 	"github.com/nawaphonOHM/whatever/v3/pkg/mongodb"
 )
-
-func verifyDriverDoc(d bson.D) bson.D {
-	return d
-}
-
-func verifyPkgDoc(d mongodb.D) mongodb.D {
-	return d
-}
-
-func verifyDriverElem(e bson.E) bson.E {
-	return e
-}
-
-func verifyPkgElem(e mongodb.E) mongodb.E {
-	return e
-}
-
-func verifyDriverObjectID(id bson.ObjectID) bson.ObjectID {
-	return id
-}
-
-func verifyPkgObjectID(id mongodb.ObjectID) mongodb.ObjectID {
-	return id
-}
 
 // TestBSONTypeAliasesInteroperability verifies compile-time and runtime
 // assignment compatibility between pkg/mongodb aliases and mongo-driver bson types.
@@ -52,6 +30,7 @@ func TestBSONTypeAliasesInteroperability(t *testing.T) {
 	assert.Equal(t, pkgDoc, driverDoc2)
 }
 
+// TestObjectIDInteroperability verifies identifiers are assignable in both directions.
 func TestObjectIDInteroperability(t *testing.T) {
 	driverID := bson.NewObjectID()
 	pkgID := verifyPkgObjectID(driverID)
@@ -61,6 +40,7 @@ func TestObjectIDInteroperability(t *testing.T) {
 	assert.Equal(t, pkgID, driverID2)
 }
 
+// TestObjectIDHelpers checks generation, hexadecimal parsing, and invalid input.
 func TestObjectIDHelpers(t *testing.T) {
 	id := mongodb.NewObjectID()
 	assert.False(t, id.IsZero())
@@ -87,7 +67,7 @@ func TestNewE(t *testing.T) {
 
 	t.Run("empty key and nested doc", func(t *testing.T) {
 		elem3 := mongodb.NewE("", "empty-key-val")
-		assert.Equal(t, "", elem3.Key)
+		assert.Empty(t, elem3.Key)
 		assert.Equal(t, "empty-key-val", elem3.Value)
 
 		nestedDoc := mongodb.NewD(mongodb.NewE("status", "active"))
@@ -103,7 +83,6 @@ func TestNewD(t *testing.T) {
 		doc := mongodb.NewD()
 		assert.NotNil(t, doc)
 		assert.Empty(t, doc)
-		assert.Len(t, doc, 0)
 	})
 
 	t.Run("multiple elements preserve order", func(t *testing.T) {
@@ -120,4 +99,34 @@ func TestNewD(t *testing.T) {
 		assert.Equal(t, "third", doc[2].Key)
 		assert.Equal(t, 2, doc[2].Value)
 	})
+}
+
+// verifyDriverDoc accepts the driver's document type to check alias compatibility.
+func verifyDriverDoc(d bson.D) bson.D {
+	return d
+}
+
+// verifyPkgDoc accepts the public document alias to check driver compatibility.
+func verifyPkgDoc(d mongodb.D) mongodb.D {
+	return d
+}
+
+// verifyDriverElem accepts the driver's element type to check alias compatibility.
+func verifyDriverElem(e bson.E) bson.E {
+	return e
+}
+
+// verifyPkgElem accepts the public element alias to check driver compatibility.
+func verifyPkgElem(e mongodb.E) mongodb.E {
+	return e
+}
+
+// verifyDriverObjectID accepts the driver's identifier type for compatibility checks.
+func verifyDriverObjectID(id bson.ObjectID) bson.ObjectID {
+	return id
+}
+
+// verifyPkgObjectID accepts the public identifier alias for compatibility checks.
+func verifyPkgObjectID(id mongodb.ObjectID) mongodb.ObjectID {
+	return id
 }

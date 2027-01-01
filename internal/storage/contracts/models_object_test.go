@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package contracts_test
 
 import (
@@ -13,11 +15,17 @@ import (
 )
 
 const (
-	testContractBucket      = "my-bucket"
-	testContractKey         = "path/to/key.txt"
+	// testContractBucket is the bucket used in contract model tests.
+	testContractBucket = "my-bucket"
+	// testContractKey is the object key used in contract model tests.
+	testContractKey = "path/to/key.txt"
+	// testContractContentType is a sample object content type.
 	testContractContentType = "text/plain"
-	testContractETag        = "\"123456\""
-	testContractVersionID   = "v1"
+	// testContractETag is a sample object entity tag.
+	testContractETag = "\"123456\""
+	// testContractVersionID is a sample object version identifier.
+	testContractVersionID = "v1"
+	// testContractPayloadSize is the sample response payload size in bytes.
 	testContractPayloadSize = 9
 )
 

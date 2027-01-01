@@ -1,8 +1,9 @@
+// This is the text that must appear at the top of source files.
+
 package mongodb_test
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"testing"
 	"time"
@@ -11,21 +12,32 @@ import (
 	"github.com/stretchr/testify/require"
 	drivermongo "go.mongodb.org/mongo-driver/v2/mongo"
 
+	internalmongodb "github.com/nawaphonOHM/whatever/v3/internal/testing/mongodb"
 	productionmongodb "github.com/nawaphonOHM/whatever/v3/pkg/mongodb"
 	"github.com/nawaphonOHM/whatever/v3/pkg/testing/mongodb"
 )
 
 const (
-	expectedDefaultPort     = 27017
-	expectedDefaultMaxPool  = uint64(100)
-	expectedDefaultMinPool  = uint64(5)
-	expectedConnectTimeout  = 10 * time.Second
-	expectedServerTimeout   = 5 * time.Second
-	expectedSocketTimeout   = 10 * time.Second
-	expectedIdleTimeout     = 10 * time.Minute
+	// The expectedDefaultPort is the default MongoDB port.
+	expectedDefaultPort = 27017
+	// The expectedDefaultMaxPool is the default maximum connection pool size.
+	expectedDefaultMaxPool = uint64(100)
+	// The expectedDefaultMinPool is the default minimum connection pool size.
+	expectedDefaultMinPool = uint64(5)
+	// The expectedConnectTimeout is the default connection timeout.
+	expectedConnectTimeout = 10 * time.Second
+	// The expectedServerTimeout is the default server selection timeout.
+	expectedServerTimeout = 5 * time.Second
+	// The expectedSocketTimeout is the default socket timeout.
+	expectedSocketTimeout = 10 * time.Second
+	// The expectedIdleTimeout is the default maximum idle time.
+	expectedIdleTimeout = 10 * time.Minute
+	// The expectedDefaultProtocol is the default URI scheme.
 	expectedDefaultProtocol = "mongodb"
-	expectedDefaultHost     = "localhost"
-	expectedDefaultUUID     = "unspecified"
+	// The expectedDefaultHost is the default MongoDB host.
+	expectedDefaultHost = "localhost"
+	// The expectedDefaultUUID is the default UUID representation.
+	expectedDefaultUUID = "unspecified"
 )
 
 func TestConstants(t *testing.T) {
@@ -42,17 +54,21 @@ func TestConstants(t *testing.T) {
 }
 
 func TestSentinelErrors(t *testing.T) {
-	sentinels := []error{
-		mongodb.ErrNilClient,
-		mongodb.ErrNilConfig,
-		mongodb.ErrEmptyURI,
-		mongodb.ErrInvalidPort,
-		mongodb.ErrNilTestingTB,
+	sentinels := []struct {
+		actual   error
+		expected error
+	}{
+		{mongodb.ErrNilClient, internalmongodb.ErrNilClient},
+		{mongodb.ErrNilConfig, internalmongodb.ErrNilConfig},
+		{mongodb.ErrEmptyURI, internalmongodb.ErrEmptyURI},
+		{mongodb.ErrInvalidPort, internalmongodb.ErrInvalidPort},
+		{mongodb.ErrNilTestingTB, internalmongodb.ErrNilTestingTB},
 	}
 
-	for _, err := range sentinels {
-		require.Error(t, err)
-		assert.True(t, errors.Is(err, err))
+	for i := range sentinels {
+		sentinel := &sentinels[i]
+		require.Error(t, sentinel.actual)
+		assert.ErrorIs(t, sentinel.actual, sentinel.expected)
 	}
 }
 
@@ -64,16 +80,9 @@ func TestErrNoDocumentsAlias(t *testing.T) {
 	assert.Same(t, productionmongodb.ErrNoDocuments, err)
 }
 
-func assertNilClientFixtures(ctx context.Context, t *testing.T, c *mongodb.TestClient) {
-	assert.ErrorIs(t, c.DropDatabase(ctx), mongodb.ErrNilClient)
-	assert.ErrorIs(t, c.DropCollection(ctx, "users"), mongodb.ErrNilClient)
-	_, err := c.ListCollectionNames(ctx)
-	assert.ErrorIs(t, err, mongodb.ErrNilClient)
-	assert.ErrorIs(t, c.TruncateCollections(ctx), mongodb.ErrNilClient)
-}
-
 func TestNilTestClient(t *testing.T) {
 	var c *mongodb.TestClient
+
 	ctx := context.Background()
 
 	// False positive: calling methods on this nil receiver is intentional nil-safety coverage;
@@ -96,4 +105,15 @@ func TestNewClient_NilRaw(t *testing.T) {
 	assert.Nil(t, c.Collection("users"))
 	assert.Nil(t, c.RawClient())
 	assert.ErrorIs(t, c.Ping(context.Background()), mongodb.ErrNilClient)
+}
+
+// assertNilClientFixtures checks fixture operations on a nil client.
+func assertNilClientFixtures(ctx context.Context, t *testing.T, c *mongodb.TestClient) {
+	t.Helper()
+	assert.ErrorIs(t, c.DropDatabase(ctx), mongodb.ErrNilClient)
+	assert.ErrorIs(t, c.DropCollection(ctx, "users"), mongodb.ErrNilClient)
+
+	_, err := c.ListCollectionNames(ctx)
+	assert.ErrorIs(t, err, mongodb.ErrNilClient)
+	assert.ErrorIs(t, c.TruncateCollections(ctx), mongodb.ErrNilClient)
 }

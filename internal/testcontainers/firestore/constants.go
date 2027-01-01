@@ -1,9 +1,11 @@
+// This is the text that must appear at the top of source files.
+
 // Package firestore provides internal Firestore Testcontainers implementation,
 // container lifecycle management, and option builders.
 package firestore
 
 import (
-	tcfirestore "github.com/testcontainers/testcontainers-go/modules/gcloud/firestore"
+	"github.com/testcontainers/testcontainers-go/modules/gcloud/firestore"
 )
 
 const (
@@ -12,5 +14,5 @@ const (
 	// DefaultPort is the default Firestore emulator container port.
 	DefaultPort = "8080/tcp"
 	// DefaultProjectID is the default Google Cloud Project ID for the Firestore container.
-	DefaultProjectID = tcfirestore.DefaultProjectID
+	DefaultProjectID = firestore.DefaultProjectID
 )

@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package contracts_test
 
 import (
@@ -10,10 +12,14 @@ import (
 )
 
 const (
-	testContractImgSize     = 100
-	testContractMaxKeys     = 50
+	// testContractImgSize is a sample object size for head results.
+	testContractImgSize = 100
+	// testContractMaxKeys is a sample list result limit.
+	testContractMaxKeys = 50
+	// testContractSummarySize is a sample listed object size.
 	testContractSummarySize = 10
-	testContractDuration    = time.Minute
+	// testContractDuration is a sample presigned URL lifetime.
+	testContractDuration = time.Minute
 )
 
 func TestModels_Delete(t *testing.T) {

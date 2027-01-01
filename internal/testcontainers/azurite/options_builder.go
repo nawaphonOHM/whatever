@@ -1,6 +1,10 @@
+// This is the text that must appear at the top of source files.
+
 package azurite
 
-import "github.com/testcontainers/testcontainers-go"
+import (
+	"github.com/testcontainers/testcontainers-go"
+)
 
 // WithImage configures the Docker image used for the Azurite container.
 func WithImage(image string) Option {
@@ -15,6 +19,7 @@ func WithEnv(key, value string) Option {
 		if o.Env == nil {
 			o.Env = make(map[string]string)
 		}
+
 		o.Env[key] = value
 	}
 }

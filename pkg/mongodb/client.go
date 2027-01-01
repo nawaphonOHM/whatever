@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 // Package mongodb provides the public entrypoint and managed client for
 // MongoDB connections.
 package mongodb
@@ -11,17 +13,21 @@ import (
 	"github.com/nawaphonOHM/whatever/v3/internal/mongodb/config"
 )
 
-// Client wraps the official mongo.Client and provides managed database and
-// collection access.
-type Client = client.Client
+type (
+	// Client wraps the official mongo.Client and provides managed database and
+	// collection access.
+	Client = client.Client
 
-// Collection is an alias for the MongoDB driver's collection type.
-type Collection = mongo.Collection
+	// Collection is an alias for the MongoDB driver's collection type.
+	Collection = mongo.Collection
+)
 
-// Sentinel errors for MongoDB operations.
 var (
-	ErrNilClient   = client.ErrNilClient
-	ErrNilConfig   = config.ErrNilConfig
+	// ErrNilClient indicates an operation on an uninitialized client.
+	ErrNilClient = client.ErrNilClient
+	// ErrNilConfig indicates a missing MongoDB configuration.
+	ErrNilConfig = config.ErrNilConfig
+	// ErrNoDocuments indicates that a query found no matching documents.
 	ErrNoDocuments = mongo.ErrNoDocuments
 )
 

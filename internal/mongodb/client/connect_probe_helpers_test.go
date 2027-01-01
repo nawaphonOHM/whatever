@@ -1,7 +1,8 @@
+// This is the text that must appear at the top of source files.
+
 package client
 
 import (
-	"context"
 	"testing"
 	"time"
 
@@ -20,8 +21,10 @@ const (
 	testDBName         = "testdb"
 )
 
+// TestResolveProbeTimeout verifies default and configured probe timeouts.
 func TestResolveProbeTimeout(t *testing.T) {
 	assert.Equal(t, defaultProbeTimeout, resolveProbeTimeout(nil))
+
 	cfgZero := &config.Config{}
 	assert.Equal(t, defaultProbeTimeout, resolveProbeTimeout(cfgZero))
 
@@ -29,8 +32,9 @@ func TestResolveProbeTimeout(t *testing.T) {
 	assert.Equal(t, testCustomProbeDur, resolveProbeTimeout(cfgCustom))
 }
 
+// TestProbeTimeoutContextHelpers verifies context timeout storage and defaults.
 func TestProbeTimeoutContextHelpers(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	assert.Equal(t, defaultProbeTimeout, probeTimeoutFromContext(ctx))
 
 	ctxCustom := withProbeTimeout(ctx, testCustomProbeDur)
@@ -43,6 +47,7 @@ func TestProbeTimeoutContextHelpers(t *testing.T) {
 	assert.Equal(t, defaultProbeTimeout, probeTimeoutFromContext(ctxNegative))
 }
 
+// TestResolveDatabaseHelpers verifies database names and collection selection.
 func TestResolveDatabaseHelpers(t *testing.T) {
 	assert.Equal(t, "admin", resolveDBName(""))
 	assert.Equal(t, "mydb", resolveDBName("mydb"))
@@ -58,33 +63,38 @@ func TestResolveDatabaseHelpers(t *testing.T) {
 	assert.Contains(t, colls, chooseTargetColl(colls))
 }
 
-func getDisconnectedDatabase(t *testing.T) (*mongo.Client, *mongo.Database) {
-	t.Helper()
-	rawClient, err := mongo.Connect(options.Client().ApplyURI(testProbeHelperURI))
-	require.NoError(t, err)
-	require.NoError(t, rawClient.Disconnect(context.Background()))
-	return rawClient, rawClient.Database(testDBName)
-}
-
+// TestProbeListCollections_DisconnectedClient verifies listing failures on a disconnected client.
 func TestProbeListCollections_DisconnectedClient(t *testing.T) {
 	_, db := getDisconnectedDatabase(t)
-	_, errNoMax := probeListCollectionsWithoutMaxTime(context.Background(), db, testCustomProbeDur)
+	_, errNoMax := probeListCollectionsWithoutMaxTime(t.Context(), db, testCustomProbeDur)
 	assert.ErrorContains(t, errNoMax, errStep2Substr)
 
-	_, errNoMaxZero := probeListCollectionsWithoutMaxTime(context.Background(), db, 0)
+	_, errNoMaxZero := probeListCollectionsWithoutMaxTime(t.Context(), db, 0)
 	assert.ErrorContains(t, errNoMaxZero, errStep2Substr)
 
-	errWithMax := probeListCollectionsWithMaxTime(context.Background(), db, testCustomProbeDur)
+	errWithMax := probeListCollectionsWithMaxTime(t.Context(), db, testCustomProbeDur)
 	assert.ErrorContains(t, errWithMax, errStep3Substr)
 
-	errWithMaxZero := probeListCollectionsWithMaxTime(context.Background(), db, 0)
+	errWithMaxZero := probeListCollectionsWithMaxTime(t.Context(), db, 0)
 	assert.ErrorContains(t, errWithMaxZero, errStep3Substr)
 }
 
+// TestProbeDocumentAndClient_DisconnectedClient verifies probe failures on disconnected and nil clients.
 func TestProbeDocumentAndClient_DisconnectedClient(t *testing.T) {
 	rawClient, db := getDisconnectedDatabase(t)
-	assert.ErrorContains(t, probeDocument(context.Background(), db, "probe"), errStep4Substr)
+	assert.ErrorContains(t, probeDocument(t.Context(), db, "probe"), errStep4Substr)
+
 	c := NewClient(rawClient, testDBName)
-	assert.Error(t, defaultProbeClient(context.Background(), c, testDBName))
-	assert.Equal(t, ErrNilClient, defaultProbeClient(context.Background(), nil, testDBName))
+	assert.Error(t, defaultProbeClient(t.Context(), c, testDBName))
+	assert.Equal(t, ErrNilClient, defaultProbeClient(t.Context(), nil, testDBName))
+}
+
+func getDisconnectedDatabase(t *testing.T) (*mongo.Client, *mongo.Database) {
+	t.Helper()
+
+	rawClient, err := mongo.Connect(options.Client().ApplyURI(testProbeHelperURI))
+	require.NoError(t, err)
+	require.NoError(t, rawClient.Disconnect(t.Context()))
+
+	return rawClient, rawClient.Database(testDBName)
 }

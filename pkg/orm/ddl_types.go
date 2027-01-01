@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package orm
 
 import (
@@ -5,15 +7,26 @@ import (
 	"github.com/nawaphonOHM/whatever/v3/internal/orm/ddl"
 )
 
-type DDLMode = contracts.DDLMode
-type DDLSession = ddl.Session
-type Provider = contracts.Provider
-type TableSchema = contracts.TableSchema
+type (
+	// DDLMode selects the schema action to perform.
+	DDLMode = contracts.DDLMode
+	// DDLSession tracks resources created by a schema action.
+	DDLSession = ddl.Session
+	// Provider supplies database services needed by schema operations.
+	Provider = contracts.Provider
+	// TableSchema describes a table for schema operations.
+	TableSchema = contracts.TableSchema
+)
 
 const (
-	DDLNone       = contracts.DDLNone
-	DDLValidate   = contracts.DDLValidate
-	DDLUpdate     = contracts.DDLUpdate
-	DDLCreate     = contracts.DDLCreate
+	// DDLNone leaves the schema unchanged.
+	DDLNone = contracts.DDLNone
+	// DDLValidate checks the existing schema against the supplied tables.
+	DDLValidate = contracts.DDLValidate
+	// DDLUpdate applies supported changes to the existing schema.
+	DDLUpdate = contracts.DDLUpdate
+	// DDLCreate creates the supplied tables.
+	DDLCreate = contracts.DDLCreate
+	// DDLCreateDrop creates tables and removes them when the session closes.
 	DDLCreateDrop = contracts.DDLCreateDrop
 )

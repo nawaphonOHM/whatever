@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package mongodb
 
 import (
@@ -11,19 +13,24 @@ func resolveURI(o *Options) string {
 	if hasURI(o) {
 		return resolveURIFromOptions(o)
 	}
+
 	return BuildURI(o, resolveEnableTLS(o))
 }
 
+// resolveURIFromOptions returns the configured URI with TLS enabled when requested.
 func resolveURIFromOptions(o *Options) string {
 	if o == nil {
 		return ""
 	}
+
 	if o.EnableTLS {
 		return injectTLSQueryParam(o.URI)
 	}
+
 	return o.URI
 }
 
+// resolveEnableTLS reports whether TLS is requested or required for Firestore.
 func resolveEnableTLS(o *Options) bool {
 	return o != nil && (o.EnableTLS || o.IsFirestore())
 }
@@ -34,12 +41,16 @@ func injectTLSQueryParam(uri string) string {
 	if err != nil {
 		return uri
 	}
+
 	if u.Path == "" {
 		u.Path = "/"
 	}
+
 	q := u.Query()
 	q.Set("tls", "true")
+
 	u.RawQuery = q.Encode()
+
 	return u.String()
 }
 
@@ -48,6 +59,7 @@ func appendAuthSourceQuery(query string, o *Options) string {
 	if o != nil && o.AuthSource != "" {
 		return fmt.Sprintf("%s&authSource=%s", query, url.QueryEscape(o.AuthSource))
 	}
+
 	return query
 }
 
@@ -56,6 +68,7 @@ func appendAppNameQuery(query string, o *Options) string {
 	if o != nil && o.AppName != "" {
 		return fmt.Sprintf("%s&appName=%s", query, url.QueryEscape(o.AppName))
 	}
+
 	return query
 }
 
@@ -64,6 +77,7 @@ func appendDirectConnQuery(query string, o *Options) string {
 	if o != nil && o.DirectConnection {
 		return fmt.Sprintf("%s&directConnection=true", query)
 	}
+
 	return query
 }
 
@@ -72,6 +86,7 @@ func resolveFirestorePort(o *Options) int {
 	if o.Port == 0 || o.Port == DefaultPort {
 		return DefaultFirestorePort
 	}
+
 	return o.Port
 }
 
@@ -81,7 +96,9 @@ func buildFirestoreQuery(o *Options) string {
 		"uuidRepresentation=%s&tls=true&loadBalanced=true&retryWrites=false&authMechanism=SCRAM-SHA-256",
 		url.QueryEscape(resolveUUIDRep(o)),
 	)
+
 	query = appendAuthSourceQuery(query, o)
+
 	return appendAppNameQuery(query, o)
 }
 
@@ -90,10 +107,12 @@ func sanitizeURIPath(uri string) string {
 	if uri == "" {
 		return ""
 	}
+
 	u, err := url.Parse(uri)
 	if err != nil {
 		return ""
 	}
+
 	return strings.TrimPrefix(u.Path, "/")
 }
 
@@ -103,9 +122,11 @@ func extractDatabaseFromURI(uri string) string {
 	if raw == "" {
 		return ""
 	}
+
 	unescaped, err := url.PathUnescape(raw)
 	if err != nil {
 		return raw
 	}
+
 	return unescaped
 }

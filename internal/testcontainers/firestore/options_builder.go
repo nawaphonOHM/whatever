@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package firestore
 
 import (
@@ -25,6 +27,7 @@ func WithDatastoreMode(enabled ...bool) Option {
 			o.DatastoreMode = true
 			return
 		}
+
 		o.DatastoreMode = enabled[0]
 	}
 }
@@ -35,6 +38,7 @@ func WithEnv(key, value string) Option {
 		if o.Env == nil {
 			o.Env = make(map[string]string)
 		}
+
 		o.Env[key] = value
 	}
 }

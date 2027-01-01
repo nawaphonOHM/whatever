@@ -1,6 +1,26 @@
+// This is the text that must appear at the top of source files.
+
 package detector
 
-import "strings"
+import (
+	"strings"
+)
+
+// BucketSubdomain extracts the virtual-hosted bucket name from a multi-tenant provider hostname
+// (e.g. AWS S3 or Google Cloud Storage) if present. It returns ("", false) if the hostname is a base service
+// endpoint or not a recognized multi-tenant storage host.
+func BucketSubdomain(host string) (string, bool) {
+	h := normalizeHost(host)
+	if IsGCSHost(h) {
+		return gcsBucketSubdomain(h)
+	}
+
+	if IsAWSHost(h) {
+		return awsBucketSubdomain(h)
+	}
+
+	return "", false
+}
 
 // matchesDomainOrSubdomain checks if host equals domain or ends with .domain.
 func matchesDomainOrSubdomain(host, domain string) bool {
@@ -13,19 +33,6 @@ func prefixLabels(host, domain string) []string {
 	if prefix == "" {
 		return nil
 	}
-	return strings.Split(prefix, labelSep)
-}
 
-// BucketSubdomain extracts the virtual-hosted bucket name from a multi-tenant provider hostname
-// (e.g. AWS S3 or Google Cloud Storage) if present. It returns ("", false) if the hostname is a base service
-// endpoint or not a recognized multi-tenant storage host.
-func BucketSubdomain(host string) (string, bool) {
-	h := normalizeHost(host)
-	if IsGCSHost(h) {
-		return gcsBucketSubdomain(h)
-	}
-	if IsAWSHost(h) {
-		return awsBucketSubdomain(h)
-	}
-	return "", false
+	return strings.Split(prefix, labelSep)
 }

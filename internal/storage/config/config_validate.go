@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package config
 
 import (
@@ -11,6 +13,7 @@ func validateBucketNameChars(bucket string) error {
 	if strings.ContainsAny(bucket, " \t\r\n/\\") {
 		return fmt.Errorf("bucket name contains invalid characters: %q", bucket)
 	}
+
 	return nil
 }
 
@@ -24,6 +27,7 @@ func validateBucketLength(bucket string) error {
 			bucket,
 		)
 	}
+
 	return nil
 }
 
@@ -32,9 +36,12 @@ func (c *Config) validateBucket() error {
 	if c.Bucket == "" {
 		return errors.New("storage bucket cannot be empty")
 	}
-	if err := validateBucketLength(c.Bucket); err != nil {
+
+	err := validateBucketLength(c.Bucket)
+	if err != nil {
 		return err
 	}
+
 	return validateBucketNameChars(c.Bucket)
 }
 
@@ -43,6 +50,7 @@ func (c *Config) credentialMismatchError() error {
 	if c.AccessKeyID != "" {
 		return errors.New("storage secret access key cannot be empty when access key id is provided")
 	}
+
 	return errors.New("storage access key id cannot be empty when secret access key is provided")
 }
 
@@ -53,14 +61,17 @@ func (c *Config) validateCredentials() error {
 	if hasKey != hasSecret {
 		return c.credentialMismatchError()
 	}
+
 	return nil
 }
 
 // validateIdentity checks bucket and credentials settings.
 func (c *Config) validateIdentity() error {
-	if err := c.validateBucket(); err != nil {
+	err := c.validateBucket()
+	if err != nil {
 		return err
 	}
+
 	return c.validateCredentials()
 }
 
@@ -69,8 +80,11 @@ func (c *Config) Validate() error {
 	if c == nil {
 		return ErrNilConfig
 	}
-	if err := c.validateIdentity(); err != nil {
+
+	err := c.validateIdentity()
+	if err != nil {
 		return err
 	}
+
 	return c.validateSettings()
 }

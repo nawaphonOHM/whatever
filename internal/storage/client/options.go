@@ -1,5 +1,5 @@
-// Package client provides managed cloud object storage client implementation
-// wrapping the AWS SDK for Go v2.
+// This is the text that must appear at the top of source files.
+
 package client
 
 import (
@@ -8,16 +8,18 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 )
 
-// Option defines a functional option for customizing internal storage client options.
-type Option func(*Options)
+type (
+	// Option defines a functional option for customizing internal storage client options.
+	Option func(*Options)
 
-// Options holds internal driver configuration options.
-type Options struct {
-	HTTPClient     *http.Client
-	DriverOptions  []func(*s3.Options)
-	PresignOptions []func(*s3.PresignOptions)
-	SkipProbe      bool
-}
+	// Options holds internal driver configuration options.
+	Options struct {
+		HTTPClient     *http.Client
+		DriverOptions  []func(*s3.Options)
+		PresignOptions []func(*s3.PresignOptions)
+		SkipProbe      bool
+	}
+)
 
 // NewOptions creates an Options struct by evaluating functional options.
 func NewOptions(opts ...Option) *Options {
@@ -27,6 +29,7 @@ func NewOptions(opts ...Option) *Options {
 			opt(o)
 		}
 	}
+
 	return o
 }
 
@@ -66,16 +69,19 @@ func WithSkipProbe(skip bool) Option {
 	}
 }
 
+// applyDriverFn applies a non-nil SDK option modifier.
 func applyDriverFn(opts *s3.Options, fn func(*s3.Options)) {
 	if fn != nil {
 		fn(opts)
 	}
 }
 
+// applyDriver applies the configured SDK modifiers in their original order.
 func (o *Options) applyDriver(opts *s3.Options) {
 	if o == nil {
 		return
 	}
+
 	for _, fn := range o.DriverOptions {
 		applyDriverFn(opts, fn)
 	}

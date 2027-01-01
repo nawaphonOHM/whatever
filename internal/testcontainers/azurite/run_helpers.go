@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package azurite
 
 import (
@@ -6,12 +8,16 @@ import (
 	"github.com/testcontainers/testcontainers-go"
 )
 
-func buildCustomizers(o *Options) []testcontainers.ContainerCustomizer {
+// buildCustomizers converts the options into Testcontainers customizers.
+func buildCustomizers(options *Options) []testcontainers.ContainerCustomizer {
 	var customizers []testcontainers.ContainerCustomizer
-	if len(o.Env) > 0 {
-		env := make(map[string]string, len(o.Env))
-		maps.Copy(env, o.Env)
+
+	if len(options.Env) > 0 {
+		env := make(map[string]string, len(options.Env))
+		maps.Copy(env, options.Env)
+
 		customizers = append(customizers, testcontainers.WithEnv(env))
 	}
-	return append(customizers, o.ContainerOptions...)
+
+	return append(customizers, options.ContainerOptions...)
 }

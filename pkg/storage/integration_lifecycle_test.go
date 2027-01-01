@@ -1,10 +1,11 @@
 //go:build testcontainers
 
+// This is the text that must appear at the top of source files.
+
 package storage_test
 
 import (
 	"bytes"
-	"context"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -12,8 +13,18 @@ import (
 	"github.com/nawaphonOHM/whatever/v3/pkg/storage"
 )
 
+type (
+	// localStackLifecycleObject holds the expected contents and metadata for a round trip.
+	localStackLifecycleObject struct {
+		metadata map[string]string
+		key      string
+		payload  []byte
+	}
+)
+
 func TestLocalStackObjectLifecycle(t *testing.T) {
 	requireSharedLocalStack(t)
+
 	object := newLocalStackLifecycleObject(t)
 	putLocalStackLifecycleObject(t, object)
 	assertLocalStackObjectExists(t, object)
@@ -23,23 +34,22 @@ func TestLocalStackObjectLifecycle(t *testing.T) {
 	assertLocalStackObjectAbsent(t, object)
 }
 
-type localStackLifecycleObject struct {
-	metadata map[string]string
-	key      string
-	ctx      context.Context
-	payload  []byte
-}
-
+// newLocalStackLifecycleObject prepares an isolated key and its expected metadata.
 func newLocalStackLifecycleObject(t *testing.T) localStackLifecycleObject {
+	t.Helper()
+
 	return localStackLifecycleObject{
-		ctx: context.Background(), key: localStackObjectKey(t, "lifecycle"),
+		key:      localStackObjectKey(t, "lifecycle"),
 		payload:  []byte(`{"message":"LocalStack integration"}`),
 		metadata: map[string]string{"source": "integration", "purpose": "lifecycle"},
 	}
 }
 
+// putLocalStackLifecycleObject uploads the fixture and schedules its removal.
 func putLocalStackLifecycleObject(t *testing.T, object localStackLifecycleObject) {
-	_, err := sharedStorage.PutObject(object.ctx, storage.PutObjectInput{
+	t.Helper()
+
+	_, err := sharedStorage.PutObject(t.Context(), storage.PutObjectInput{
 		Key:         object.key,
 		Body:        bytes.NewReader(object.payload),
 		ContentType: "application/json",
@@ -49,14 +59,20 @@ func putLocalStackLifecycleObject(t *testing.T, object localStackLifecycleObject
 	cleanupLocalStackObject(t, object.key)
 }
 
+// assertLocalStackObjectExists checks that the uploaded key can be found.
 func assertLocalStackObjectExists(t *testing.T, object localStackLifecycleObject) {
-	exists, err := sharedStorage.Exists(object.ctx, "", object.key)
+	t.Helper()
+
+	exists, err := sharedStorage.Exists(t.Context(), "", object.key)
 	require.NoError(t, err)
 	require.True(t, exists)
 }
 
+// assertLocalStackObjectHead checks the metadata returned without downloading the body.
 func assertLocalStackObjectHead(t *testing.T, object localStackLifecycleObject) {
-	head, err := sharedStorage.HeadObject(object.ctx, storage.HeadObjectInput{Key: object.key})
+	t.Helper()
+
+	head, err := sharedStorage.HeadObject(t.Context(), storage.HeadObjectInput{Key: object.key})
 	require.NoError(t, err)
 	require.Equal(t, int64(len(object.payload)), head.ContentLength)
 	require.Equal(t, "application/json", head.ContentType)
@@ -64,9 +80,13 @@ func assertLocalStackObjectHead(t *testing.T, object localStackLifecycleObject) 
 	require.NotEmpty(t, head.ETag)
 }
 
+// assertLocalStackObjectContents checks the downloaded body and metadata.
 func assertLocalStackObjectContents(t *testing.T, expected localStackLifecycleObject) {
-	object, err := sharedStorage.GetObject(expected.ctx, storage.GetObjectInput{Key: expected.key})
+	t.Helper()
+
+	object, err := sharedStorage.GetObject(t.Context(), storage.GetObjectInput{Key: expected.key})
 	require.NoError(t, err)
+
 	got := readAndCloseLocalStackObjectBody(t, object.Body)
 	require.Equal(t, expected.payload, got)
 	require.Equal(t, int64(len(expected.payload)), object.ContentLength)
@@ -74,13 +94,19 @@ func assertLocalStackObjectContents(t *testing.T, expected localStackLifecycleOb
 	require.Equal(t, expected.metadata, object.Metadata)
 }
 
+// deleteLocalStackLifecycleObject removes the uploaded fixture.
 func deleteLocalStackLifecycleObject(t *testing.T, object localStackLifecycleObject) {
-	_, err := sharedStorage.DeleteObject(object.ctx, storage.DeleteObjectInput{Key: object.key})
+	t.Helper()
+
+	_, err := sharedStorage.DeleteObject(t.Context(), storage.DeleteObjectInput{Key: object.key})
 	require.NoError(t, err)
 }
 
+// assertLocalStackObjectAbsent checks that the deleted key is no longer present.
 func assertLocalStackObjectAbsent(t *testing.T, object localStackLifecycleObject) {
-	exists, err := sharedStorage.Exists(object.ctx, "", object.key)
+	t.Helper()
+
+	exists, err := sharedStorage.Exists(t.Context(), "", object.key)
 	require.NoError(t, err)
 	require.False(t, exists)
 }

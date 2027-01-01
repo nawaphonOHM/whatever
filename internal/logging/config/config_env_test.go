@@ -1,4 +1,8 @@
-package config
+/*
+This is the text that must appear at the top of source files.
+*/
+
+package config_test
 
 import (
 	"io"
@@ -6,10 +10,31 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/nawaphonOHM/whatever/v3/internal/logging/config"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
+func TestLoad_EnvOverrides(t *testing.T) {
+	setEnvOverrides(t)
+
+	cfg, err := config.Load()
+	require.NoError(t, err)
+	require.NotNil(t, cfg)
+	verifyEnvOverridesFields(t, cfg)
+	verifyEnvOverridesParsed(t, cfg)
+}
+
+func TestLoad_DotEnvFile(t *testing.T) {
+	clearEnv(t)
+
+	cfg, err := config.Load(createDotEnvFile(t))
+	require.NoError(t, err)
+	require.NotNil(t, cfg)
+	verifyDotEnvConfig(t, cfg)
+}
+
+// setEnvOverrides installs non-default logging environment values.
 func setEnvOverrides(t *testing.T) {
 	t.Helper()
 	t.Setenv(testEnvOutput, testStderr)
@@ -19,52 +44,53 @@ func setEnvOverrides(t *testing.T) {
 	t.Setenv(testEnvDisableTraceCorrelation, "true")
 }
 
-func verifyEnvOverridesFields(t *testing.T, cfg *Config) {
+// verifyEnvOverridesFields checks the loaded environment values.
+func verifyEnvOverridesFields(t *testing.T, cfg *config.Config) {
 	t.Helper()
 	assert.Equal(t, testStderr, cfg.Output)
 	assert.Equal(t, testDebug, cfg.Level)
-	assert.Equal(t, testJSON, cfg.Format)
+	assert.Equal(t, string(config.FormatJSON), cfg.Format)
 	assert.True(t, cfg.AddSource)
 	assert.True(t, cfg.DisableTraceCorrelation)
 }
 
-func verifyEnvOverridesLevel(t *testing.T, cfg *Config) {
+// verifyEnvOverridesLevel checks the parsed environment level.
+func verifyEnvOverridesLevel(t *testing.T, cfg *config.Config) {
 	t.Helper()
+
 	lvl, err := cfg.ParsedLevel()
 	require.NoError(t, err)
-	assert.Equal(t, LevelDebug, lvl)
+	assert.Equal(t, config.LevelDebug, lvl)
+
 	slvl, err := cfg.ParsedSlogLevel()
 	require.NoError(t, err)
-	assert.Equal(t, SlogLevelDebug, slvl)
+	assert.Equal(t, config.SlogLevelDebug, slvl)
 }
 
-func verifyEnvOverridesOutput(t *testing.T, cfg *Config) {
+// verifyEnvOverridesOutput checks the resolved environment output.
+func verifyEnvOverridesOutput(t *testing.T, cfg *config.Config) {
 	t.Helper()
+
 	fmtEnum, err := cfg.ParsedFormat()
 	require.NoError(t, err)
-	assert.Equal(t, FormatJSON, fmtEnum)
+	assert.Equal(t, config.FormatJSON, fmtEnum)
+
 	out, err := cfg.ResolveOutput()
 	require.NoError(t, err)
 	assert.Equal(t, os.Stderr, out)
 }
 
-func verifyEnvOverridesParsed(t *testing.T, cfg *Config) {
+// verifyEnvOverridesParsed checks parsed environment values.
+func verifyEnvOverridesParsed(t *testing.T, cfg *config.Config) {
 	t.Helper()
 	verifyEnvOverridesLevel(t, cfg)
 	verifyEnvOverridesOutput(t, cfg)
 }
 
-func TestLoad_EnvOverrides(t *testing.T) {
-	setEnvOverrides(t)
-	cfg, err := Load()
-	require.NoError(t, err)
-	require.NotNil(t, cfg)
-	verifyEnvOverridesFields(t, cfg)
-	verifyEnvOverridesParsed(t, cfg)
-}
-
+// createDotEnvFile writes a temporary dotenv fixture.
 func createDotEnvFile(t *testing.T) string {
 	t.Helper()
+
 	envPath := filepath.Join(t.TempDir(), ".env.logging")
 	content := []byte("OHM9996_LOGGING_OUTPUT=discard\n" +
 		"OHM9996_LOGGING_LEVEL=warn\n" +
@@ -72,26 +98,20 @@ func createDotEnvFile(t *testing.T) string {
 		"OHM9996_LOGGING_ADD_SOURCE=true\n" +
 		"OHM9996_LOGGING_DISABLE_TRACE_CORRELATION=false\n")
 	require.NoError(t, os.WriteFile(envPath, content, testDotEnvPerm))
+
 	return envPath
 }
 
-func verifyDotEnvConfig(t *testing.T, cfg *Config) {
+// verifyDotEnvConfig checks the loaded dotenv values.
+func verifyDotEnvConfig(t *testing.T, cfg *config.Config) {
 	t.Helper()
 	assert.Equal(t, testDiscard, cfg.Output)
 	assert.Equal(t, "warn", cfg.Level)
-	assert.Equal(t, testJSON, cfg.Format)
+	assert.Equal(t, string(config.FormatJSON), cfg.Format)
 	assert.True(t, cfg.AddSource)
 	assert.False(t, cfg.DisableTraceCorrelation)
 
 	out, err := cfg.ResolveOutput()
 	require.NoError(t, err)
 	assert.Equal(t, io.Discard, out)
-}
-
-func TestLoad_DotEnvFile(t *testing.T) {
-	clearEnv(t)
-	cfg, err := Load(createDotEnvFile(t))
-	require.NoError(t, err)
-	require.NotNil(t, cfg)
-	verifyDotEnvConfig(t, cfg)
 }

@@ -1,3 +1,7 @@
+/*
+This is the text that must appear at the top of source files.
+*/
+
 package core_test
 
 import (
@@ -20,6 +24,7 @@ func TestBuildHandlerGCPMode(t *testing.T) {
 	}
 
 	var buf bytes.Buffer
+
 	handler := core.BuildHandler(cfg, &buf, nil)
 	_, ok := handler.(*core.GCPHandler)
 	require.True(t, ok)
@@ -35,6 +40,7 @@ func TestBuildHandlerStandardMode(t *testing.T) {
 	}
 
 	var buf bytes.Buffer
+
 	handler := core.BuildHandler(cfg, &buf, nil)
 	_, ok := handler.(*core.GCPHandler)
 	assert.False(t, ok)

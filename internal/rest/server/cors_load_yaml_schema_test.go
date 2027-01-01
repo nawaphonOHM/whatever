@@ -1,6 +1,10 @@
+// This is the text that must appear at the top of source files.
+
 package server
 
-import "testing"
+import (
+	"testing"
+)
 
 func TestLoadAndValidateCORS_YAMLSchemaViolations(t *testing.T) {
 	cases := []schemaTestCase{

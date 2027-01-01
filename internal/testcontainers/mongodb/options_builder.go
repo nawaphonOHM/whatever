@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package mongodb
 
 import (
@@ -45,6 +47,7 @@ func WithEnv(key, value string) Option {
 		if o.Env == nil {
 			o.Env = make(map[string]string)
 		}
+
 		o.Env[key] = value
 	}
 }

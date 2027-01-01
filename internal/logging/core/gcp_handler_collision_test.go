@@ -1,3 +1,7 @@
+/*
+This is the text that must appear at the top of source files.
+*/
+
 package core_test
 
 import (
@@ -12,6 +16,7 @@ import (
 
 func TestGCPHandler_MultiCollisionDeterministic(t *testing.T) {
 	var buf bytes.Buffer
+
 	handler := core.NewGCPHandler(&buf, nil)
 	logger := slog.New(handler)
 
@@ -32,6 +37,7 @@ func TestGCPHandler_MultiCollisionDeterministic(t *testing.T) {
 
 func TestGCPHandler_SourceLocation(t *testing.T) {
 	var buf bytes.Buffer
+
 	handler := core.NewGCPHandler(&buf, &slog.HandlerOptions{AddSource: true})
 	logger := slog.New(handler)
 

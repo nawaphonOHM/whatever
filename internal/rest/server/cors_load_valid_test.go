@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package server
 
 import (
@@ -7,7 +9,10 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-const testOriginExample = "https://example.com"
+const (
+	// testOriginExample is the origin used in valid CORS file fixtures.
+	testOriginExample = "https://example.com"
+)
 
 func TestLoadAndValidateCORS_EmptyPath(t *testing.T) {
 	cfg, err := LoadAndValidateCORS("")

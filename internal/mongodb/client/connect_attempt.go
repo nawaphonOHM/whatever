@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package client
 
 import (
@@ -33,10 +35,12 @@ func resolveTargetTLS(cfg *config.Config, enableTLS bool) bool {
 func createRawClient(cfg *config.Config, enableTLS bool, opts ...Option) (*mongo.Client, error) {
 	optionsContainer := NewOptions(opts...)
 	clientOptions := BuildClientOptionsWithTLS(cfg, enableTLS, optionsContainer.DriverOptions...)
+
 	rawClient, err := mongo.Connect(clientOptions)
 	if err != nil {
 		return nil, fmt.Errorf(errCreateClientFormat, err)
 	}
+
 	return rawClient, nil
 }
 
@@ -49,14 +53,17 @@ func attemptConnection(
 ) (*Client, error) {
 	effectiveTLS := resolveTargetTLS(cfg, enableTLS)
 	logConnectionOptions(ctx, cfg, effectiveTLS)
+
 	rawClient, err := createRawClient(cfg, effectiveTLS, opts...)
 	if err != nil {
 		return nil, err
 	}
 
-	if err := verifyPingAndProbe(ctx, cfg, rawClient); err != nil {
-		return nil, err
+	verifyErr := verifyPingAndProbe(ctx, cfg, rawClient)
+	if verifyErr != nil {
+		return nil, verifyErr
 	}
+
 	return NewClient(rawClient, resolveDatabaseName(cfg), cfg.IsFirestore()), nil
 }
 
@@ -64,6 +71,7 @@ func isTLSFallbackNeeded(cfg *config.Config, err error) bool {
 	if isFirestoreTarget(cfg) {
 		return false
 	}
+
 	return isTLSError(err)
 }
 
@@ -75,6 +83,7 @@ func initAndPingClient(
 	opts ...Option,
 ) (*Client, error) {
 	initialTLS := isFirestoreTarget(cfg)
+
 	client, err := attemptConnection(ctx, cfg, initialTLS, opts...)
 	if err == nil {
 		return client, nil

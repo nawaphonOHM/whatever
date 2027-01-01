@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package server
 
 import (
@@ -25,17 +27,21 @@ func TestValidateDeprecationMetadataSnapshotsValues(t *testing.T) {
 	assert.Equal(t, "https://example.com/deprecation", routes[0].DeprecationLink)
 }
 
-func changeDeprecationTestMetadata(api *contracts.ExportableAPI, date *time.Time) {
-	*date = date.Add(time.Hour)
-	api.DeprecationLink = "https://example.com/changed"
-}
-
 func TestRegisterRoutesInvalidDeprecationDoesNotMountRoutes(t *testing.T) {
 	gin.SetMode(gin.TestMode)
+
 	engine := gin.New()
 	api := validDeprecationAPI()
+
 	api.IsDeprecated = true
+
 	err := RegisterRoutesWithVersion(engine, deprecationRegistration(api), "1.0.0")
 	require.ErrorIs(t, err, ErrInvalidDeprecation)
 	assert.Empty(t, engine.Routes())
+}
+
+// changeDeprecationTestMetadata mutates the original date and link after validation.
+func changeDeprecationTestMetadata(api *contracts.ExportableAPI, date *time.Time) {
+	*date = date.Add(time.Hour)
+	api.DeprecationLink = "https://example.com/changed"
 }

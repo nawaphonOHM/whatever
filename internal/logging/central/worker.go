@@ -1,3 +1,5 @@
+/* This is the text that must appear at the top of source files. */
+
 package central
 
 import (
@@ -6,25 +8,31 @@ import (
 	"sync"
 )
 
-// DefaultBufferSize is the default capacity for the central log channel.
-const DefaultBufferSize = 4096
+type (
+	// Worker is the central background worker goroutine that processes log events.
+	Worker struct {
+		ch       chan *LogEvent
+		logger   *slog.Logger
+		exitFunc func(int)
+		stopCh   chan struct{}
+		wg       sync.WaitGroup
+		mu       sync.RWMutex
+		syncMode bool
+		started  bool
+		closed   bool
+	}
+)
 
-// Worker is the central background worker goroutine that processes log events.
-type Worker struct {
-	ch       chan *LogEvent
-	logger   *slog.Logger
-	exitFunc func(int)
-	stopCh   chan struct{}
-	wg       sync.WaitGroup
-	mu       sync.RWMutex
-	syncMode bool
-	started  bool
-	closed   bool
-}
+const (
+	// DefaultBufferSize is the default capacity for the central log channel.
+	DefaultBufferSize = 4096
+)
 
 // New creates a new central log Worker.
 // If bufferSize == 0, the worker operates in synchronous mode.
 // If bufferSize > 0, the worker operates in asynchronous background mode.
+// A negative buffer size selects DefaultBufferSize. A nil logger delegates to
+// the current slog default, and a nil exitFunc defaults to [os.Exit].
 func New(logger *slog.Logger, bufferSize int, exitFunc func(int)) *Worker {
 	resolvedLogger := resolveLogger(logger)
 	resolvedExit := resolveExitFunc(exitFunc)
@@ -35,7 +43,9 @@ func New(logger *slog.Logger, bufferSize int, exitFunc func(int)) *Worker {
 			syncMode: true,
 		}
 	}
+
 	resolvedBuffer := resolveBufferSize(bufferSize)
+
 	return &Worker{
 		ch:       make(chan *LogEvent, resolvedBuffer),
 		logger:   resolvedLogger,
@@ -46,50 +56,60 @@ func New(logger *slog.Logger, bufferSize int, exitFunc func(int)) *Worker {
 }
 
 // Start launches the dedicated background goroutine named "central log".
-func (w *Worker) Start() {
-	if w == nil {
+func (wk *Worker) Start() {
+	if wk == nil {
 		return
 	}
-	w.mu.Lock()
-	defer w.mu.Unlock()
-	if !w.canStart() {
+
+	wk.mu.Lock()
+	defer wk.mu.Unlock()
+
+	if !wk.canStart() {
 		return
 	}
-	w.started = true
-	w.wg.Add(1)
-	go w.centralLogLoop()
+
+	wk.started = true
+	wk.wg.Add(1)
+
+	go wk.centralLogLoop()
 }
 
 // centralLogLoop runs the central log worker background loop.
-func (w *Worker) centralLogLoop() {
-	defer w.wg.Done()
-	w.runLoop()
+func (wk *Worker) centralLogLoop() {
+	defer wk.wg.Done()
+
+	wk.runLoop()
 }
 
 // IsSync reports whether the worker runs synchronously.
-func (w *Worker) IsSync() bool {
-	if w == nil {
+func (wk *Worker) IsSync() bool {
+	if wk == nil {
 		return false
 	}
-	return w.syncMode
+
+	return wk.syncMode
 }
 
 // SetExitFunc updates the exit function.
-func (w *Worker) SetExitFunc(fn func(int)) {
-	if w == nil {
+func (wk *Worker) SetExitFunc(fn func(int)) {
+	if wk == nil {
 		return
 	}
-	w.mu.Lock()
-	defer w.mu.Unlock()
-	w.exitFunc = resolveExitFunc(fn)
+
+	wk.mu.Lock()
+	defer wk.mu.Unlock()
+
+	wk.exitFunc = resolveExitFunc(fn)
 }
 
 // ExitFunc returns the current exit function.
-func (w *Worker) ExitFunc() func(int) {
-	if w == nil {
+func (wk *Worker) ExitFunc() func(int) {
+	if wk == nil {
 		return os.Exit
 	}
-	w.mu.RLock()
-	defer w.mu.RUnlock()
-	return w.exitFunc
+
+	wk.mu.RLock()
+	defer wk.mu.RUnlock()
+
+	return wk.exitFunc
 }

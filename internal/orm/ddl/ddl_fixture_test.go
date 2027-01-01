@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package ddl
 
 import (
@@ -9,36 +11,49 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-type ddlRecord struct {
-	Name string `db:"name"`
-	Age  int    `db:"age"`
-	ID   int    `db:"id"`
-}
+type (
+	// ddlRecord is the records table model used by the basic DDL fixtures.
+	ddlRecord struct {
+		Name string `db:"name"`
+		Age  int    `db:"age"`
+		ID   int    `db:"id"`
+	}
 
+	// ddlAudit supplies a second table for testing registration and drop order.
+	ddlAudit struct {
+		Label string `db:"label"`
+		ID    int    `db:"id"`
+	}
+)
+
+// GetTableNameFor names the records table independently of the model type.
 func (*ddlRecord) GetTableNameFor(reflect.Type) string { return "records" }
 
-type ddlAudit struct {
-	Label string `db:"label"`
-	ID    int    `db:"id"`
-}
-
+// GetTableNameFor names the audit table independently of the model type.
 func (*ddlAudit) GetTableNameFor(reflect.Type) string { return "audits" }
 
-func buildDDLRecord(t testing.TB) *table.Metadata[*ddlRecord] {
-	t.Helper()
+// buildDDLRecord builds the record schema with its primary key and indexes.
+func buildDDLRecord(tb testing.TB) *table.Metadata[*ddlRecord] {
+	tb.Helper()
+
 	metadata, err := table.NewBuilder(&ddlRecord{}).
 		PrimaryKey("ID").NotNull("Name").Unique("uq_name", "Name").Index("ix_age", "Age").Build()
-	require.NoError(t, err)
+	require.NoError(tb, err)
+
 	return metadata
 }
 
-func buildDDLAudit(t testing.TB) *table.Metadata[*ddlAudit] {
-	t.Helper()
+// buildDDLAudit builds the audit schema with its primary key.
+func buildDDLAudit(tb testing.TB) *table.Metadata[*ddlAudit] {
+	tb.Helper()
+
 	metadata, err := table.NewBuilder(&ddlAudit{}).PrimaryKey("ID").Build()
-	require.NoError(t, err)
+	require.NoError(tb, err)
+
 	return metadata
 }
 
+// matchingRecordInfo returns catalog metadata matching the record schema.
 func matchingRecordInfo() *catalog.TableInfo {
 	return &catalog.TableInfo{
 		Name: "records",
@@ -55,23 +70,30 @@ func matchingRecordInfo() *catalog.TableInfo {
 	}
 }
 
+// mismatchedRecordInfo introduces nullability, type, primary key, and index drift.
 func mismatchedRecordInfo() *catalog.TableInfo {
 	info := matchingRecordInfo()
+
 	info.Columns[1].Nullable = true
 	info.Columns[2].Type = "BIGINT"
 	info.PrimaryKey = []string{"age"}
 	info.Indexes[0].Unique = false
+
 	return info
 }
 
+// unfixableAndExtraRecordInfo adds type drift and undeclared database objects.
 func unfixableAndExtraRecordInfo() *catalog.TableInfo {
 	info := matchingRecordInfo()
+
 	info.Columns[2].Type = "BIGINT"
 	info.Columns = append(info.Columns, catalog.ColumnInfo{Name: "legacy", Type: "TEXT", Nullable: true})
 	info.Indexes = append(info.Indexes, catalog.IndexInfo{Name: "ix_legacy", Columns: []string{"legacy"}})
+
 	return info
 }
 
+// newFakeProvider supplies an executor and catalog entry for the records table.
 func newFakeProvider(info *catalog.TableInfo) *fakeProvider {
 	return &fakeProvider{
 		executor: &fakeExecutor{}, inspector: &fakeInspector{

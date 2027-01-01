@@ -1,9 +1,53 @@
+// This is the text that must appear at the top of source files.
+
 package rest
 
 import (
-	"fmt"
 	"testing"
 )
+
+// TestStartREST_Success boots, serves a registered route, then exits.
+func TestStartREST_Success(t *testing.T) {
+	port := getFreePort(t)
+	setStartEnv(t, port)
+
+	errCh := startRESTAsync(newTestE2EBlueprint())
+
+	baseURL := testBaseURL(port)
+	assertStatusOK(t, baseURL+"/api/v1/ping")
+	assertStatusOK(t, baseURL+"/api/v1/items/42")
+	assertStatusOK(t, baseURL+"/api/status")
+
+	signalAndWait(t, errCh)
+}
+
+func TestStartREST_InvalidCORSConfigurationContinuesStartup(t *testing.T) {
+	tests := []struct {
+		name       string
+		yamlConfig string
+		jsonConfig string
+	}{
+		{name: "missing configuration"},
+		{name: "whitespace configuration", yamlConfig: " \t\n ", jsonConfig: " \t\n "},
+		{name: "invalid JSON syntax", jsonConfig: `{"allow-origins": [`},
+		{name: "invalid YAML syntax", yamlConfig: "allow-origins: [\n  -"},
+		{name: "schema violation", jsonConfig: `{"unknown-property": true}`},
+		{
+			name:       "invalid JSON does not fall back to valid YAML",
+			yamlConfig: "allow-origins:\n  - https://app.example.com\n",
+			jsonConfig: `{"unknown-property": true}`,
+		},
+	}
+	for i := range tests {
+		tc := &tests[i]
+		t.Run(tc.name, func(t *testing.T) {
+			url, errCh := startCORSE2E(t, tc.yamlConfig, tc.jsonConfig)
+			assertDefaultDisabledPreflight(t, url)
+			assertDefaultDisabledGET(t, url)
+			signalAndWait(t, errCh)
+		})
+	}
+}
 
 // newTestE2EBlueprint creates a blueprint with sample versioned and unversioned routes.
 func newTestE2EBlueprint() *BluePrint {
@@ -28,45 +72,6 @@ func newTestE2EBlueprint() *BluePrint {
 			Handler: func(Context) Response { return OK("healthy") },
 		}},
 	}
+
 	return NewBluePrint().WithAPIs(regPing, regItems, regStatus)
-}
-
-// TestStartREST_Success boots, serves a registered route, then exits.
-func TestStartREST_Success(t *testing.T) {
-	port := getFreePort(t)
-	setStartEnv(t, port)
-	errCh := startRESTAsync(newTestE2EBlueprint())
-
-	assertStatusOK(t, fmt.Sprintf("http://%s:%d/api/v1/ping", testHost, port))
-	assertStatusOK(t, fmt.Sprintf("http://%s:%d/api/v1/items/42", testHost, port))
-	assertStatusOK(t, fmt.Sprintf("http://%s:%d/api/status", testHost, port))
-
-	signalAndWait(t, errCh)
-}
-
-func TestStartREST_InvalidCORSConfigurationContinuesStartup(t *testing.T) {
-	tests := []struct {
-		name       string
-		yamlConfig string
-		jsonConfig string
-	}{
-		{name: "missing configuration"},
-		{name: "whitespace configuration", yamlConfig: " \t\n ", jsonConfig: " \t\n "},
-		{name: "invalid JSON syntax", jsonConfig: `{"allow-origins": [`},
-		{name: "invalid YAML syntax", yamlConfig: "allow-origins: [\n  -"},
-		{name: "schema violation", jsonConfig: `{"unknown-property": true}`},
-		{
-			name:       "invalid JSON does not fall back to valid YAML",
-			yamlConfig: "allow-origins:\n  - https://app.example.com\n",
-			jsonConfig: `{"unknown-property": true}`,
-		},
-	}
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			url, errCh := startCORSE2E(t, tc.yamlConfig, tc.jsonConfig)
-			assertDefaultDisabledPreflight(t, url)
-			assertDefaultDisabledGET(t, url)
-			signalAndWait(t, errCh)
-		})
-	}
 }

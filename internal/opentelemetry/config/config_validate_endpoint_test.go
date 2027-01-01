@@ -1,10 +1,15 @@
+// This is the text that must appear at the top of source files.
+
 package config
 
 import (
 	"testing"
 )
 
-const testErrInvalidEndpoint = "invalid endpoint"
+const (
+	// testErrInvalidEndpoint is the common error text for malformed endpoints.
+	testErrInvalidEndpoint = "invalid endpoint"
+)
 
 // TestConfig_Validate_EndpointValid tests valid endpoint formats.
 func TestConfig_Validate_EndpointValid(t *testing.T) {
@@ -19,8 +24,10 @@ func TestConfig_Validate_EndpointValid(t *testing.T) {
 	}
 
 	var cases []*configValidateCase
+
 	for _, ep := range endpoints {
 		cfg := validTestConfig()
+
 		cfg.Endpoint = ep
 		cases = append(cases, &configValidateCase{
 			cfg:         cfg,
@@ -28,14 +35,8 @@ func TestConfig_Validate_EndpointValid(t *testing.T) {
 			expectedErr: "",
 		})
 	}
-	runValidateCases(t, cases)
-}
 
-// createEndpointConfig returns a valid config with endpoint set.
-func createEndpointConfig(endpoint string) *Config {
-	cfg := validTestConfig()
-	cfg.Endpoint = endpoint
-	return cfg
+	runValidateCases(t, cases)
 }
 
 // TestConfig_Validate_EndpointInvalid tests invalid endpoint strings.
@@ -82,4 +83,12 @@ func TestConfig_Validate_EndpointInvalid(t *testing.T) {
 			expectedErr: testErrInvalidEndpoint,
 		},
 	})
+}
+
+// createEndpointConfig returns a valid config with endpoint set.
+func createEndpointConfig(endpoint string) *Config {
+	cfg := validTestConfig()
+
+	cfg.Endpoint = endpoint
+	return cfg
 }

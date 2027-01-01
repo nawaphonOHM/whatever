@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package config
 
 import (
@@ -15,8 +17,10 @@ func TestLoadConfigDefaultsToNone(t *testing.T) {
 	t.Cleanup(func() {
 		if exists {
 			require.NoError(t, os.Setenv(key, previous))
+
 			return
 		}
+
 		require.NoError(t, os.Unsetenv(key))
 	})
 
@@ -27,6 +31,7 @@ func TestLoadConfigDefaultsToNone(t *testing.T) {
 
 func TestLoadConfigRejectsInvalidMode(t *testing.T) {
 	t.Setenv("OHM9996_ORM_DDL_MODE", "invalid")
+
 	_, err := LoadConfig("missing-ddl-config.env")
 	require.ErrorIs(t, err, contracts.ErrInvalidDDLMode)
 }

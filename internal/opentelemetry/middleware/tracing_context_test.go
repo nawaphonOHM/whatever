@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package middleware
 
 import (
@@ -11,20 +13,6 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.opentelemetry.io/otel/trace"
 )
-
-func buildTestSpanContext(t *testing.T) context.Context {
-	traceID, err := trace.TraceIDFromHex("4bf92f3577b34da6a3ce929d0e0e4736")
-	require.NoError(t, err)
-	spanID, err := trace.SpanIDFromHex("00f067aa0ba902b7")
-	require.NoError(t, err)
-
-	spanCtx := trace.NewSpanContext(trace.SpanContextConfig{
-		TraceID:    traceID,
-		SpanID:     spanID,
-		TraceFlags: trace.FlagsSampled,
-	})
-	return trace.ContextWithSpanContext(context.Background(), spanCtx)
-}
 
 func TestContext_GetTraceID_GetSpanID_NilSafety(t *testing.T) {
 	// False positive: a nil Gin context is intentional nil-safety coverage;
@@ -48,10 +36,11 @@ func TestContext_GetTraceID_GetSpanID_FromGinKeys(t *testing.T) {
 
 func TestContext_GetTraceID_GetSpanID_FromSpanContext(t *testing.T) {
 	ctx := buildTestSpanContext(t)
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "/test", nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "/test", http.NoBody)
 	require.NoError(t, err)
 
 	c, _ := gin.CreateTestContext(httptest.NewRecorder())
+
 	c.Request = req
 
 	assert.Equal(t, "4bf92f3577b34da6a3ce929d0e0e4736", GetTraceID(c))
@@ -69,4 +58,23 @@ func TestContext_NilHelpers(t *testing.T) {
 	assert.Equal(t, "HTTP", buildInitialSpanName(nil))
 	assert.Empty(t, getTargetURI(nil))
 	assert.Nil(t, buildInitialAttributes(nil))
+}
+
+// buildTestSpanContext constructs a valid span context with known identifiers.
+func buildTestSpanContext(t *testing.T) context.Context {
+	t.Helper()
+
+	traceID, err := trace.TraceIDFromHex("4bf92f3577b34da6a3ce929d0e0e4736")
+	require.NoError(t, err)
+
+	spanID, err := trace.SpanIDFromHex("00f067aa0ba902b7")
+	require.NoError(t, err)
+
+	spanCtx := trace.NewSpanContext(trace.SpanContextConfig{
+		TraceID:    traceID,
+		SpanID:     spanID,
+		TraceFlags: trace.FlagsSampled,
+	})
+
+	return trace.ContextWithSpanContext(t.Context(), spanCtx)
 }

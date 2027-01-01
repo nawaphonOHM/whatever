@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package expr
 
 import (
@@ -9,10 +11,14 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-type foreignExpressionRow struct {
-	Label string `db:"label"`
-}
+type (
+	// foreignExpressionRow supplies a field absent from the test mapping.
+	foreignExpressionRow struct {
+		Label string `db:"label"`
+	}
+)
 
+// TestSetRejectsUnmappedColumn checks that an unknown column invalidates an expression.
 func TestSetRejectsUnmappedColumn(t *testing.T) {
 	set := newTestSet(t, nil)
 	_, err := set.Equal1("label", "x").SQLFor(set.owner)
@@ -20,6 +26,7 @@ func TestSetRejectsUnmappedColumn(t *testing.T) {
 	require.ErrorIs(t, set.Err(), contracts.ErrUnknownField)
 }
 
+// TestSetRejectsForeignField checks that a field outside the mapping is rejected.
 func TestSetRejectsForeignField(t *testing.T) {
 	field, _ := reflect.TypeFor[foreignExpressionRow]().FieldByName("Label")
 	set := newTestSet(t, nil)
@@ -28,17 +35,20 @@ func TestSetRejectsForeignField(t *testing.T) {
 	require.ErrorIs(t, set.Err(), contracts.ErrUnknownField)
 }
 
+// TestSetRejectsWrongTable checks that an unrelated table name is rejected.
 func TestSetRejectsWrongTable(t *testing.T) {
 	set := newTestSet(t, nil)
 	set.OhmFrom()("other_records")
 	require.ErrorIs(t, set.Err(), contracts.ErrUnknownTable)
 }
 
+// TestSetRejectsNilMetadata checks that a set cannot be initialized without metadata.
 func TestSetRejectsNilMetadata(t *testing.T) {
 	set := NewSet[*expressionRow](nil, nil, testDialect{})
 	require.ErrorIs(t, set.Err(), contracts.ErrInvalidInstance)
 }
 
+// TestSetRejectsForeignExpression checks ownership before adding a WHERE condition.
 func TestSetRejectsForeignExpression(t *testing.T) {
 	set := newTestSet(t, nil)
 	other := newTestSet(t, nil)
@@ -51,6 +61,7 @@ func TestSetRejectsForeignExpression(t *testing.T) {
 	require.ErrorIs(t, set.Err(), contracts.ErrForeignExpression)
 }
 
+// TestSetRejectsEmptyExpression checks that an empty WHERE expression is rejected.
 func TestSetRejectsEmptyExpression(t *testing.T) {
 	set := newTestSet(t, nil)
 	builder := sqlbuilder.PostgreSQL.NewSelectBuilder().Select("1")
@@ -58,6 +69,7 @@ func TestSetRejectsEmptyExpression(t *testing.T) {
 	require.ErrorIs(t, set.Err(), contracts.ErrInvalidExpression)
 }
 
+// TestSetCombinesExpressionsWithOr checks SQL and argument order for an OR condition.
 func TestSetCombinesExpressionsWithOr(t *testing.T) {
 	builder := sqlbuilder.PostgreSQL.NewSelectBuilder().Select("1")
 	set := newTestSet(t, &builder.Cond)

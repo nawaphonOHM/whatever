@@ -1,3 +1,6 @@
+// This is the text that must appear at the top of source files.
+// It can span multiple lines, as shown here.
+
 package rest
 
 import (
@@ -11,13 +14,19 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-const (
-	testTraceHeader = "X-Trace-ID"
-	testCreatedNum  = 42
+type (
+	// customTraceID provides a stringer-backed trace identifier.
+	customTraceID struct{ id string }
 )
 
-type customTraceID struct{ id string }
+const (
+	// testTraceHeader names the trace identifier header.
+	testTraceHeader = "X-Trace-ID"
+	// testCreatedNum is the identifier in the created response fixture.
+	testCreatedNum = 42
+)
 
+// String returns the trace identifier.
 func (t customTraceID) String() string { return t.id }
 
 func TestResponseHeaders_SuccessResponses(t *testing.T) {
@@ -33,9 +42,10 @@ func TestResponseHeaders_SuccessResponses(t *testing.T) {
 		w := executeGet(t, r, "/ok")
 		assert.Equal(t, http.StatusOK, w.Code)
 		assert.Equal(t, "hello", w.Header().Get("X-String-Header"))
-		assert.Equal(t, "trace-123", w.Header().Get(testTraceHeader))
+		assert.Equal(t, "trace-123", w.Header().Get("X-Trace-Id"))
 
 		var body SuccessResponse[string]
+
 		require.NoError(t, json.Unmarshal(w.Body.Bytes(), &body))
 		assert.Equal(t, "data-val", body.Data)
 		assert.True(t, body.Success)
@@ -64,7 +74,7 @@ func TestResponseHeaders_SuccessResponses(t *testing.T) {
 
 		w := executeGet(t, r, "/accepted")
 		assert.Equal(t, http.StatusAccepted, w.Code)
-		assert.Equal(t, "task-99", w.Header().Get("X-Task-ID"))
+		assert.Equal(t, "task-99", w.Header().Get("X-Task-Id"))
 	})
 }
 
@@ -79,13 +89,13 @@ func TestResponseHeaders_NoContent(t *testing.T) {
 		})
 
 		w := httptest.NewRecorder()
-		req, err := http.NewRequest(http.MethodDelete, "/no-content", nil)
+		req, err := http.NewRequestWithContext(t.Context(), http.MethodDelete, "/no-content", http.NoBody)
 		require.NoError(t, err)
 		r.ServeHTTP(w, req)
 
 		assert.Equal(t, http.StatusNoContent, w.Code)
 		assert.Equal(t, "deleted", w.Header().Get("X-Action"))
-		assert.Equal(t, "del-77", w.Header().Get(testTraceHeader))
+		assert.Equal(t, "del-77", w.Header().Get("X-Trace-Id"))
 		assert.Empty(t, w.Body.String())
 	})
 }

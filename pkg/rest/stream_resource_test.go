@@ -1,3 +1,6 @@
+// This is the text that must appear at the top of source files.
+// It can span multiple lines, as shown here.
+
 package rest
 
 import (
@@ -11,37 +14,52 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-const testResourcePayload = "payload"
+type (
+	// spyCloser records reads and closes while forwarding reads to its reader.
+	spyCloser struct {
+		reader io.Reader
+		err    error
+		closed bool
+		reads  int
+		closes int
+	}
+
+	// errReader always returns its configured read error.
+	errReader struct{ err error }
+)
+
+const (
+	// testResourcePayload is the body used in resource lifecycle tests.
+	testResourcePayload = "payload"
+)
 
 var (
-	errStreamReadFailed  = errors.New("stream read failed")
+	// errStreamReadFailed is the simulated read failure.
+	errStreamReadFailed = errors.New("stream read failed")
+	// errStreamCloseFailed is the simulated close failure.
 	errStreamCloseFailed = errors.New("stream close failed")
 )
 
-type spyCloser struct {
-	reader io.Reader
-	err    error
-	closed bool
-	reads  int
-	closes int
-}
-
+// Read records a read and forwards it unless the stream is closed.
 func (s *spyCloser) Read(p []byte) (int, error) {
 	if s.closed {
 		return 0, io.ErrClosedPipe
 	}
+
 	s.reads++
+
 	return s.reader.Read(p)
 }
 
+// Close records closure and returns the configured error.
 func (s *spyCloser) Close() error {
 	s.closed = true
 	s.closes++
+
 	return s.err
 }
 
-type errReader struct{ err error }
-
+// Read always returns the configured error.
 func (e errReader) Read([]byte) (int, error) { return 0, e.err }
 
 func TestStream_CloseOnWrite(t *testing.T) {
@@ -92,6 +110,7 @@ func TestStream_ReadAndCloseErrorRecorded(t *testing.T) {
 func TestStream_NilWriter(t *testing.T) {
 	spy := &spyCloser{reader: strings.NewReader(testResourcePayload)}
 	c, _ := newTestContext()
+
 	c.Writer = nil
 	assert.NotPanics(t, func() { Stream(http.StatusOK, spy).Write(c) })
 	assert.True(t, spy.closed)

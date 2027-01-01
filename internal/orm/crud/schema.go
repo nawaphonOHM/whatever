@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package crud
 
 import (
@@ -7,21 +9,26 @@ import (
 	"github.com/nawaphonOHM/whatever/v3/internal/orm/schema"
 )
 
-func (r *Repository[T]) CreateSchema(ctx context.Context) error {
-	statements, err := schema.NewCreateTableBuilder(r.metadata, r.dialect).Build()
+// CreateSchema executes the table and index creation statements in a transaction.
+func (repo *Repository[T]) CreateSchema(ctx context.Context) error {
+	statements, err := schema.NewCreateTableBuilder(repo.metadata, repo.dialect).Build()
 	if err != nil {
 		return err
 	}
-	return r.write(ctx, func(txCtx context.Context) error {
-		return executeSchemaStatements(txCtx, r.executor, statements)
+
+	return repo.write(ctx, func(txCtx context.Context) error {
+		return executeSchemaStatements(txCtx, repo.executor, statements)
 	})
 }
 
+// executeSchemaStatements executes each schema statement in order, stopping on error.
 func executeSchemaStatements(ctx context.Context, executor contracts.Executor, statements []string) error {
 	for _, statement := range statements {
-		if _, err := executor.Exec(ctx, statement); err != nil {
+		_, err := executor.Exec(ctx, statement)
+		if err != nil {
 			return err
 		}
 	}
+
 	return nil
 }

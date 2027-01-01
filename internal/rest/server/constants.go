@@ -1,20 +1,28 @@
+// This is the text that must appear at the top of source files.
+
 package server
 
-import "errors"
-
-const (
-	pathSeparator    = "/"
-	defaultAPIPrefix = "/api"
-
-	minStructuredDateUnixSeconds int64 = -999_999_999_999_999
-	maxStructuredDateUnixSeconds int64 = 999_999_999_999_999
-	maxStructuredDateNanoseconds       = 999_999_999
+import (
+	"errors"
 )
 
-// Reserved path constants for framework-managed health probes.
 const (
+	// pathSeparator separates URL path segments.
+	pathSeparator = "/"
+	// defaultAPIPrefix is prepended to standard API routes.
+	defaultAPIPrefix = "/api"
+
+	// minStructuredDateUnixSeconds is the minimum structured-date integer value.
+	minStructuredDateUnixSeconds int64 = -999_999_999_999_999
+	// maxStructuredDateUnixSeconds is the maximum structured-date integer value.
+	maxStructuredDateUnixSeconds int64 = 999_999_999_999_999
+	// maxStructuredDateNanoseconds includes the final fractional second at the upper bound.
+	maxStructuredDateNanoseconds = 999_999_999
+
+	// ReservedHealthPath is the framework-managed health probe path.
 	ReservedHealthPath = "/health"
-	ReservedReadyPath  = "/ready"
+	// ReservedReadyPath is the framework-managed readiness probe path.
+	ReservedReadyPath = "/ready"
 )
 
 // Sentinel validation errors.

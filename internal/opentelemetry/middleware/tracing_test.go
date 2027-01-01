@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package middleware
 
 import (
@@ -12,22 +14,6 @@ import (
 	sdktrace "go.opentelemetry.io/otel/sdk/trace"
 	"go.opentelemetry.io/otel/sdk/trace/tracetest"
 )
-
-func runDisabledMiddlewareTest(t *testing.T, cfg *config.Config) {
-	exporter, cleanup := setupTestTracer(t)
-	defer cleanup()
-
-	router := setupTestEngine(Middleware(cfg))
-	router.GET("/test", func(c *gin.Context) {
-		c.Status(http.StatusOK)
-	})
-
-	rec := httptest.NewRecorder()
-	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/test", nil))
-
-	assert.Equal(t, http.StatusOK, rec.Code)
-	assert.Empty(t, getRecordedSpans(t, exporter))
-}
 
 func TestMiddleware_Disabled(t *testing.T) {
 	testCases := []struct {
@@ -62,40 +48,12 @@ func TestMiddleware_TraceMiddlewareAlias(t *testing.T) {
 	})
 
 	rec := httptest.NewRecorder()
-	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/alias", nil))
+	router.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/alias", http.NoBody))
 
 	assert.Equal(t, http.StatusOK, rec.Code)
+
 	spans := getRecordedSpans(t, exporter)
 	require.Len(t, spans, 1)
-}
-
-func buildSkipTestRouter(cfg *config.Config) *gin.Engine {
-	router := setupTestEngine(Middleware(cfg))
-	handler := func(c *gin.Context) { c.Status(http.StatusOK) }
-	router.GET("/health", handler)
-	router.GET("/ready", handler)
-	router.GET("/api/v1/data", handler)
-	return router
-}
-
-func verifySkippedEndpoint(t *testing.T, router *gin.Engine, exporter *tracetest.InMemoryExporter, path string) {
-	rec := httptest.NewRecorder()
-	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
-	assert.Equal(t, http.StatusOK, rec.Code)
-	assert.Empty(t, getRecordedSpans(t, exporter))
-}
-
-func verifyActiveEndpoint(
-	t *testing.T,
-	router *gin.Engine,
-	exporter *tracetest.InMemoryExporter,
-) sdktrace.ReadOnlySpan {
-	rec := httptest.NewRecorder()
-	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/v1/data", nil))
-	assert.Equal(t, http.StatusOK, rec.Code)
-	spans := getRecordedSpans(t, exporter)
-	require.Len(t, spans, 1)
-	return spans[0]
 }
 
 func TestMiddleware_SkipPaths(t *testing.T) {
@@ -113,4 +71,62 @@ func TestMiddleware_SkipPaths(t *testing.T) {
 
 	span := verifyActiveEndpoint(t, router, exporter)
 	assert.Equal(t, "GET /api/v1/data", span.Name())
+}
+
+// runDisabledMiddlewareTest checks that disabled tracing leaves the response uninstrumented.
+func runDisabledMiddlewareTest(t *testing.T, cfg *config.Config) {
+	t.Helper()
+
+	exporter, cleanup := setupTestTracer(t)
+	defer cleanup()
+
+	router := setupTestEngine(Middleware(cfg))
+	router.GET("/test", func(c *gin.Context) {
+		c.Status(http.StatusOK)
+	})
+
+	rec := httptest.NewRecorder()
+	router.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/test", http.NoBody))
+
+	assert.Equal(t, http.StatusOK, rec.Code)
+	assert.Empty(t, getRecordedSpans(t, exporter))
+}
+
+// buildSkipTestRouter registers skipped and traced endpoints.
+func buildSkipTestRouter(cfg *config.Config) *gin.Engine {
+	router := setupTestEngine(Middleware(cfg))
+	handler := func(c *gin.Context) { c.Status(http.StatusOK) }
+	router.GET("/health", handler)
+	router.GET("/ready", handler)
+	router.GET("/api/v1/data", handler)
+
+	return router
+}
+
+// verifySkippedEndpoint checks that a skipped endpoint responds without creating a span.
+func verifySkippedEndpoint(t *testing.T, router *gin.Engine, exporter *tracetest.InMemoryExporter, path string) {
+	t.Helper()
+
+	rec := httptest.NewRecorder()
+	router.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, path, http.NoBody))
+	assert.Equal(t, http.StatusOK, rec.Code)
+	assert.Empty(t, getRecordedSpans(t, exporter))
+}
+
+// verifyActiveEndpoint checks that the active endpoint responds and exports one span.
+func verifyActiveEndpoint(
+	t *testing.T,
+	router *gin.Engine,
+	exporter *tracetest.InMemoryExporter,
+) sdktrace.ReadOnlySpan {
+	t.Helper()
+
+	rec := httptest.NewRecorder()
+	router.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/v1/data", http.NoBody))
+	assert.Equal(t, http.StatusOK, rec.Code)
+
+	spans := getRecordedSpans(t, exporter)
+	require.Len(t, spans, 1)
+
+	return spans[0]
 }

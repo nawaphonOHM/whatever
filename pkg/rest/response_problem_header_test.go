@@ -1,3 +1,6 @@
+// This is the text that must appear at the top of source files.
+// It can span multiple lines, as shown here.
+
 package rest
 
 import (
@@ -9,8 +12,11 @@ import (
 )
 
 const (
-	testProbResourceNum  = 404
-	testProbRetryAfter   = 120
+	// testProbResourceNum is the missing resource number fixture.
+	testProbResourceNum = 404
+	// testProbRetryAfter is the retry delay fixture in seconds.
+	testProbRetryAfter = 120
+	// testHeaderRetryAfter names the retry delay header.
 	testHeaderRetryAfter = "X-Retry-After"
 )
 
@@ -29,9 +35,9 @@ func TestResponseHeaders_ProblemResponses(t *testing.T) {
 		w := executeGet(t, r, "/not-found")
 		assert.Equal(t, http.StatusNotFound, w.Code)
 		assert.Equal(t, MediaTypeProblemJSON, w.Header().Get("Content-Type"))
-		assert.Equal(t, "item-404", w.Header().Get("X-Resource-ID"))
+		assert.Equal(t, "item-404", w.Header().Get("X-Resource-Id"))
 		assert.Equal(t, "404", w.Header().Get("X-Resource-Num"))
-		assert.Equal(t, "trace-404", w.Header().Get(testTraceHeader))
+		assert.Equal(t, "trace-404", w.Header().Get("X-Trace-Id"))
 	})
 
 	t.Run("BadRequest with custom headers", func(t *testing.T) {
@@ -53,7 +59,9 @@ func TestResponseHeaders_ProblemResponses(t *testing.T) {
 	testOtherProblemResponsesWithHeaders(t)
 }
 
+// testOtherProblemResponsesWithHeaders checks headers on authentication and error responses.
 func testOtherProblemResponsesWithHeaders(t *testing.T) {
+	t.Helper()
 	t.Run("Auth and Server Error problem helpers with headers", func(t *testing.T) {
 		r := setupTestRouter()
 		r.GET("/unauth", func(c *gin.Context) {
@@ -69,7 +77,7 @@ func testOtherProblemResponsesWithHeaders(t *testing.T) {
 
 		wUnauth := executeGet(t, r, "/unauth")
 		assert.Equal(t, http.StatusUnauthorized, wUnauth.Code)
-		assert.Equal(t, "Bearer", wUnauth.Header().Get("WWW-Authenticate"))
+		assert.Equal(t, "Bearer", wUnauth.Header().Get("Www-Authenticate"))
 
 		wErr := executeGet(t, r, "/server-err")
 		assert.Equal(t, http.StatusInternalServerError, wErr.Code)

@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package expr
 
 import (
@@ -7,46 +9,62 @@ import (
 	"github.com/nawaphonOHM/whatever/v3/internal/orm/table"
 )
 
-func initializeSet[T contracts.TypedTable](s *Set, metadata *table.Metadata[T]) {
-	if s.dialect == nil {
-		s.setError(contracts.ErrInvalidDialect)
+// initializeSet validates the dialect and binds the table metadata.
+func initializeSet[T contracts.TypedTable](set *Set, metadata *table.Metadata[T]) {
+	if set.dialect == nil {
+		set.setError(contracts.ErrInvalidDialect)
+
 		return
 	}
-	s.initializeArguments()
+
+	set.initializeArguments()
+
 	if metadata == nil {
-		s.setError(contracts.ErrInvalidInstance)
+		set.setError(contracts.ErrInvalidInstance)
+
 		return
 	}
-	s.bindMetadata(metadata.QualifiedName(), metadata.Mapping())
+
+	set.bindMetadata(metadata.QualifiedName(), metadata.Mapping())
 }
 
-func (s *Set) initializeArguments() {
-	if s.cond.Args == nil {
-		s.cond.Args = &sqlbuilder.Args{Flavor: s.dialect.Flavor()}
+// initializeArguments shares the dialect flavor with the condition's arguments.
+func (set *Set) initializeArguments() {
+	if set.cond.Args == nil {
+		set.cond.Args = &sqlbuilder.Args{Flavor: set.dialect.Flavor()}
 	}
-	s.cond.Args.Flavor = s.dialect.Flavor()
+
+	set.cond.Args.Flavor = set.dialect.Flavor()
 }
 
-func (s *Set) bindMetadata(name contracts.QualifiedName, mapping *fieldmap.Mapping) {
+// bindMetadata checks the table name and mapping before storing them.
+func (set *Set) bindMetadata(name contracts.QualifiedName, mapping *fieldmap.Mapping) {
 	if !validQualifiedName(name) {
-		s.setError(contracts.ErrInvalidTableName)
+		set.setError(contracts.ErrInvalidTableName)
+
 		return
 	}
+
 	if !hasMappedFields(mapping) {
-		s.setError(contracts.ErrInvalidInstance)
+		set.setError(contracts.ErrInvalidInstance)
+
 		return
 	}
-	s.tableName = name
-	s.mapping = mapping
+
+	set.tableName = name
+	set.mapping = mapping
 }
 
+// hasMappedFields reports whether the mapping contains at least one field.
 func hasMappedFields(mapping *fieldmap.Mapping) bool {
 	return mapping != nil && mapping.Len() > 0
 }
 
+// validQualifiedName accepts a simple table name and an optional simple schema.
 func validQualifiedName(name contracts.QualifiedName) bool {
 	if !expressionIdentifierPattern.MatchString(name.Table) {
 		return false
 	}
+
 	return name.Schema == "" || expressionIdentifierPattern.MatchString(name.Schema)
 }

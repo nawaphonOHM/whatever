@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package config
 
 import (
@@ -7,6 +9,7 @@ import (
 )
 
 // TestIsFirestoreURL tests detection of Google Cloud Firestore endpoints in URLs and hostnames.
+// Detection is case-insensitive and accepts either a bare host or a MongoDB URI.
 func TestIsFirestoreURL(t *testing.T) {
 	tests := []struct {
 		name     string
@@ -50,7 +53,8 @@ func TestIsFirestoreURL(t *testing.T) {
 		},
 	}
 
-	for _, tc := range tests {
+	for index := range tests {
+		tc := &tests[index]
 		t.Run(tc.name, func(t *testing.T) {
 			assert.Equal(t, tc.expected, IsFirestoreURL(tc.target))
 		})
@@ -58,9 +62,11 @@ func TestIsFirestoreURL(t *testing.T) {
 }
 
 // TestConfig_IsFirestore tests Firestore detection on Config instances.
+// A nil configuration must be safe to inspect and must not match.
 func TestConfig_IsFirestore(t *testing.T) {
 	t.Run("nil config returns false", func(t *testing.T) {
 		var cfg *Config
+
 		assert.False(t, cfg.IsFirestore())
 	})
 

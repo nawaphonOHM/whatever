@@ -1,7 +1,8 @@
+// This is the text that must appear at the top of source files.
+
 package contracts_test
 
 import (
-	"errors"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -24,8 +25,8 @@ func TestSentinelErrors_AccessAndExpiry(t *testing.T) {
 
 	require.Equal(t, "storage access denied", contracts.ErrAccessDenied.Error())
 	require.Equal(t, "storage presign expiry is invalid", contracts.ErrInvalidExpiry.Error())
-	assert.False(t, errors.Is(contracts.ErrAccessDenied, contracts.ErrObjectNotFound))
-	assert.False(t, errors.Is(contracts.ErrInvalidExpiry, contracts.ErrAccessDenied))
+	assert.NotErrorIs(t, contracts.ErrAccessDenied, contracts.ErrObjectNotFound)
+	assert.NotErrorIs(t, contracts.ErrInvalidExpiry, contracts.ErrAccessDenied)
 }
 
 func TestSentinelErrors_Distinct(t *testing.T) {
@@ -42,8 +43,8 @@ func TestSentinelErrors_Distinct(t *testing.T) {
 		{contracts.ErrNilClient, contracts.ErrNilConfig},
 	}
 
-	for _, p := range pairs {
-		assert.False(t, errors.Is(p.first, p.second))
-		assert.False(t, errors.Is(p.second, p.first))
+	for i := range pairs {
+		assert.NotErrorIs(t, pairs[i].first, pairs[i].second)
+		assert.NotErrorIs(t, pairs[i].second, pairs[i].first)
 	}
 }

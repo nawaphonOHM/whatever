@@ -1,3 +1,7 @@
+/*
+This is the text that must appear at the top of source files.
+*/
+
 package core_test
 
 import (
@@ -23,7 +27,8 @@ func TestSeverityFromLevel(t *testing.T) {
 		{"error", core.GCPSeverityError, config.SlogLevelError},
 		{"fatal", core.GCPSeverityCritical, config.SlogLevelFatal},
 	}
-	for _, tt := range tests {
+	for i := range tests {
+		tt := &tests[i]
 		t.Run(tt.name, func(t *testing.T) {
 			assert.Equal(t, tt.expected, core.SeverityFromLevel(tt.level))
 		})
@@ -41,7 +46,8 @@ func TestParseGCPSeveritySpecial(t *testing.T) {
 		{"emergency", core.GCPSeverityEmergency},
 		{"emerg", core.GCPSeverityEmergency},
 	}
-	for _, tt := range tests {
+	for i := range tests {
+		tt := &tests[i]
 		t.Run(tt.input, func(t *testing.T) {
 			assert.Equal(t, tt.expected, core.ParseGCPSeverity(tt.input))
 		})
@@ -61,7 +67,8 @@ func TestParseGCPSeverityStandard(t *testing.T) {
 		{"", core.GCPSeverityDefault},
 		{"invalid", core.GCPSeverityDefault},
 	}
-	for _, tt := range tests {
+	for i := range tests {
+		tt := &tests[i]
 		t.Run(tt.input, func(t *testing.T) {
 			assert.Equal(t, tt.expected, core.ParseGCPSeverity(tt.input))
 		})

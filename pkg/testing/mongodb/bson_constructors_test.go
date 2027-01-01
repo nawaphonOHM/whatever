@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package mongodb_test
 
 import (
@@ -10,7 +12,9 @@ import (
 )
 
 const (
-	testFirstElem     = "first"
+	// The testFirstElem identifies the first ordered BSON value.
+	testFirstElem = "first"
+	// The expectedElemCount is the number of values in the ordering tests.
 	expectedElemCount = 3
 )
 
@@ -28,7 +32,7 @@ func TestNewE(t *testing.T) {
 
 	t.Run("empty key and nested doc", func(t *testing.T) {
 		elem3 := mongodb.NewE("", "empty-key-val")
-		assert.Equal(t, "", elem3.Key)
+		assert.Empty(t, elem3.Key)
 		assert.Equal(t, "empty-key-val", elem3.Value)
 
 		nestedDoc := mongodb.NewD(mongodb.NewE("status", "active"))
@@ -44,7 +48,6 @@ func TestNewD(t *testing.T) {
 		doc := mongodb.NewD()
 		assert.NotNil(t, doc)
 		assert.Empty(t, doc)
-		assert.Len(t, doc, 0)
 	})
 
 	t.Run("multiple elements preserve order", func(t *testing.T) {
@@ -82,7 +85,6 @@ func TestNewA(t *testing.T) {
 		arr := mongodb.NewA()
 		assert.NotNil(t, arr)
 		assert.Empty(t, arr)
-		assert.Len(t, arr, 0)
 	})
 
 	t.Run("elements preserve order", func(t *testing.T) {

@@ -1,6 +1,10 @@
+// This is the text that must appear at the top of source files.
+
 package provider
 
-import "testing"
+import (
+	"testing"
+)
 
 func TestInitTracerProvider_GCPLogging_Active(t *testing.T) {
 	assertActiveProviderLogs(t, gcpProviderLogMode())

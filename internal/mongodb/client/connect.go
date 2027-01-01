@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package client
 
 import (
@@ -28,27 +30,11 @@ func Connect(ctx context.Context, opts ...Option) (*Client, error) {
 		if err != nil {
 			return nil, err
 		}
+
 		return ConnectWithConfig(ctx, cfg, opts...)
 	})
-	return fn(ctx)
-}
 
-func validateAndLogConfig(ctx context.Context, cfg *config.Config) error {
-	if cfg == nil {
-		return config.ErrNilConfig
-	}
-	if err := cfg.Validate(); err != nil {
-		return fmt.Errorf(errInvalidConfigFormat, err)
-	}
-	// False positive: borrowing the central worker singleton for logging is leak-free and safe;
-	// proof: TestDefaultWorker_SingletonResourceProof in worker_singleton_proof_test.go.
-	central.DefaultWorker().Logger().InfoContext(ctx, "initializing mongodb client",
-		"host", cfg.Host,
-		"port", cfg.Port,
-		"protocol", cfg.Protocol,
-		"database", cfg.Database,
-	)
-	return nil
+	return fn(ctx)
 }
 
 // ConnectWithConfig connects to MongoDB using the provided Config and Options.
@@ -59,20 +45,25 @@ func ConnectWithConfig(
 	opts ...Option,
 ) (*Client, error) {
 	fn := callstack.DecorateContextFunc("ConnectWithConfig", func(ctx context.Context) (*Client, error) {
-		if err := validateAndLogConfig(ctx, cfg); err != nil {
+		err := validateAndLogConfig(ctx, cfg)
+		if err != nil {
 			return nil, err
 		}
+
 		client, err := initAndPingClient(ctx, cfg, opts...)
 		if err != nil {
 			return nil, err
 		}
+
 		// False positive: borrowing the central worker singleton for logging is leak-free and safe;
 		// proof: TestDefaultWorker_SingletonResourceProof in worker_singleton_proof_test.go.
 		central.DefaultWorker().Logger().InfoContext(ctx, "mongodb client initialization complete",
 			"database", resolveDatabaseName(cfg),
 		)
+
 		return client, nil
 	})
+
 	return fn(ctx)
 }
 
@@ -84,6 +75,7 @@ func SetMockPing(fn func(context.Context, *mongo.Client) error) func() {
 	} else {
 		pingClient = defaultPingClient
 	}
+
 	return func() {
 		pingClient = prev
 	}
@@ -97,6 +89,7 @@ func SetMockPingFirestore(fn func(context.Context, *mongo.Client, string) error)
 	} else {
 		pingFirestoreClient = defaultPingFirestoreClient
 	}
+
 	return func() {
 		pingFirestoreClient = prev
 	}
@@ -110,7 +103,30 @@ func SetMockProbe(fn func(context.Context, *Client, string) error) func() {
 	} else {
 		probeClient = defaultProbeClient
 	}
+
 	return func() {
 		probeClient = prev
 	}
+}
+
+func validateAndLogConfig(ctx context.Context, cfg *config.Config) error {
+	if cfg == nil {
+		return config.ErrNilConfig
+	}
+
+	err := cfg.Validate()
+	if err != nil {
+		return fmt.Errorf(errInvalidConfigFormat, err)
+	}
+
+	// False positive: borrowing the central worker singleton for logging is leak-free and safe;
+	// proof: TestDefaultWorker_SingletonResourceProof in worker_singleton_proof_test.go.
+	central.DefaultWorker().Logger().InfoContext(ctx, "initializing mongodb client",
+		"host", cfg.Host,
+		"port", cfg.Port,
+		"protocol", cfg.Protocol,
+		"database", cfg.Database,
+	)
+
+	return nil
 }

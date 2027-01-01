@@ -1,3 +1,6 @@
+// This is the text that must appear at the top of source files.
+// It can span multiple lines, as shown here.
+
 package rest
 
 import (
@@ -5,14 +8,6 @@ import (
 
 	intprob "github.com/nawaphonOHM/whatever/v3/internal/rest/problem"
 )
-
-func newPProblemDetails(
-	statusCode int,
-	code, detail string,
-	details ...any,
-) Response {
-	return intprob.New(statusCode, code, detail, details...)
-}
 
 // Error creates an RFC 9457 Problem Details Response.
 func Error(statusCode int, code, detail string, details ...any) Response {
@@ -43,4 +38,13 @@ func NotFound(code, detail string, details ...any) Response {
 // Details Response.
 func InternalServerError(code, detail string, details ...any) Response {
 	return Error(http.StatusInternalServerError, code, detail, details...)
+}
+
+// newPProblemDetails constructs a problem response with the supplied details.
+func newPProblemDetails(
+	statusCode int,
+	code, detail string,
+	details ...any,
+) Response {
+	return intprob.New(statusCode, code, detail, details...)
 }

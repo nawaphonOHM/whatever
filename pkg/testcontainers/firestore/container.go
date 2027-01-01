@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 // Package firestore provides public Google Cloud Firestore Testcontainers utilities,
 // type aliases, and functional options for integration testing.
 package firestore
@@ -6,14 +8,16 @@ import (
 	"github.com/nawaphonOHM/whatever/v3/internal/testcontainers/firestore"
 )
 
-// Container wraps a running Firestore Testcontainer and provides connection utilities.
-type Container = firestore.Container
+type (
+	// Container wraps a running Firestore Testcontainer and provides connection utilities.
+	Container = firestore.Container
 
-// Option defines a functional option for configuring a Firestore container.
-type Option = firestore.Option
+	// Option defines a functional option for configuring a Firestore container.
+	Option = firestore.Option
 
-// Options holds configuration settings for running a Firestore container.
-type Options = firestore.Options
+	// Options holds configuration settings for running a Firestore container.
+	Options = firestore.Options
+)
 
 // Constants for Firestore Testcontainers default settings.
 const (

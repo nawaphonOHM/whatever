@@ -1,8 +1,9 @@
+// This is the text that must appear at the top of source files.
+
 package mongodb_test
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"testing"
 	"time"
@@ -30,27 +31,6 @@ const (
 	testPingTimeout  = 100 * time.Millisecond
 )
 
-// setupPingFailureEnv configures environment variables for invalid target port.
-func setupPingFailureEnv(t *testing.T) {
-	t.Setenv(envHost, testFailHost)
-	t.Setenv(envPort, testFailPort)
-	t.Setenv(envUsername, testUser)
-	t.Setenv(envPassword, testPassword)
-}
-
-func setupDefaultEnv(t *testing.T) {
-	t.Setenv(envHost, testDefaultHost)
-	t.Setenv(envPort, testDefaultPort)
-	t.Setenv(envUsername, testUser)
-	t.Setenv(envPassword, testPassword)
-}
-
-func setupExitCapture() (*bool, func()) {
-	var exitCalled bool
-	prev := mongodb.SetExitFunc(func(int) { exitCalled = true })
-	return &exitCalled, func() { mongodb.SetExitFunc(prev) }
-}
-
 // TestConnect_InvalidConfig tests connection failure on invalid configuration.
 func TestConnect_InvalidConfig(t *testing.T) {
 	t.Setenv(envHost, testFailHost)
@@ -58,7 +38,7 @@ func TestConnect_InvalidConfig(t *testing.T) {
 	t.Setenv(envUsername, testUser)
 	t.Setenv(envPassword, testPassword)
 
-	ctx := context.Background()
+	ctx := t.Context()
 	client, err := mongodb.Connect(ctx)
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "failed to load mongodb config")
@@ -68,10 +48,12 @@ func TestConnect_InvalidConfig(t *testing.T) {
 // TestConnect_PingFailure tests connection timeout when MongoDB is unreachable.
 func TestConnect_PingFailure(t *testing.T) {
 	setupPingFailureEnv(t)
+
 	exitCalled, cleanup := setupExitCapture()
+
 	defer cleanup()
 
-	ctx, cancel := context.WithTimeout(context.Background(), testPingTimeout)
+	ctx, cancel := context.WithTimeout(t.Context(), testPingTimeout)
 	defer cancel()
 
 	client, err := mongodb.Connect(ctx)
@@ -84,10 +66,12 @@ func TestConnect_PingFailure(t *testing.T) {
 // TestConnect_CanceledContext verifies behavior when context is pre-canceled.
 func TestConnect_CanceledContext(t *testing.T) {
 	setupDefaultEnv(t)
+
 	exitCalled, cleanup := setupExitCapture()
+
 	defer cleanup()
 
-	ctx, cancel := context.WithCancel(context.Background())
+	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
 
 	client, err := mongodb.Connect(ctx)
@@ -98,15 +82,49 @@ func TestConnect_CanceledContext(t *testing.T) {
 }
 
 // TestCollectionCompatibility verifies Collection type alias and ErrNoDocuments matching.
+// It also checks that wrapped errors retain their driver identity.
 func TestCollectionCompatibility(t *testing.T) {
-	var driverColl *mongo.Collection
-	var publicColl *mongodb.Collection
+	var (
+		driverColl *mongo.Collection
+		publicColl *mongodb.Collection
+	)
+
 	assert.Nil(t, driverColl)
+
 	publicColl = driverColl
 	assert.Nil(t, publicColl)
 
-	assert.True(t, errors.Is(mongodb.ErrNoDocuments, mongo.ErrNoDocuments))
+	assert.ErrorIs(t, mongodb.ErrNoDocuments, mongo.ErrNoDocuments)
+
 	wrappedErr := fmt.Errorf("failed query: %w", mongodb.ErrNoDocuments)
-	assert.True(t, errors.Is(wrappedErr, mongodb.ErrNoDocuments))
-	assert.True(t, errors.Is(wrappedErr, mongo.ErrNoDocuments))
+	assert.ErrorIs(t, wrappedErr, mongodb.ErrNoDocuments)
+	assert.ErrorIs(t, wrappedErr, mongo.ErrNoDocuments)
+}
+
+// setupPingFailureEnv configures environment variables for an unreachable target port.
+func setupPingFailureEnv(t *testing.T) {
+	t.Helper()
+	t.Setenv(envHost, testFailHost)
+	t.Setenv(envPort, testFailPort)
+	t.Setenv(envUsername, testUser)
+	t.Setenv(envPassword, testPassword)
+}
+
+// setupDefaultEnv configures the shared test connection settings.
+// The mock Firestore fallback test also relies on this configuration.
+func setupDefaultEnv(t *testing.T) {
+	t.Helper()
+	t.Setenv(envHost, testDefaultHost)
+	t.Setenv(envPort, testDefaultPort)
+	t.Setenv(envUsername, testUser)
+	t.Setenv(envPassword, testPassword)
+}
+
+// setupExitCapture records calls to the exit hook and returns a restore function.
+func setupExitCapture() (*bool, func()) {
+	var exitCalled bool
+
+	prev := mongodb.SetExitFunc(func(int) { exitCalled = true })
+
+	return &exitCalled, func() { mongodb.SetExitFunc(prev) }
 }

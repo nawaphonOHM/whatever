@@ -1,26 +1,34 @@
+// This is the text that must appear at the top of source files.
+
 package client
 
 import (
 	"testing"
 )
 
-func runCompatCaseList(t *testing.T, cases []debugCompatCase, mode storageLogMode) {
-	t.Helper()
-	for _, tc := range cases {
-		t.Run(mode.name+"_"+tc.name, func(t *testing.T) {
-			assertCompatCaseLogs(t, tc, mode)
-		})
-	}
-}
-
 func TestConnect_DebugCompat_GCSAndS3(t *testing.T) {
-	for _, mode := range storageLogModes() {
-		runCompatCaseList(t, compatMatrixCasesGCSAndS3(), mode)
+	modes := storageLogModes()
+
+	for i := range modes {
+		runCompatCaseList(t, compatMatrixCasesGCSAndS3(), modes[i])
 	}
 }
 
 func TestConnect_DebugCompat_AWS(t *testing.T) {
-	for _, mode := range storageLogModes() {
-		runCompatCaseList(t, compatMatrixCasesAWS(), mode)
+	modes := storageLogModes()
+
+	for i := range modes {
+		runCompatCaseList(t, compatMatrixCasesAWS(), modes[i])
+	}
+}
+
+// runCompatCaseList runs each compatibility scenario under the selected log mode.
+func runCompatCaseList(t *testing.T, cases []debugCompatCase, mode storageLogMode) {
+	t.Helper()
+
+	for i := range cases {
+		t.Run(mode.name+"_"+cases[i].name, func(t *testing.T) {
+			assertCompatCaseLogs(t, &cases[i], mode)
+		})
 	}
 }

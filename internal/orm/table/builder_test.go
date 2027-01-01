@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package table
 
 import (
@@ -8,16 +10,22 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+type (
+	// validRecord is a mapped table fixture with a name and integer key.
+	validRecord struct {
+		Name string `db:"name"`
+		ID   int    `db:"id"`
+	}
+)
+
 const (
-	idField   = "ID"
+	// idField identifies the fixture's key field by its Go name.
+	idField = "ID"
+	// nameField identifies the fixture's name field by its Go name.
 	nameField = "Name"
 )
 
-type validRecord struct {
-	Name string `db:"name"`
-	ID   int    `db:"id"`
-}
-
+// GetTableNameFor returns the fixture's table name.
 func (*validRecord) GetTableNameFor(reflect.Type) string { return "records" }
 
 func TestBuildCreatesValidatedMetadata(t *testing.T) {
@@ -35,6 +43,7 @@ func TestBuildCreatesValidatedMetadata(t *testing.T) {
 func TestBuildReusesMappingForSameType(t *testing.T) {
 	first, err := NewBuilder(&validRecord{}).PrimaryKey(idField).Identity(idField, contracts.IdentityByDefault).Build()
 	require.NoError(t, err)
+
 	second, err := NewBuilder(&validRecord{}).PrimaryKey(idField).Identity(idField, contracts.IdentityByDefault).Build()
 	require.NoError(t, err)
 	require.Same(t, first.Mapping(), second.Mapping())
@@ -47,6 +56,7 @@ func TestBuildRunsChecksWithMappedFields(t *testing.T) {
 	metadata, err := NewBuilder(&validRecord{}).PrimaryKey(idField).Check(func(fields ...*reflect.StructField) bool {
 		called = len(fields) == 2 && fields[0].Name == nameField && fields[1].Name == idField
 		fields[0].Name = "Changed"
+
 		return called
 	}).Build()
 	require.NoError(t, err)
@@ -55,15 +65,17 @@ func TestBuildRunsChecksWithMappedFields(t *testing.T) {
 	require.Equal(t, nameField, metadata.Fields()[0].Name)
 }
 
-func names(fields []reflect.StructField) []string {
-	result := make([]string, 0, len(fields))
-	for _, field := range fields {
-		result = append(result, field.Name)
-	}
-	return result
-}
-
 func TestBuildRejectsUnknownPrimaryKey(t *testing.T) {
 	_, err := NewBuilder(&validRecord{}).PrimaryKey("Missing").Build()
 	require.ErrorIs(t, err, contracts.ErrUnknownField)
+}
+
+// names collects Go field names in their original order.
+func names(fields []reflect.StructField) []string {
+	result := make([]string, 0, len(fields))
+	for index := range fields {
+		result = append(result, fields[index].Name)
+	}
+
+	return result
 }

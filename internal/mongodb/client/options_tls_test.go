@@ -1,7 +1,11 @@
+// This is the text that must appear at the top of source files.
+
 package client
 
 import (
 	"fmt"
+	"net"
+	"strconv"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -18,30 +22,6 @@ const (
 	testUUIDPass = "uuidpass"
 	testUUIDHost = "uuidhost"
 )
-
-// createTLSTestConfig creates a populated test configuration.
-func createTLSTestConfig(protocol string) *config.Config {
-	cfg := config.DefaultConfig()
-	cfg.Host = testTLSHost
-	cfg.Port = testOptionsPort
-	cfg.Username = testTLSUser
-	cfg.Password = testTLSPass
-	cfg.Protocol = protocol
-	cfg.UUIDRepresentation = config.UUIDRepresentationStandard
-	return cfg
-}
-
-// buildUUIDConfig creates a Config with specified UUID representation.
-func buildUUIDConfig(rep string) *config.Config {
-	cfg := config.DefaultConfig()
-	cfg.Host = testUUIDHost
-	cfg.Port = testOptionsPort
-	cfg.Username = testUUIDUser
-	cfg.Password = testUUIDPass
-	cfg.Protocol = config.ProtocolMongoDB
-	cfg.UUIDRepresentation = rep
-	return cfg
-}
 
 // TestBuildClientOptionsWithTLS_Enabled tests options with TLS enabled override.
 func TestBuildClientOptionsWithTLS_Enabled(t *testing.T) {
@@ -89,15 +69,49 @@ func TestBuildClientOptions_UUIDRepresentations(t *testing.T) {
 
 	for _, rep := range testCases {
 		t.Run(rep, func(t *testing.T) {
-			cfg := buildUUIDConfig(rep)
-			clientOpts := BuildClientOptions(cfg)
-			require.NotNil(t, clientOpts)
-
-			expected := fmt.Sprintf(
-				"mongodb://%s:%s@%s:%d/?uuidRepresentation=%s&tls=false",
-				testUUIDUser, testUUIDPass, testUUIDHost, testOptionsPort, rep,
-			)
-			assert.Equal(t, expected, clientOpts.GetURI())
+			assertUUIDRepresentation(t, rep)
 		})
 	}
+}
+
+// createTLSTestConfig creates a populated test configuration.
+func createTLSTestConfig(protocol string) *config.Config {
+	cfg := config.DefaultConfig()
+
+	cfg.Host = testTLSHost
+	cfg.Port = testOptionsPort
+	cfg.Username = testTLSUser
+	cfg.Password = testTLSPass
+	cfg.Protocol = protocol
+	cfg.UUIDRepresentation = config.UUIDRepresentationStandard
+
+	return cfg
+}
+
+// buildUUIDConfig creates a Config with specified UUID representation.
+func buildUUIDConfig(rep string) *config.Config {
+	cfg := config.DefaultConfig()
+
+	cfg.Host = testUUIDHost
+	cfg.Port = testOptionsPort
+	cfg.Username = testUUIDUser
+	cfg.Password = testUUIDPass
+	cfg.Protocol = config.ProtocolMongoDB
+	cfg.UUIDRepresentation = rep
+
+	return cfg
+}
+
+func assertUUIDRepresentation(t *testing.T, rep string) {
+	t.Helper()
+
+	cfg := buildUUIDConfig(rep)
+	clientOpts := BuildClientOptions(cfg)
+	require.NotNil(t, clientOpts)
+
+	expected := fmt.Sprintf(
+		"mongodb://%s:%s@%s/?uuidRepresentation=%s&tls=false",
+		testUUIDUser, testUUIDPass, net.JoinHostPort(testUUIDHost, strconv.Itoa(testOptionsPort)), rep,
+	)
+	assert.Equal(t, expected, clientOpts.GetURI())
 }

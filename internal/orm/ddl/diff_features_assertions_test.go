@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package ddl
 
 import (
@@ -18,6 +20,7 @@ func TestDiffReportsFeatureDrift(t *testing.T) {
 	info := mismatchedFeatureInfo()
 	drifts, err := diffTable(buildFeatureDDLRecord(t), info, fakeDialect{})
 	require.NoError(t, err)
+
 	kinds := driftKinds(drifts)
 	require.Contains(t, kinds, driftIdentity)
 	require.Contains(t, kinds, driftDefault)
@@ -27,8 +30,10 @@ func TestDiffReportsFeatureDrift(t *testing.T) {
 	require.NotEmpty(t, validationDriftErrors(drifts))
 }
 
+// mismatchedFeatureInfo introduces identity, default, index, check, and comment drift.
 func mismatchedFeatureInfo() *catalog.TableInfo {
 	info := matchingFeatureInfo()
+
 	info.Columns[0].Identity = contracts.IdentityByDefault
 	info.Columns[1].HasDefault = false
 	info.Columns[1].Comment = "outdated"
@@ -37,9 +42,11 @@ func mismatchedFeatureInfo() *catalog.TableInfo {
 	info.Checks = nil
 	info.Comment = "outdated"
 	info.PrimaryKeyComment = "outdated"
+
 	return info
 }
 
+// newFeatureProvider supplies catalog metadata for the schema-qualified feature table.
 func newFeatureProvider(info *catalog.TableInfo) *fakeProvider {
 	return &fakeProvider{
 		executor: &fakeExecutor{}, inspector: &fakeInspector{

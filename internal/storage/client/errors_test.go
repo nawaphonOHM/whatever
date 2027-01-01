@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package client_test
 
 import (
@@ -12,9 +14,11 @@ import (
 	"github.com/nawaphonOHM/whatever/v3/internal/storage/contracts"
 )
 
-type dummySmithyError struct {
-	code string
-}
+type (
+	dummySmithyError struct {
+		code string
+	}
+)
 
 func (e dummySmithyError) Error() string { return "smithy error: " + e.code }
 
@@ -74,19 +78,21 @@ func TestClient_ErrorMapping_DirectMapError(t *testing.T) {
 
 	t.Run("smithy error with NoSuchKey", func(t *testing.T) {
 		t.Parallel()
+
 		mapped := client.MapErrorForTest(dummySmithyError{code: "NoSuchKey"})
 		assert.ErrorIs(t, mapped, contracts.ErrObjectNotFound)
 	})
 
 	t.Run("smithy error with NoSuchBucket", func(t *testing.T) {
 		t.Parallel()
+
 		mapped := client.MapErrorForTest(dummySmithyError{code: "NoSuchBucket"})
 		assert.ErrorIs(t, mapped, contracts.ErrBucketNotFound)
 	})
 
 	t.Run("nil error returns nil", func(t *testing.T) {
 		t.Parallel()
-		assert.Nil(t, client.MapErrorForTest(nil))
+		assert.NoError(t, client.MapErrorForTest(nil))
 	})
 
 	t.Run("sentinel error preserved", func(t *testing.T) {

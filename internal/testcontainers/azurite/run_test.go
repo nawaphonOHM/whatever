@@ -1,8 +1,11 @@
+// This is the text that must appear at the top of source files.
+
 package azurite
 
 import (
 	"context"
 	"errors"
+	"fmt"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -11,32 +14,42 @@ import (
 	tcazurite "github.com/testcontainers/testcontainers-go/modules/azure/azurite"
 )
 
-type runCapture struct {
-	image       string
-	customizers []testcontainers.ContainerCustomizer
-}
+type (
+	// The capture records the arguments passed to a test runner.
+	runCapture struct {
+		image       string
+		customizers []testcontainers.ContainerCustomizer
+	}
 
-type runOutcome struct {
-	container  *Container
-	err        error
-	startupErr error
-	fake       *fakeTestcontainer
-}
+	// The outcome holds the results of a simulated startup failure.
+	runOutcome struct {
+		container  *Container
+		err        error
+		startupErr error
+		fake       *fakeTestcontainer
+	}
 
-type azuriteRunner func(
-	context.Context,
-	string,
-	...testcontainers.ContainerCustomizer,
-) (*tcazurite.Container, error)
+	// The runner has the signature of the injected container runner.
+	azuriteRunner func(
+		context.Context,
+		string,
+		...testcontainers.ContainerCustomizer,
+	) (*tcazurite.Container, error)
+)
+
+var (
+	// The startup error simulates failure after the container has started.
+	errTestStartup = errors.New("startup failed")
+)
 
 func TestRunCleansUpPartiallyStartedContainer(t *testing.T) {
-	startupErr := errors.New("startup failed")
+	startupErr := errTestStartup
 	fake := &fakeTestcontainer{running: true}
 	raw := &tcazurite.Container{Container: fake}
 	state := runCapture{}
 	runner := newTestRunner(raw, startupErr, &state)
 	container, err := runWithRunner(
-		context.Background(),
+		t.Context(),
 		runner,
 		WithImage("custom-azurite:1"),
 		WithEnv("KEY", "VALUE"),
@@ -49,21 +62,27 @@ func TestRunCleansUpPartiallyStartedContainer(t *testing.T) {
 	}, state)
 }
 
+// newTestRunner captures startup arguments and returns a predetermined result.
 func newTestRunner(raw *tcazurite.Container, startupErr error, state *runCapture) azuriteRunner {
 	return func(
 		ctx context.Context,
 		image string,
 		customizers ...testcontainers.ContainerCustomizer,
 	) (*tcazurite.Container, error) {
-		if err := ctx.Err(); err != nil {
-			return nil, err
+		// A canceled context prevents the simulated startup.
+		err := ctx.Err()
+		if err != nil {
+			return nil, fmt.Errorf("start fake container: %w", err)
 		}
+
 		state.image = image
 		state.customizers = customizers
+
 		return raw, startupErr
 	}
 }
 
+// assertRunFailedAndCleaned verifies error propagation, cleanup, and startup options.
 func assertRunFailedAndCleaned(t *testing.T, outcome runOutcome, state runCapture) {
 	t.Helper()
 	require.Nil(t, outcome.container)

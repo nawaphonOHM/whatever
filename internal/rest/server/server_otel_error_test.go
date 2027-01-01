@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package server
 
 import (
@@ -9,13 +11,6 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.opentelemetry.io/otel/sdk/trace/tracetest"
 )
-
-// performGet sends a GET request to the given path and returns recorder.
-func performGet(s *Server, path string) *httptest.ResponseRecorder {
-	w := httptest.NewRecorder()
-	s.Engine.ServeHTTP(w, httptest.NewRequest(http.MethodGet, path, nil))
-	return w
-}
 
 // TestServer_OTel_NotFound verifies spans for 404 RFC9457 responses.
 func TestServer_OTel_NotFound(t *testing.T) {
@@ -29,35 +24,12 @@ func TestServer_OTel_MethodNotAllowed(t *testing.T) {
 
 	srv := buildTracedServer(t, DefaultConfig(), itemsBluePrint())
 	w405 := httptest.NewRecorder()
-	srv.Engine.ServeHTTP(w405, httptest.NewRequest(http.MethodPost, "/api/v1/items/1", nil))
+	srv.Engine.ServeHTTP(w405, newBackgroundTestRequest(http.MethodPost, "/api/v1/items/1", nil))
 	assert.Equal(t, http.StatusMethodNotAllowed, w405.Code)
 
 	spans := exporter.GetSpans().Snapshots()
 	require.Len(t, spans, 1)
 	assert.Equal(t, "POST", spans[0].Name())
-}
-
-func assertErrorSpan(t *testing.T, method, path string, status int) {
-	t.Helper()
-	exporter, cleanup := setupTestTracer(t)
-	defer cleanup()
-
-	srv := buildTracedServer(t, DefaultConfig(), itemsBluePrint())
-	w := httptest.NewRecorder()
-	srv.Engine.ServeHTTP(w, httptest.NewRequest(method, path, nil))
-	assert.Equal(t, status, w.Code)
-	assertRecordedErrorSpan(t, exporter, method)
-}
-
-func assertRecordedErrorSpan(
-	t *testing.T,
-	exporter *tracetest.InMemoryExporter,
-	method string,
-) {
-	t.Helper()
-	spans := exporter.GetSpans().Snapshots()
-	require.Len(t, spans, 1)
-	assert.Equal(t, method, spans[0].Name())
 }
 
 // TestServer_OTel_DisabledTelemetry verifies disabled telemetry creates no spans.
@@ -66,7 +38,9 @@ func TestServer_OTel_DisabledTelemetry(t *testing.T) {
 	defer cleanup()
 
 	cfg := DefaultConfig()
+
 	cfg.OTel.Enabled = false
+
 	srv := buildTracedServer(t, cfg, itemsBluePrint())
 
 	w := performGet(srv, "/api/v1/items/42")
@@ -94,16 +68,58 @@ func TestServer_OTel_CustomSkipPaths(t *testing.T) {
 	assert.Empty(t, exporter.GetSpans().Snapshots())
 
 	assert.Equal(t, http.StatusOK, performGet(srv, "/api/v1/items/real").Code)
+
 	spans := exporter.GetSpans().Snapshots()
 	require.Len(t, spans, 1)
 	assert.Equal(t, "GET /api/v1/items/:id", spans[0].Name())
 }
 
+// performGet sends a GET request to the given path and returns recorder.
+func performGet(s *Server, path string) *httptest.ResponseRecorder {
+	w := httptest.NewRecorder()
+	s.Engine.ServeHTTP(w, newBackgroundTestRequest(http.MethodGet, path, nil))
+
+	return w
+}
+
+// assertErrorSpan checks the response status and recorded span for an error request.
+func assertErrorSpan(t *testing.T, method, path string, status int) {
+	t.Helper()
+
+	exporter, cleanup := setupTestTracer(t)
+
+	defer cleanup()
+
+	srv := buildTracedServer(t, DefaultConfig(), itemsBluePrint())
+	w := httptest.NewRecorder()
+	srv.Engine.ServeHTTP(w, newBackgroundTestRequest(method, path, nil))
+	assert.Equal(t, status, w.Code)
+	assertRecordedErrorSpan(t, exporter, method)
+}
+
+// assertRecordedErrorSpan checks that one span named after the request method was recorded.
+func assertRecordedErrorSpan(
+	t *testing.T,
+	exporter *tracetest.InMemoryExporter,
+	method string,
+) {
+	t.Helper()
+
+	spans := exporter.GetSpans().Snapshots()
+	require.Len(t, spans, 1)
+	assert.Equal(t, method, spans[0].Name())
+}
+
+// buildCustomSkipServer creates a traced server with a custom skipped path.
 func buildCustomSkipServer(t *testing.T) (*tracetest.InMemoryExporter, func(), *Server) {
 	t.Helper()
+
 	exporter, cleanup := setupTestTracer(t)
 	cfg := DefaultConfig()
+
 	cfg.OTel.SkipPaths = []string{"/api/v1/items/skip"}
+
 	srv := buildTracedServer(t, cfg, itemsBluePrint())
+
 	return exporter, cleanup, srv
 }

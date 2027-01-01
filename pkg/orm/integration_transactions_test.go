@@ -1,5 +1,7 @@
 //go:build testcontainers
 
+// This is the text that must appear at the top of source files.
+
 package orm_test
 
 import (
@@ -12,8 +14,10 @@ import (
 )
 
 var (
+	// errTransactionRollback forces the outer transaction to roll back.
 	errTransactionRollback = errors.New("rollback transaction")
-	errSavepointRollback   = errors.New("rollback savepoint")
+	// errSavepointRollback forces the nested transaction to roll back.
+	errSavepointRollback = errors.New("rollback savepoint")
 )
 
 func TestPostgresTransactionCommitsAndRollsBack(t *testing.T) {
@@ -21,6 +25,7 @@ func TestPostgresTransactionCommitsAndRollsBack(t *testing.T) {
 	committed := &integrationRecord{Name: "Committed", Age: integrationInsertedAge}
 	require.NoError(t, commitRecord(ctx, client, repository, committed))
 	require.NotZero(t, committed.ID)
+
 	rolledBack := &integrationRecord{Name: "Rolled back", Age: integrationInsertedAge}
 	err := rollbackRecord(ctx, client, repository, rolledBack)
 	require.ErrorIs(t, err, errTransactionRollback)
@@ -38,12 +43,13 @@ func TestPostgresNestedTransactionUsesSavepoint(t *testing.T) {
 	assertRecordExists(t, ctx, repository, records.after.ID)
 }
 
-func newTransactionRepository(
-	t *testing.T,
-) (context.Context, *orm.Client, *orm.Repository[*integrationRecord]) {
+// newTransactionRepository starts a client and creates the transaction test table.
+func newTransactionRepository(t *testing.T) (context.Context, *orm.Client, *orm.Repository[*integrationRecord]) {
 	t.Helper()
+
 	ctx, client := startIntegrationClient(t)
 	repository := newIntegrationRepository(t, client)
 	require.NoError(t, repository.CreateSchema(ctx))
+
 	return ctx, client, repository
 }

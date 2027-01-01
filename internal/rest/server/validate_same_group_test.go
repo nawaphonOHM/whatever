@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package server
 
 import (
@@ -8,14 +10,34 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-type sameGroupCase struct {
-	name          string
-	expectedPaths []string
-	regs          []*contracts.RRestAPIRegistration
+type (
+	// sameGroupCase pairs homogeneous registrations with their expected paths.
+	sameGroupCase struct {
+		name          string
+		expectedPaths []string
+		regs          []*contracts.RRestAPIRegistration
+	}
+)
+
+// TestValidateRegistrations_SameGroupPasses ensures homogeneous groups pass validation.
+func TestValidateRegistrations_SameGroupPasses(t *testing.T) {
+	for _, tt := range sameGroupCases() {
+		t.Run(tt.name, func(t *testing.T) {
+			routes, err := validateRegistrations(tt.regs)
+			require.NoError(t, err)
+			require.Len(t, routes, len(tt.expectedPaths))
+
+			for i, exp := range tt.expectedPaths {
+				assert.Equal(t, exp, routes[i].Path)
+			}
+		})
+	}
 }
 
+// sameGroupCases lists standard, default and raw homogeneous registration cases.
 func sameGroupCases() []*sameGroupCase {
 	std, raw := contracts.APIGroupStandard, contracts.APIGroupRaw
+
 	return []*sameGroupCase{
 		{
 			name: "two standard groups",
@@ -41,19 +63,5 @@ func sameGroupCases() []*sameGroupCase {
 			},
 			expectedPaths: []string{"/custom/hooks/event", "/metrics/collector"},
 		},
-	}
-}
-
-// TestValidateRegistrations_SameGroupPasses ensures homogeneous groups pass validation.
-func TestValidateRegistrations_SameGroupPasses(t *testing.T) {
-	for _, tt := range sameGroupCases() {
-		t.Run(tt.name, func(t *testing.T) {
-			routes, err := validateRegistrations(tt.regs)
-			require.NoError(t, err)
-			require.Len(t, routes, len(tt.expectedPaths))
-			for i, exp := range tt.expectedPaths {
-				assert.Equal(t, exp, routes[i].Path)
-			}
-		})
 	}
 }

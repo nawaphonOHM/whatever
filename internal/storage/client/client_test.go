@@ -1,7 +1,8 @@
+// This is the text that must appear at the top of source files.
+
 package client_test
 
 import (
-	"context"
 	"net/http"
 	"testing"
 	"time"
@@ -19,14 +20,6 @@ const (
 	updatedPresignExpiry = 30 * time.Minute
 	nilPresignExpiry     = 5 * time.Minute
 )
-
-func assertClientAccessors(t *testing.T, c *client.Client, raw *s3.Client, presign *s3.PresignClient) {
-	t.Helper()
-	assert.Equal(t, contracts.ProviderAWS, c.Provider())
-	assert.Equal(t, "my-test-bucket", c.DefaultBucket())
-	assert.Same(t, raw, c.RawClient())
-	assert.Same(t, presign, c.PresignClient())
-}
 
 func TestNewClient_Accessors(t *testing.T) {
 	t.Parallel()
@@ -51,19 +44,12 @@ func TestClient_NilAccessors(t *testing.T) {
 	t.Parallel()
 
 	var c *client.Client
+
 	assert.Empty(t, c.Provider())
 	assert.Empty(t, c.DefaultBucket())
 	assert.Nil(t, c.RawClient())
 	assert.Nil(t, c.PresignClient())
 	c.SetPresignExpiry(nilPresignExpiry)
-}
-
-func setConnectEnv(t *testing.T) {
-	t.Helper()
-	t.Setenv("OHM9996_STORAGE_BUCKET", "env-bucket")
-	t.Setenv("OHM9996_STORAGE_REGION", "us-east-1")
-	t.Setenv("OHM9996_STORAGE_ENDPOINT", "https://s3.amazonaws.com")
-	setAWSEnvCredentials(t)
 }
 
 func TestConnect_Environment(t *testing.T) {
@@ -74,7 +60,7 @@ func TestConnect_Environment(t *testing.T) {
 		return newHTTPResponse(http.StatusOK, "", nil), nil
 	})
 
-	c, err := client.Connect(context.Background(), client.WithHTTPClient(httpClient))
+	c, err := client.Connect(t.Context(), client.WithHTTPClient(httpClient))
 	require.NoError(t, err)
 	require.NotNil(t, c)
 	assert.Equal(t, "env-bucket", c.DefaultBucket())
@@ -85,10 +71,27 @@ func TestSetExitFunc(t *testing.T) {
 	prev := client.SetExitFunc(func(code int) {
 		exitCode = code
 	})
+
 	defer func() {
 		_ = client.SetExitFunc(prev)
 	}()
 
 	assert.NotNil(t, prev)
 	assert.Equal(t, 0, exitCode)
+}
+
+func assertClientAccessors(t *testing.T, c *client.Client, raw *s3.Client, presign *s3.PresignClient) {
+	t.Helper()
+	assert.Equal(t, contracts.ProviderAWS, c.Provider())
+	assert.Equal(t, "my-test-bucket", c.DefaultBucket())
+	assert.Same(t, raw, c.RawClient())
+	assert.Same(t, presign, c.PresignClient())
+}
+
+func setConnectEnv(t *testing.T) {
+	t.Helper()
+	t.Setenv("OHM9996_STORAGE_BUCKET", "env-bucket")
+	t.Setenv("OHM9996_STORAGE_REGION", "us-east-1")
+	t.Setenv("OHM9996_STORAGE_ENDPOINT", "https://s3.amazonaws.com")
+	setAWSEnvCredentials(t)
 }

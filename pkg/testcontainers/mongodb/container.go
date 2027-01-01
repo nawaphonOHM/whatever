@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 // Package mongodb provides public MongoDB Testcontainers utilities, type
 // aliases, and functional options for integration testing.
 package mongodb
@@ -6,14 +8,16 @@ import (
 	"github.com/nawaphonOHM/whatever/v3/internal/testcontainers/mongodb"
 )
 
-// Container wraps a running MongoDB Testcontainer and provides connection utilities.
-type Container = mongodb.Container
+type (
+	// Container wraps a running MongoDB Testcontainer and provides connection utilities.
+	Container = mongodb.Container
 
-// Option defines a functional option for configuring a MongoDB container.
-type Option = mongodb.Option
+	// Option defines a functional option for configuring a MongoDB container.
+	Option = mongodb.Option
 
-// Options holds configuration settings for running a MongoDB container.
-type Options = mongodb.Options
+	// Options holds configuration settings for running a MongoDB container.
+	Options = mongodb.Options
+)
 
 // Constants for MongoDB Testcontainers default settings.
 const (

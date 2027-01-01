@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package ddl
 
 import (
@@ -6,25 +8,29 @@ import (
 	"github.com/nawaphonOHM/whatever/v3/internal/orm/schema"
 )
 
-func diffTable(
-	table contracts.TableSchema, info *catalog.TableInfo, dialect contracts.Dialect,
-) ([]drift, error) {
+// diffTable compares a declared table with its inspected state, or plans its creation.
+func diffTable(table contracts.TableSchema, info *catalog.TableInfo, dialect contracts.Dialect) ([]drift, error) {
 	if info == nil {
 		return diffMissingTable(table, dialect)
 	}
+
 	return diffExistingTable(table, info, dialect)
 }
 
+// diffMissingTable builds the statements needed to create an absent table.
 func diffMissingTable(table contracts.TableSchema, dialect contracts.Dialect) ([]drift, error) {
 	statements, err := schema.NewCreateTableBuilder(table, dialect).Build()
 	if err != nil {
 		return nil, err
 	}
+
 	return missingTableDrifts(table.TableName(), statements), nil
 }
 
+// missingTableDrifts marks each creation statement as fixable and validates the first.
 func missingTableDrifts(table string, statements []string) []drift {
 	drifts := make([]drift, 0, len(statements))
+
 	for index, statement := range statements {
 		drifts = append(drifts, drift{
 			kind: driftMissingTable, table: table,
@@ -32,19 +38,23 @@ func missingTableDrifts(table string, statements []string) []drift {
 			fixable:    true, validate: index == 0, statement: statement,
 		})
 	}
+
 	return drifts
 }
 
-func diffExistingTable(
-	table contracts.TableSchema, info *catalog.TableInfo, dialect contracts.Dialect,
+// diffExistingTable compares schema, columns, keys, indexes, checks and comments.
+func diffExistingTable(table contracts.TableSchema, info *catalog.TableInfo,
+	dialect contracts.Dialect,
 ) ([]drift, error) {
 	columnDrifts, err := diffColumnsAndPrimaryKey(table, info, dialect)
 	if err != nil {
 		return nil, err
 	}
+
 	return appendOtherDrifts(table, info, dialect, append(diffSchemaDrifts(table, info), columnDrifts...))
 }
 
+// appendOtherDrifts adds index, check and comment differences to existing drifts.
 func appendOtherDrifts(table contracts.TableSchema, info *catalog.TableInfo,
 	dialect contracts.Dialect, drifts []drift,
 ) ([]drift, error) {
@@ -52,15 +62,20 @@ func appendOtherDrifts(table contracts.TableSchema, info *catalog.TableInfo,
 	if err != nil {
 		return nil, err
 	}
+
 	comments, err := diffComments(table, info, dialect)
 	if err != nil {
 		return nil, err
 	}
+
 	result := append([]drift(nil), drifts...)
+
 	result = append(result, otherDrifts...)
+
 	return append(result, comments...), nil
 }
 
+// diffIndexAndChecks collects differences for declared indexes and checks.
 func diffIndexAndChecks(table contracts.TableSchema, info *catalog.TableInfo,
 	dialect contracts.Dialect,
 ) ([]drift, error) {
@@ -68,9 +83,11 @@ func diffIndexAndChecks(table contracts.TableSchema, info *catalog.TableInfo,
 	if err != nil {
 		return nil, err
 	}
+
 	return append(indexes, diffChecks(table, info, dialect)...), nil
 }
 
+// diffColumnsAndPrimaryKey collects column and primary-key differences.
 func diffColumnsAndPrimaryKey(
 	table contracts.TableSchema, info *catalog.TableInfo, dialect contracts.Dialect,
 ) ([]drift, error) {
@@ -78,9 +95,11 @@ func diffColumnsAndPrimaryKey(
 	if err != nil {
 		return nil, err
 	}
+
 	return append(drifts, diffPrimaryKey(table, info)...), nil
 }
 
+// diffDeclaredIndexes builds index statements before comparing them with the catalog.
 func diffDeclaredIndexes(
 	table contracts.TableSchema, info *catalog.TableInfo, dialect contracts.Dialect,
 ) ([]drift, error) {
@@ -88,5 +107,6 @@ func diffDeclaredIndexes(
 	if err != nil {
 		return nil, err
 	}
+
 	return diffIndexes(table, info, statements)
 }

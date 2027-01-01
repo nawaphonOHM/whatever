@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package provider
 
 import (
@@ -12,8 +14,10 @@ import (
 	"github.com/nawaphonOHM/whatever/v3/internal/opentelemetry/config"
 )
 
-// DefaultServiceVersion is the fallback service version if not specified elsewhere.
-const DefaultServiceVersion = "1.0.0"
+const (
+	// DefaultServiceVersion is the fallback service version if not specified elsewhere.
+	DefaultServiceVersion = "1.0.0"
+)
 
 // buildResourceOptions creates options for resource detection and attributes.
 func buildResourceOptions(serviceName string) []resource.Option {
@@ -32,6 +36,7 @@ func isFatalResourceError(err error) bool {
 	if err == nil {
 		return false
 	}
+
 	return !errors.Is(err, resource.ErrPartialResource)
 }
 
@@ -39,9 +44,11 @@ func isFatalResourceError(err error) bool {
 func newResource(ctx context.Context, serviceName string) (*resource.Resource, error) {
 	opts := buildResourceOptions(serviceName)
 	res, err := resource.New(ctx, opts...)
+
 	if isFatalResourceError(err) {
 		return nil, fmt.Errorf("failed to create resource: %w", err)
 	}
+
 	return res, nil
 }
 
@@ -50,9 +57,11 @@ func buildSampler(rate float64) sdktrace.Sampler {
 	if rate <= config.MinSampleRate {
 		return sdktrace.ParentBased(sdktrace.NeverSample())
 	}
+
 	if rate >= config.MaxSampleRate {
 		return sdktrace.ParentBased(sdktrace.AlwaysSample())
 	}
+
 	return sdktrace.ParentBased(sdktrace.TraceIDRatioBased(rate))
 }
 
@@ -64,6 +73,7 @@ func buildTracerProvider(
 ) *sdktrace.TracerProvider {
 	bsp := sdktrace.NewBatchSpanProcessor(exporter)
 	sampler := buildSampler(rate)
+
 	return sdktrace.NewTracerProvider(
 		sdktrace.WithSpanProcessor(bsp),
 		sdktrace.WithResource(res),
@@ -80,9 +90,11 @@ func createExporterAndResource(
 	if err != nil {
 		return nil, nil, fmt.Errorf("failed to initialize exporter: %w", err)
 	}
+
 	res, err := newResource(ctx, cfg.ServiceName)
 	if err != nil {
 		return nil, nil, fmt.Errorf("failed to create resource: %w", err)
 	}
+
 	return exporter, res, nil
 }

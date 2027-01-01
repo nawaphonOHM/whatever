@@ -1,3 +1,7 @@
+/*
+This is the text that must appear at the top of source files.
+*/
+
 package logging_test
 
 import (
@@ -10,6 +14,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+// TestLevel_Constants verifies the public level strings and their slog mappings.
+// The table includes every supported level, including fatal.
 func TestLevel_Constants(t *testing.T) {
 	tests := []struct {
 		name     string
@@ -24,17 +30,49 @@ func TestLevel_Constants(t *testing.T) {
 		{"Fatal", logging.LevelFatal, testLevelFatal},
 	}
 
-	for _, tt := range tests {
+	for i := range tests {
+		tt := &tests[i]
 		t.Run(tt.name, func(t *testing.T) {
 			assert.Equal(t, tt.expected, string(tt.level))
 			assert.Equal(t, tt.expected, tt.level.String())
+
 			slogLvl, err := tt.level.SlogLevel()
-			assert.NoError(t, err)
+			require.NoError(t, err)
 			assert.NotEmpty(t, slogLvl.String())
 		})
 	}
 }
 
+// TestLogging_SeverityFunctions checks the messages and attributes for each severity.
+// Trace-level capture ensures no nonfatal entry is filtered out.
+func TestLogging_SeverityFunctions(t *testing.T) {
+	buf := new(bytes.Buffer)
+	cleanup := core.CaptureLogs(buf, logging.LevelTrace)
+
+	defer cleanup()
+
+	emitSeverityLogs()
+	verifySeverityEntries(t, parseJSONLogs(t, buf.Bytes()))
+}
+
+// TestLogging_Flush verifies buffered logs remain available after flushing.
+// Capture is restored when the test returns.
+func TestLogging_Flush(t *testing.T) {
+	buf := new(bytes.Buffer)
+	cleanup := core.CaptureLogs(buf, logging.LevelInfo)
+
+	defer cleanup()
+
+	logging.Info("test flush message", "key_f", "val_f")
+	logging.Flush()
+
+	entries := parseJSONLogs(t, buf.Bytes())
+	require.Len(t, entries, 1)
+	assert.Equal(t, "test flush message", entries[0][testKeyMsg])
+	assert.Equal(t, "val_f", entries[0]["key_f"])
+}
+
+// emitSeverityLogs logs once at each nonfatal severity.
 func emitSeverityLogs() {
 	logging.Trace("trace message", "key_t", "val_t")
 	logging.Debug("debug message", "key_d", "val_d")
@@ -43,6 +81,7 @@ func emitSeverityLogs() {
 	logging.Error("error message", "key_e", "val_e")
 }
 
+// verifyTraceDebugInfo checks the first three severity entries and their attributes.
 func verifyTraceDebugInfo(t *testing.T, entries []map[string]any) {
 	t.Helper()
 	assert.Equal(t, testLevelTrace, entries[0][testKeyLevel])
@@ -58,6 +97,7 @@ func verifyTraceDebugInfo(t *testing.T, entries []map[string]any) {
 	assert.Equal(t, "val_i", entries[2]["key_i"])
 }
 
+// verifyWarnError checks the warning and error entries and their attributes.
 func verifyWarnError(t *testing.T, entries []map[string]any) {
 	t.Helper()
 	assert.Equal(t, testLevelWarn, entries[testIndexThree][testKeyLevel])
@@ -69,31 +109,11 @@ func verifyWarnError(t *testing.T, entries []map[string]any) {
 	assert.Equal(t, "val_e", entries[testIndexFour]["key_e"])
 }
 
+// verifySeverityEntries checks the complete set of nonfatal severity entries.
 func verifySeverityEntries(t *testing.T, entries []map[string]any) {
+	t.Helper()
+
 	require.Len(t, entries, testCountFive)
 	verifyTraceDebugInfo(t, entries)
 	verifyWarnError(t, entries)
-}
-
-func TestLogging_SeverityFunctions(t *testing.T) {
-	buf := new(bytes.Buffer)
-	cleanup := core.CaptureLogs(buf, logging.LevelTrace)
-	defer cleanup()
-
-	emitSeverityLogs()
-	verifySeverityEntries(t, parseJSONLogs(t, buf.Bytes()))
-}
-
-func TestLogging_Flush(t *testing.T) {
-	buf := new(bytes.Buffer)
-	cleanup := core.CaptureLogs(buf, logging.LevelInfo)
-	defer cleanup()
-
-	logging.Info("test flush message", "key_f", "val_f")
-	logging.Flush()
-
-	entries := parseJSONLogs(t, buf.Bytes())
-	require.Len(t, entries, 1)
-	assert.Equal(t, "test flush message", entries[0][testKeyMsg])
-	assert.Equal(t, "val_f", entries[0]["key_f"])
 }

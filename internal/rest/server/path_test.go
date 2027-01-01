@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package server
 
 import (
@@ -7,30 +9,32 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-const (
-	testAPIItemsList = "/api/items/list"
-	testAPIV1Users   = "/api/v1/users"
-	testListPath     = "/list"
-	testItemsPrefix  = "/items"
-	testAPIPrefix    = "/api"
-	testRootPath     = "/"
+type (
+	// pathCase is one CalculateFullPath table row.
+	pathCase struct {
+		name     string
+		prefix   contracts.Pathz
+		path     contracts.Pathz
+		expected string
+		group    contracts.APIGroup
+		version  contracts.APIVersioning
+	}
 )
 
-// pathCase is one CalculateFullPath table row.
-type pathCase struct {
-	name     string
-	prefix   contracts.Pathz
-	path     contracts.Pathz
-	expected string
-	group    contracts.APIGroup
-	version  contracts.APIVersioning
-}
-
-// pathCases returns CalculateFullPath coverage rows.
-func pathCases() []*pathCase {
-	cases := standardPathCases()
-	return append(cases, rawPathCases()...)
-}
+const (
+	// testAPIItemsList is a normalized standard-group items path.
+	testAPIItemsList = "/api/items/list"
+	// testAPIV1Users is a normalized versioned users path.
+	testAPIV1Users = "/api/v1/users"
+	// testListPath is the list endpoint path fixture.
+	testListPath = "/list"
+	// testItemsPrefix is the items route prefix fixture.
+	testItemsPrefix = "/items"
+	// testAPIPrefix is the standard API prefix fixture.
+	testAPIPrefix = "/api"
+	// testRootPath is the root path fixture.
+	testRootPath = "/"
+)
 
 // TestCalculateFullPath covers path normalization cases.
 func TestCalculateFullPath(t *testing.T) {
@@ -40,4 +44,10 @@ func TestCalculateFullPath(t *testing.T) {
 			assert.Equal(t, tt.expected, got)
 		})
 	}
+}
+
+// pathCases returns CalculateFullPath coverage rows.
+func pathCases() []*pathCase {
+	cases := standardPathCases()
+	return append(cases, rawPathCases()...)
 }

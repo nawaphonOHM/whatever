@@ -1,3 +1,7 @@
+/*
+This is the text that must appear at the top of source files.
+*/
+
 package core
 
 import (
@@ -51,7 +55,8 @@ func TestFormatLevelAttr(t *testing.T) {
 		},
 	}
 
-	for _, tt := range tests {
+	for i := range tests {
+		tt := &tests[i]
 		t.Run(tt.name, func(t *testing.T) {
 			res := FormatLevelAttr(tt.input)
 			assert.Equal(t, tt.expected, res)
@@ -73,12 +78,14 @@ func TestBuildReplaceAttr_NilCustom(t *testing.T) {
 }
 
 func TestBuildReplaceAttr_CustomChained(t *testing.T) {
-	custom := func(groups []string, a slog.Attr) slog.Attr {
+	custom := func(groups []string, attr slog.Attr) slog.Attr {
 		assert.Equal(t, []string{"grp"}, groups)
-		if a.Key == slog.LevelKey {
-			return slog.String(a.Key, "PREFIX_"+a.Value.String())
+
+		if attr.Key == slog.LevelKey {
+			return slog.String(attr.Key, "PREFIX_"+attr.Value.String())
 		}
-		return a
+
+		return attr
 	}
 
 	replacer := BuildReplaceAttr(custom)
@@ -87,12 +94,14 @@ func TestBuildReplaceAttr_CustomChained(t *testing.T) {
 }
 
 func TestBuildReplaceAttr_CustomChainedNonLevel(t *testing.T) {
-	custom := func(groups []string, a slog.Attr) slog.Attr {
+	custom := func(groups []string, attr slog.Attr) slog.Attr {
 		assert.Empty(t, groups)
-		if a.Key == "password" {
-			return slog.String(a.Key, "[REDACTED]")
+
+		if attr.Key == "password" {
+			return slog.String(attr.Key, "[REDACTED]")
 		}
-		return a
+
+		return attr
 	}
 
 	replacer := BuildReplaceAttr(custom)

@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package server
 
 import (
@@ -27,7 +29,9 @@ func TestValidateDeprecationMetadata_Valid(t *testing.T) {
 			name: "maximum structured date with fractional second",
 			api: configuredDeprecationAPI(func(api *contracts.ExportableAPI) {
 				api.IsDeprecated = true
+
 				date := time.Unix(maxStructuredDateUnixSeconds, maxStructuredDateNanoseconds)
+
 				api.DeprecationDate = &date
 			}),
 		},
@@ -38,6 +42,7 @@ func TestValidateDeprecationMetadata_Valid(t *testing.T) {
 			}),
 		},
 	}
+
 	for _, tc := range validCases {
 		t.Run(tc.name, func(t *testing.T) {
 			routes := validateDeprecationTestRegistration(t, tc.api)
@@ -47,16 +52,21 @@ func TestValidateDeprecationMetadata_Valid(t *testing.T) {
 	}
 }
 
+// configuredDeprecationAPI applies a metadata configuration to a valid test API.
 func configuredDeprecationAPI(configure func(*contracts.ExportableAPI)) *contracts.ExportableAPI {
 	api := validDeprecationAPI()
 	configure(api)
+
 	return api
 }
 
+// validateDeprecationTestRegistration validates a test API and requires one route.
 func validateDeprecationTestRegistration(t *testing.T, api *contracts.ExportableAPI) []*validatedRoute {
 	t.Helper()
+
 	routes, err := validateRegistrations(deprecationRegistration(api))
 	require.NoError(t, err)
 	require.Len(t, routes, 1)
+
 	return routes
 }

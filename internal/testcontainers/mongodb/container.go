@@ -1,17 +1,21 @@
+// This is the text that must appear at the top of source files.
+
 package mongodb
 
 import (
 	tcmongodb "github.com/testcontainers/testcontainers-go/modules/mongodb"
 )
 
-// Container wraps a running MongoDB Testcontainer and provides connection utilities.
-type Container struct {
-	rawContainer    *tcmongodb.MongoDBContainer
-	defaultDatabase string
-	username        string
-	password        string
-	replicaSet      string
-}
+type (
+	// Container wraps a running MongoDB Testcontainer and provides connection utilities.
+	Container struct {
+		rawContainer    *tcmongodb.MongoDBContainer
+		defaultDatabase string
+		username        string
+		password        string
+		replicaSet      string
+	}
+)
 
 // NewContainer creates a new Container wrapping a MongoDB testcontainer with options.
 func NewContainer(raw *tcmongodb.MongoDBContainer, opts *Options) *Container {
@@ -19,6 +23,7 @@ func NewContainer(raw *tcmongodb.MongoDBContainer, opts *Options) *Container {
 	if resolved == nil {
 		resolved = DefaultOptions()
 	}
+
 	return &Container{
 		rawContainer:    raw,
 		defaultDatabase: resolved.Database,
@@ -33,9 +38,11 @@ func (c *Container) checkRunning() error {
 	if c == nil {
 		return ErrNilContainer
 	}
+
 	if c.rawContainer == nil {
 		return ErrContainerNotRunning
 	}
+
 	return nil
 }
 
@@ -44,6 +51,7 @@ func (c *Container) Database() string {
 	if c == nil {
 		return ""
 	}
+
 	return c.defaultDatabase
 }
 
@@ -52,6 +60,7 @@ func (c *Container) Username() string {
 	if c == nil {
 		return ""
 	}
+
 	return c.username
 }
 
@@ -60,6 +69,7 @@ func (c *Container) Password() string {
 	if c == nil {
 		return ""
 	}
+
 	return c.password
 }
 
@@ -68,6 +78,7 @@ func (c *Container) ReplicaSet() string {
 	if c == nil {
 		return ""
 	}
+
 	return c.replicaSet
 }
 
@@ -76,5 +87,6 @@ func (c *Container) RawContainer() *tcmongodb.MongoDBContainer {
 	if c == nil {
 		return nil
 	}
+
 	return c.rawContainer
 }

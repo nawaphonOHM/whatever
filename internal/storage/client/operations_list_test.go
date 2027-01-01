@@ -1,7 +1,8 @@
+// This is the text that must appear at the top of source files.
+
 package client_test
 
 import (
-	"context"
 	"net/http"
 	"testing"
 
@@ -14,20 +15,13 @@ import (
 )
 
 const (
+	// expectedMultiPageObjectCount is the number of objects across both fixture pages.
 	expectedMultiPageObjectCount = 3
-	expectedFirstObjectSize      = int64(100)
-	expectedRequestCount         = 2
+	// expectedFirstObjectSize is the size of the first fixture object.
+	expectedFirstObjectSize = int64(100)
+	// expectedRequestCount covers both fixture pages.
+	expectedRequestCount = 2
 )
-
-func assertMultiPageListOutput(t *testing.T, out *contracts.ListObjectsOutput, requestCount int) {
-	t.Helper()
-	assert.Equal(t, expectedRequestCount, requestCount)
-	assert.Len(t, out.Objects, expectedMultiPageObjectCount)
-	assert.Equal(t, "photos/1.jpg", out.Objects[0].Key)
-	assert.Equal(t, expectedFirstObjectSize, out.Objects[0].Size)
-	assert.Equal(t, "photos/3.jpg", out.Objects[2].Key)
-	assert.Equal(t, []string{"photos/2025/"}, out.Prefixes)
-}
 
 func TestClient_ListObjects_MultiPage(t *testing.T) {
 	t.Parallel()
@@ -35,9 +29,11 @@ func TestClient_ListObjects_MultiPage(t *testing.T) {
 	requestCount := 0
 	httpClient := newMockHTTPClient(func(req *http.Request) (*http.Response, error) {
 		requestCount++
+
 		if req.URL.Query().Get("continuation-token") == "token-2" {
 			return newHTTPResponse(http.StatusOK, listXMLPage2, nil), nil
 		}
+
 		return newHTTPResponse(http.StatusOK, listXMLPage1, nil), nil
 	})
 
@@ -48,7 +44,7 @@ func TestClient_ListObjects_MultiPage(t *testing.T) {
 		DefaultBucket: "my-bucket",
 	})
 
-	out, err := c.ListObjects(context.Background(), contracts.ListObjectsInput{
+	out, err := c.ListObjects(t.Context(), contracts.ListObjectsInput{
 		Prefix:    "photos/",
 		Delimiter: "/",
 	})
@@ -73,13 +69,24 @@ func TestClient_ListObjects_MaxKeysEarlyExit(t *testing.T) {
 		DefaultBucket: "my-bucket",
 	})
 
-	out, err := c.ListObjects(context.Background(), contracts.ListObjectsInput{
+	out, err := c.ListObjects(t.Context(), contracts.ListObjectsInput{
 		Prefix:  "photos/",
 		MaxKeys: 1,
 	})
 
 	require.NoError(t, err)
 	require.NotNil(t, out)
-	assert.Len(t, out.Objects, 1)
+	require.Len(t, out.Objects, 1)
 	assert.Equal(t, "photos/1.jpg", out.Objects[0].Key)
+}
+
+// assertMultiPageListOutput checks the collected entries and number of page requests.
+func assertMultiPageListOutput(t *testing.T, out *contracts.ListObjectsOutput, requestCount int) {
+	t.Helper()
+	assert.Equal(t, expectedRequestCount, requestCount)
+	require.Len(t, out.Objects, expectedMultiPageObjectCount)
+	assert.Equal(t, "photos/1.jpg", out.Objects[0].Key)
+	assert.Equal(t, expectedFirstObjectSize, out.Objects[0].Size)
+	assert.Equal(t, "photos/3.jpg", out.Objects[2].Key)
+	assert.Equal(t, []string{"photos/2025/"}, out.Prefixes)
 }

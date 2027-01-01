@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package server
 
 import (
@@ -18,7 +20,9 @@ func (s *Server) RegisterRoutesWithVersion(
 ) error {
 	cfg := resolveConfig(s.Config)
 	cfgCopy := *cfg
+
 	cfgCopy.AppVersion = version
+
 	return s.RegisterRoutesWithConfig(
 		registrations,
 		&cfgCopy,
@@ -34,6 +38,7 @@ func (s *Server) RegisterRoutesWithConfig(
 	if effectiveCfg == nil {
 		effectiveCfg = s.Config
 	}
+
 	return RegisterRoutesWithConfig(
 		s.Engine,
 		registrations,

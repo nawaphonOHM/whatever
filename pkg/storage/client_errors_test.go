@@ -1,8 +1,9 @@
+// This is the text that must appear at the top of source files.
+
 package storage_test
 
 import (
 	"bytes"
-	"context"
 	"io"
 	"net/http"
 	"testing"
@@ -14,6 +15,7 @@ import (
 )
 
 const (
+	// testNotFoundXML mimics the S3 response for a missing object.
 	testNotFoundXML = `<?xml version="1.0" encoding="UTF-8"?>
 <Error>
     <Code>NoSuchKey</Code>
@@ -23,6 +25,27 @@ const (
 </Error>`
 )
 
+func TestPublicStorage_ErrorPropagation_NotFound(t *testing.T) {
+	t.Parallel()
+
+	client, err := storage.ConnectWithConfig(
+		t.Context(),
+		testStaticConfig(),
+		storage.WithHTTPClient(notFoundHTTPClient()),
+		storage.WithSkipProbe(true),
+	)
+	require.NoError(t, err)
+	require.NotNil(t, client)
+
+	out, err := client.GetObject(t.Context(), storage.GetObjectInput{
+		Bucket: "test-bucket",
+		Key:    "test-key",
+	})
+	assert.Nil(t, out)
+	assert.ErrorIs(t, err, storage.ErrObjectNotFound)
+}
+
+// notFoundHTTPClient serves the missing-object response without contacting S3.
 func notFoundHTTPClient() *http.Client {
 	return &http.Client{
 		Transport: roundTripFunc(func(*http.Request) (*http.Response, error) {
@@ -36,30 +59,13 @@ func notFoundHTTPClient() *http.Client {
 	}
 }
 
+// testStaticConfig supplies deterministic credentials and a bucket for transport tests.
 func testStaticConfig() *storage.Config {
 	cfg := storage.DefaultConfig()
+
 	cfg.Bucket = "test-bucket"
 	cfg.AccessKeyID = "AKIAIOSFODNN7EXAMPLE"
 	cfg.SecretAccessKey = "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY"
+
 	return cfg
-}
-
-func TestPublicStorage_ErrorPropagation_NotFound(t *testing.T) {
-	t.Parallel()
-
-	c, err := storage.ConnectWithConfig(
-		context.Background(),
-		testStaticConfig(),
-		storage.WithHTTPClient(notFoundHTTPClient()),
-		storage.WithSkipProbe(true),
-	)
-	require.NoError(t, err)
-	require.NotNil(t, c)
-
-	out, err := c.GetObject(context.Background(), storage.GetObjectInput{
-		Bucket: "test-bucket",
-		Key:    "test-key",
-	})
-	assert.Nil(t, out)
-	assert.ErrorIs(t, err, storage.ErrObjectNotFound)
 }

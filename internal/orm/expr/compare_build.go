@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package expr
 
 import (
@@ -6,40 +8,52 @@ import (
 	"github.com/nawaphonOHM/whatever/v3/internal/orm/contracts"
 )
 
-const operatorSeparator = " "
+const (
+	// operatorSeparator separates operands from their SQL comparison operator.
+	operatorSeparator = " "
+)
 
-func (s *Set) nameValue(name string, value any, operator string) contracts.Expression {
-	left, err := s.quoteName(name)
+// nameValue compares a mapped column name with a bound value.
+func (set *Set) nameValue(name string, value any, operator string) contracts.Expression {
+	left, err := set.quoteName(name)
 	if err != nil {
-		return expressionError(s, err)
+		return expressionError(set, err)
 	}
-	return s.newExpression(left + operatorSeparator + operator + operatorSeparator + s.cond.Var(value))
+
+	return set.newExpression(left + operatorSeparator + operator + operatorSeparator + set.cond.Var(value))
 }
 
-func (s *Set) fieldValue(field *reflect.StructField, value any, operator string) contracts.Expression {
-	left, err := s.quoteField(field)
+// fieldValue compares a mapped field with a bound value.
+func (set *Set) fieldValue(field *reflect.StructField, value any, operator string) contracts.Expression {
+	left, err := set.quoteField(field)
 	if err != nil {
-		return expressionError(s, err)
+		return expressionError(set, err)
 	}
-	return s.newExpression(left + operatorSeparator + operator + operatorSeparator + s.cond.Var(value))
+
+	return set.newExpression(left + operatorSeparator + operator + operatorSeparator + set.cond.Var(value))
 }
 
-func (s *Set) valueField(value any, field *reflect.StructField, operator string) contracts.Expression {
-	right, err := s.quoteField(field)
+// valueField compares a bound value with a mapped field, in that order.
+func (set *Set) valueField(value any, field *reflect.StructField, operator string) contracts.Expression {
+	right, err := set.quoteField(field)
 	if err != nil {
-		return expressionError(s, err)
+		return expressionError(set, err)
 	}
-	return s.newExpression(s.cond.Var(value) + operatorSeparator + operator + operatorSeparator + right)
+
+	return set.newExpression(set.cond.Var(value) + operatorSeparator + operator + operatorSeparator + right)
 }
 
-func (s *Set) fields(left, right *reflect.StructField, operator string) contracts.Expression {
-	leftName, err := s.quoteField(left)
+// fields compares two mapped columns without introducing bound values.
+func (set *Set) fields(left, right *reflect.StructField, operator string) contracts.Expression {
+	leftName, err := set.quoteField(left)
 	if err != nil {
-		return expressionError(s, err)
+		return expressionError(set, err)
 	}
-	rightName, err := s.quoteField(right)
+
+	rightName, err := set.quoteField(right)
 	if err != nil {
-		return expressionError(s, err)
+		return expressionError(set, err)
 	}
-	return s.newExpression(leftName + operatorSeparator + operator + operatorSeparator + rightName)
+
+	return set.newExpression(leftName + operatorSeparator + operator + operatorSeparator + rightName)
 }

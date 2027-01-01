@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package client
 
 import (
@@ -9,30 +11,35 @@ import (
 	"github.com/nawaphonOHM/whatever/v3/internal/storage/config"
 )
 
-type debugDetectionExpected struct {
-	rawEndpoint        string
-	rawBucketURL       string
-	inspectedHost      string
-	detectedProvider   string
-	detectionRule      string
-	extractedBucket    string
-	normalizedEndpoint string
-}
+type (
+	// debugDetectionExpected contains the fields expected in a detection record.
+	debugDetectionExpected struct {
+		rawEndpoint        string
+		rawBucketURL       string
+		inspectedHost      string
+		detectedProvider   string
+		detectionRule      string
+		extractedBucket    string
+		normalizedEndpoint string
+	}
 
-type debugDetectionCase struct {
-	name      string
-	configure func(*config.Config)
-	expected  debugDetectionExpected
-}
+	// debugDetectionCase configures one provider detection scenario.
+	debugDetectionCase struct {
+		name      string
+		configure func(*config.Config)
+		expected  debugDetectionExpected
+	}
+)
 
+// assertDetectionLogFields checks the provider detection diagnostic record.
 func assertDetectionLogFields(
 	t *testing.T,
 	entry map[string]any,
-	exp debugDetectionExpected,
+	exp *debugDetectionExpected,
 	mode storageLogMode,
 ) {
 	t.Helper()
-	require.NotNil(t, entry, "detection debug log must be present")
+	require.NotNilf(t, entry, "detection debug log must be present")
 	assert.Equal(t, "DEBUG", entry[mode.levelKey])
 	assert.Equal(t, exp.rawEndpoint, entry["raw_endpoint"])
 	assert.Equal(t, exp.rawBucketURL, entry["raw_bucket_url"])
@@ -43,12 +50,16 @@ func assertDetectionLogFields(
 	assert.Equal(t, exp.normalizedEndpoint, entry["normalized_endpoint"])
 }
 
-func assertDetectionCaseLogs(t *testing.T, tc debugDetectionCase, mode storageLogMode) {
+// assertDetectionCaseLogs connects with a scenario and checks its detection record.
+func assertDetectionCaseLogs(t *testing.T, tc *debugDetectionCase, mode storageLogMode) {
 	t.Helper()
+
 	cfg := config.DefaultConfig()
+
 	cfg.Bucket = "test-bucket"
 	tc.configure(cfg)
+
 	entries := captureStorageDebugLogs(t, mode, cfg)
 	detectLog := findStorageLog(entries, "evaluating storage provider detection")
-	assertDetectionLogFields(t, detectLog, tc.expected, mode)
+	assertDetectionLogFields(t, detectLog, &tc.expected, mode)
 }

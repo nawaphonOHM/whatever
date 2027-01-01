@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package mongodb
 
 import (
@@ -6,15 +8,39 @@ import (
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 )
 
+// BuildClientOptions creates official mongo-driver ClientOptions from Options
+// and merges any additional driver options.
+func BuildClientOptions(o *Options, extraOpts ...*options.ClientOptions) *options.ClientOptions {
+	opts := options.Client()
+	opts.ApplyURI(resolveURI(o))
+	applyOptionsConfig(opts, o)
+
+	combined := collectDriverOptions(o, extraOpts)
+
+	return applyExtraOptions(opts, combined)
+}
+
+// BuildClientOptionsWithTLS creates official mongo-driver ClientOptions from
+// Options with explicit TLS setting and merges any additional driver options.
+func BuildClientOptionsWithTLS(o *Options, enableTLS bool, extraOpts ...*options.ClientOptions) *options.ClientOptions {
+	optsCopy := DefaultOptions()
+	if o != nil {
+		*optsCopy = *o
+	}
+
+	optsCopy.EnableTLS = enableTLS
+
+	return BuildClientOptions(optsCopy, extraOpts...)
+}
+
 // applyExtraOptions merges additional driver options if provided.
-func applyExtraOptions(
-	opts *options.ClientOptions,
-	extraOpts []*options.ClientOptions,
-) *options.ClientOptions {
+func applyExtraOptions(opts *options.ClientOptions, extraOpts []*options.ClientOptions) *options.ClientOptions {
 	if len(extraOpts) == 0 {
 		return opts
 	}
+
 	allOpts := append([]*options.ClientOptions{opts}, extraOpts...)
+
 	return options.MergeClientOptions(allOpts...)
 }
 
@@ -44,6 +70,7 @@ func applyTimeouts(opts *options.ClientOptions, o *Options) {
 	if o == nil {
 		return
 	}
+
 	applyConnectTimeout(opts, o.ConnectTimeout)
 	applyServerSelectionTimeout(opts, o.ServerSelectionTimeout)
 	applySocketTimeout(opts, o.SocketTimeout)
@@ -59,9 +86,11 @@ func collectDriverOptions(o *Options, extraOpts []*options.ClientOptions) []*opt
 	if o == nil || len(o.DriverOptions) == 0 {
 		return extraOpts
 	}
+
 	return append(extraOpts, o.DriverOptions...)
 }
 
+// applyFirestoreOptions enables load balancing and disables retryable writes for Firestore.
 func applyFirestoreOptions(opts *options.ClientOptions, o *Options) {
 	if o != nil && o.IsFirestore() {
 		opts.SetLoadBalanced(true).
@@ -74,35 +103,8 @@ func applyOptionsConfig(opts *options.ClientOptions, o *Options) {
 	applyTimeouts(opts, o)
 	applyPoolAndDirect(opts, o)
 	applyFirestoreOptions(opts, o)
+
 	if o != nil && o.AppName != "" {
 		opts.SetAppName(o.AppName)
 	}
-}
-
-// BuildClientOptions creates official mongo-driver ClientOptions from Options
-// and merges any additional driver options.
-func BuildClientOptions(
-	o *Options,
-	extraOpts ...*options.ClientOptions,
-) *options.ClientOptions {
-	opts := options.Client()
-	opts.ApplyURI(resolveURI(o))
-	applyOptionsConfig(opts, o)
-	combined := collectDriverOptions(o, extraOpts)
-	return applyExtraOptions(opts, combined)
-}
-
-// BuildClientOptionsWithTLS creates official mongo-driver ClientOptions from
-// Options with explicit TLS setting and merges any additional driver options.
-func BuildClientOptionsWithTLS(
-	o *Options,
-	enableTLS bool,
-	extraOpts ...*options.ClientOptions,
-) *options.ClientOptions {
-	optsCopy := DefaultOptions()
-	if o != nil {
-		*optsCopy = *o
-	}
-	optsCopy.EnableTLS = enableTLS
-	return BuildClientOptions(optsCopy, extraOpts...)
 }

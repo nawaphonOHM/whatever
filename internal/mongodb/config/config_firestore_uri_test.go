@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package config
 
 import (
@@ -7,16 +9,26 @@ import (
 )
 
 const (
+	// testFirestoreDefaultPort exercises mapping the standard MongoDB port to Firestore.
 	testFirestoreDefaultPort = 27017
-	testFirestorePort443     = 443
-	testFirestorePort8443    = 8443
-	testFirestoreHost        = "project.firestore.goog"
-	testFirestoreUser        = "user"
-	testFirestorePassword    = "pwd"
-	testFirestoreAuthMech    = "&authMechanism=SCRAM-SHA-256"
+	// testFirestorePort443 exercises the explicit Firestore default port.
+	testFirestorePort443 = 443
+	// testFirestorePort8443 exercises preservation of a custom Firestore port.
+	testFirestorePort8443 = 8443
+	// testFirestoreHost is the Firestore hostname used in URI cases.
+	testFirestoreHost = "project.firestore.goog"
+	// testFirestoreUser is the username used in Firestore URI cases.
+	testFirestoreUser = "user"
+	// testFirestorePassword is the password used in Firestore URI cases.
+	testFirestorePassword = "pwd"
+	// testFirestoreAuthMech is the expected Firestore authentication query parameter.
+	testFirestoreAuthMech = "&authMechanism=SCRAM-SHA-256"
 )
 
 // TestConfig_BuildURI_Firestore tests URI generation with Firestore defaults.
+// Firestore forces TLS even when the caller requests otherwise and substitutes
+// its default port only when the MongoDB port is defaulted or omitted.
+// Optional authentication source and application name remain in the URI.
 func TestConfig_BuildURI_Firestore(t *testing.T) {
 	t.Run("default port 27017 mapped to port 443 with all firestore query params", func(t *testing.T) {
 		cfg := &Config{

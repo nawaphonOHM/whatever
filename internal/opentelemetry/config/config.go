@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 // Package config provides configuration parsing, validation, and defaults
 // for OpenTelemetry distributed tracing and telemetry export.
 package config
@@ -37,11 +39,37 @@ func DefaultConfig() *Config {
 	}
 }
 
+// Load loads OpenTelemetry configuration from environment variables,
+// applies defaults, and validates the resulting configuration.
+// If filenames are provided, environment variables are loaded from those files.
+// Otherwise, it checks .env and configs/.env by default.
+func Load(filenames ...string) (*Config, error) {
+	logging.Info("entering OpenTelemetry configuration initialization state")
+	logResolution(filenames)
+
+	cfg, err := intcfg.Load[Config](filenames...)
+	if err != nil {
+		return nil, fmt.Errorf("failed to load opentelemetry config: %w", err)
+	}
+
+	err = verifyLoadedConfig(cfg)
+	if err != nil {
+		return nil, err
+	}
+
+	logChoices(cfg)
+	logging.Info("OpenTelemetry configuration initialization complete")
+
+	return cfg, nil
+}
+
 // verifyLoadedConfig runs validation on the loaded configuration.
 func verifyLoadedConfig(cfg *Config) error {
-	if err := cfg.Validate(); err != nil {
+	err := cfg.Validate()
+	if err != nil {
 		return fmt.Errorf("invalid opentelemetry config: %w", err)
 	}
+
 	return nil
 }
 
@@ -49,8 +77,10 @@ func verifyLoadedConfig(cfg *Config) error {
 func logResolution(filenames []string) {
 	if len(filenames) == 0 {
 		logging.Info("using default OpenTelemetry environment configuration resolution")
+
 		return
 	}
+
 	logging.Info("loading OpenTelemetry configuration from files", "files", filenames)
 }
 
@@ -65,25 +95,4 @@ func logChoices(cfg *Config) {
 		"sample_rate", cfg.SampleRate,
 		"skip_paths", cfg.SkipPaths,
 	)
-}
-
-// Load loads OpenTelemetry configuration from environment variables,
-// applies defaults, and validates the resulting configuration.
-// If filenames are provided, environment variables are loaded from those files.
-// Otherwise, it checks .env and configs/.env by default.
-func Load(filenames ...string) (*Config, error) {
-	logging.Info("entering OpenTelemetry configuration initialization state")
-	logResolution(filenames)
-
-	cfg, err := intcfg.Load[Config](filenames...)
-	if err != nil {
-		return nil, fmt.Errorf("failed to load opentelemetry config: %w", err)
-	}
-
-	if err := verifyLoadedConfig(cfg); err != nil {
-		return nil, err
-	}
-	logChoices(cfg)
-	logging.Info("OpenTelemetry configuration initialization complete")
-	return cfg, nil
 }

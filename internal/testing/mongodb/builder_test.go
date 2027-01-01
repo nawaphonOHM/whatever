@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package mongodb
 
 import (
@@ -10,10 +12,14 @@ import (
 )
 
 const (
-	testMaxPoolLimit  = uint64(200)
+	// The testMaxPoolLimit is the driver override for the maximum pool size.
+	testMaxPoolLimit = uint64(200)
+	// The testConfigMaxPool and testConfigMinPool exercise configured pool limits.
 	testConfigMaxPool = uint64(50)
+	// The testConfigMinPool is the second configured pool limit.
 	testConfigMinPool = uint64(10)
-	testSampleURI     = "mongodb://localhost:27017/test_db"
+	// The testSampleURI exercises URI resolution with a database name.
+	testSampleURI = "mongodb://localhost:27017/test_db"
 )
 
 func TestBuildURI_Defaults(t *testing.T) {
@@ -79,7 +85,7 @@ func TestBuildClientOptionsWithTLS_Override(t *testing.T) {
 }
 
 func TestResolveURIFromOptions_Nil(t *testing.T) {
-	assert.Equal(t, "", resolveURIFromOptions(nil))
+	assert.Empty(t, resolveURIFromOptions(nil))
 }
 
 func TestResolveURIFromOptions_NoTLS(t *testing.T) {

@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package detector
 
 import (
@@ -7,7 +9,10 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-const endpointPort9000 = "9000"
+const (
+	// endpointPort9000 is the expected port in endpoint parsing tests.
+	endpointPort9000 = "9000"
+)
 
 // TestParseTarget_PreservesLegitimateEndpoints locks in that hardening does not reject valid IPv6 literals
 // or "@" / "%40" characters in URL paths.

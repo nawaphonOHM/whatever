@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package mongodb_test
 
 import (
@@ -10,16 +12,21 @@ import (
 	"github.com/nawaphonOHM/whatever/v3/pkg/testing/mongodb"
 )
 
-const (
-	testPersonAge = 30
-	testRoleAdmin = "admin"
+type (
+	// The testPerson is the BSON round-trip test structure.
+	testPerson struct {
+		Name  string `bson:"name"`
+		Email string `bson:"email"`
+		Age   int    `bson:"age"`
+	}
 )
 
-type testPerson struct {
-	Name  string `bson:"name"`
-	Email string `bson:"email"`
-	Age   int    `bson:"age"`
-}
+const (
+	// The testPersonAge is the age used in the BSON structure round-trip.
+	testPersonAge = 30
+	// The testRoleAdmin is the role used in the BSON map round-trip.
+	testRoleAdmin = "admin"
+)
 
 func TestMarshalUnmarshalStruct(t *testing.T) {
 	orig := testPerson{Name: "Alice", Email: "alice@example.com", Age: testPersonAge}
@@ -29,6 +36,7 @@ func TestMarshalUnmarshalStruct(t *testing.T) {
 	require.NotEmpty(t, data)
 
 	var decoded testPerson
+
 	err = mongodb.Unmarshal(data, &decoded)
 	require.NoError(t, err)
 	assert.Equal(t, orig, decoded)
@@ -42,6 +50,7 @@ func TestMarshalUnmarshalMap(t *testing.T) {
 	require.NotEmpty(t, data)
 
 	var decoded map[string]any
+
 	err = mongodb.Unmarshal(data, &decoded)
 	require.NoError(t, err)
 	assert.Equal(t, testRoleAdmin, decoded["role"])
@@ -56,6 +65,7 @@ func TestMarshalUnmarshalDriverInterop(t *testing.T) {
 		require.NoError(t, err)
 
 		var m bson.M
+
 		require.NoError(t, bson.Unmarshal(data, &m))
 		assert.Equal(t, "val", m["key"])
 	})
@@ -65,6 +75,7 @@ func TestMarshalUnmarshalDriverInterop(t *testing.T) {
 		require.NoError(t, err)
 
 		var m map[string]any
+
 		require.NoError(t, mongodb.Unmarshal(data, &m))
 		assert.Equal(t, "val", m["key"])
 	})
@@ -74,25 +85,28 @@ func TestMarshalErrors(t *testing.T) {
 	// Channels cannot be marshaled to BSON
 	ch := make(chan int)
 	data, err := mongodb.Marshal(ch)
-	assert.Error(t, err)
 	assert.Nil(t, data)
+	require.Error(t, err)
 }
 
 func TestUnmarshalErrors(t *testing.T) {
 	t.Run("invalid corrupted bytes", func(t *testing.T) {
 		var person testPerson
+
 		err := mongodb.Unmarshal([]byte("invalid-corrupted-bytes"), &person)
 		assert.Error(t, err)
 	})
 
 	t.Run("empty bytes", func(t *testing.T) {
 		var person testPerson
+
 		err := mongodb.Unmarshal(make([]byte, 0), &person)
 		assert.Error(t, err)
 	})
 
 	t.Run("nil bytes", func(t *testing.T) {
 		var person testPerson
+
 		err := mongodb.Unmarshal(nil, &person)
 		assert.Error(t, err)
 	})
@@ -102,6 +116,7 @@ func TestUnmarshalErrors(t *testing.T) {
 		require.NoError(t, err)
 
 		var person testPerson
+
 		err = mongodb.Unmarshal(data, person)
 		assert.Error(t, err)
 	})

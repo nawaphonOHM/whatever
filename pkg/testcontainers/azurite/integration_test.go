@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 //go:build testcontainers
 
 package azurite_test
@@ -7,8 +9,9 @@ import (
 	"testing"
 )
 
+// TestS3BucketAndObjectLifecycle exercises the storage client through the gateway.
 func TestS3BucketAndObjectLifecycle(t *testing.T) {
-	ctx, cancel := context.WithTimeout(context.Background(), containerTimeout)
+	ctx, cancel := context.WithTimeout(t.Context(), containerTimeout)
 	defer cancel()
 
 	endpoint, _, _ := startS3GatewayFixture(t, ctx)
@@ -16,8 +19,7 @@ func TestS3BucketAndObjectLifecycle(t *testing.T) {
 	names := newS3ResourceNames()
 	client, markBucketDeleted := newAzuriteStorageClient(t, ctx, endpoint, names)
 	(s3LifecycleFixture{
-		ctx:    ctx,
 		client: client,
 		names:  names,
-	}).verify(t, markBucketDeleted)
+	}).verify(t, ctx, markBucketDeleted)
 }

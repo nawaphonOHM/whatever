@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package table
 
 import (
@@ -8,14 +10,20 @@ import (
 )
 
 const (
+	// optionsNameField is the Go field used for column and index options.
 	optionsNameField = "Name"
-	nameNotEmptySQL  = "name <> ''"
+	// nameNotEmptySQL is a check and index predicate used by option tests.
+	nameNotEmptySQL = "name <> ''"
 )
 
 func TestBuildRejectsInvalidCheckName(t *testing.T) {
-	_, err := NewBuilder(&optionsRecord{Table: optionsTableName}).
-		PrimaryKey(idField).CheckConstraint("", nameNotEmptySQL).Build()
-	require.ErrorIs(t, err, contracts.ErrInvalidConstraint)
+	for _, name := range []string{"", `valid"; DROP TABLE options; --`} {
+		t.Run(name, func(t *testing.T) {
+			_, err := NewBuilder(&optionsRecord{Table: optionsTableName}).
+				PrimaryKey(idField).CheckConstraint(name, nameNotEmptySQL).Build()
+			require.ErrorIs(t, err, contracts.ErrInvalidConstraint)
+		})
+	}
 }
 
 func TestBuildRejectsUnknownConstraintComment(t *testing.T) {
@@ -40,6 +48,8 @@ func TestBuildRejectsInvalidIndexMethod(t *testing.T) {
 
 func TestMetadataCopiesResolvedDDLSpecs(t *testing.T) {
 	metadata := buildOptionsMetadata(t)
+	require.Len(t, metadata.CheckConstraints(), 1)
+	require.Len(t, metadata.IndexSpecs(), 1)
 	require.Equal(t, "checked", metadata.CheckConstraints()[0].Comment)
 	require.Equal(t, contracts.IndexOptions{Method: "hash", Where: nameNotEmptySQL, Unique: true},
 		metadata.IndexSpecs()[0].Options)
@@ -50,8 +60,10 @@ func TestMetadataCopiesResolvedDDLSpecs(t *testing.T) {
 	assertMetadataSpecsCopied(t, metadata)
 }
 
+// buildOptionsMetadata constructs a table with check, index, and comment options.
 func buildOptionsMetadata(t *testing.T) *Metadata[*optionsRecord] {
 	t.Helper()
+
 	metadata, err := NewBuilder(&optionsRecord{Table: optionsTableName}).
 		PrimaryKey(idField).PrimaryKeyName("options_pk").
 		CheckConstraint("positive_name", nameNotEmptySQL).ConstraintComment("positive_name", "checked").
@@ -59,15 +71,24 @@ func buildOptionsMetadata(t *testing.T) *Metadata[*optionsRecord] {
 			Unique: true, Method: "HASH", Where: nameNotEmptySQL,
 		}, optionsNameField).Comment("table").ColumnComment(optionsNameField, "column").Build()
 	require.NoError(t, err)
+
 	return metadata
 }
 
+// assertMetadataSpecsCopied verifies that callers cannot mutate stored check and index specifications.
 func assertMetadataSpecsCopied(t *testing.T, metadata *Metadata[*optionsRecord]) {
 	t.Helper()
+
 	checks := metadata.CheckConstraints()
 	indexes := metadata.IndexSpecs()
+
+	require.Len(t, checks, 1)
+	require.Len(t, indexes, 1)
+	require.Len(t, indexes[0].Fields, 1)
+
 	checks[0].Comment = "changed"
 	indexes[0].Fields[0].Name = "changed"
+
 	require.Equal(t, "checked", metadata.CheckConstraints()[0].Comment)
 	require.Equal(t, optionsNameField, metadata.IndexSpecs()[0].Fields[0].Name)
 }

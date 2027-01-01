@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package client
 
 import (
@@ -18,47 +20,22 @@ const (
 	testMockPort = 59999
 )
 
-func createValidTestConfig() *config.Config {
-	cfg := config.DefaultConfig()
-	cfg.Host = "127.0.0.1"
-	cfg.Port = testMockPort
-	cfg.Username = testMockUser
-	cfg.Password = testMockPass
-	cfg.Protocol = config.ProtocolMongoDB
-	cfg.UUIDRepresentation = config.UUIDRepresentationUnspecified
-	return cfg
-}
-
-func setupMockPing(fn func(context.Context, *mongo.Client) error) func() {
-	cleanupPing := SetMockPing(fn)
-	cleanupProbe := SetMockProbe(func(context.Context, *Client, string) error {
-		return nil
-	})
-	return func() {
-		cleanupPing()
-		cleanupProbe()
-	}
-}
-
-func setupExitCapture() (*bool, func()) {
-	var exitCalled bool
-	prev := SetExitFunc(func(int) { exitCalled = true })
-	return &exitCalled, func() { SetExitFunc(prev) }
-}
-
 // TestConnect_TLSFallback_Success tests fallback to TLS when initial connect fails with TLS error.
 func TestConnect_TLSFallback_Success(t *testing.T) {
 	var attempts int
+
 	cleanup := setupMockPing(func(context.Context, *mongo.Client) error {
 		attempts++
 		if attempts == 1 {
 			return errors.New(testErrMsgTLS)
 		}
+
 		return nil
 	})
+
 	defer cleanup()
 
-	client, err := ConnectWithConfig(context.Background(), createValidTestConfig())
+	client, err := ConnectWithConfig(t.Context(), createValidTestConfig())
 	require.NoError(t, err)
 	require.NotNil(t, client)
 	assert.Equal(t, 2, attempts)
@@ -67,16 +44,18 @@ func TestConnect_TLSFallback_Success(t *testing.T) {
 // TestConnect_TLSFallback_RetryFails tests failure when both plain and TLS attempts fail.
 func TestConnect_TLSFallback_RetryFails(t *testing.T) {
 	var attempts int
+
 	cleanupPing := setupMockPing(func(context.Context, *mongo.Client) error {
 		attempts++
 		return errors.New(testErrMsgTLS)
 	})
+
 	defer cleanupPing()
 
 	exitCalled, cleanupExit := setupExitCapture()
 	defer cleanupExit()
 
-	client, err := ConnectWithConfig(context.Background(), createValidTestConfig())
+	client, err := ConnectWithConfig(t.Context(), createValidTestConfig())
 	require.Error(t, err)
 	assert.Nil(t, client)
 	assert.Equal(t, 2, attempts)
@@ -86,16 +65,18 @@ func TestConnect_TLSFallback_RetryFails(t *testing.T) {
 // TestConnect_NonTLSError_NoRetry tests immediate termination on non-TLS error without retry.
 func TestConnect_NonTLSError_NoRetry(t *testing.T) {
 	var attempts int
+
 	cleanupPing := setupMockPing(func(context.Context, *mongo.Client) error {
 		attempts++
 		return errors.New(testErrMsgNonTLS)
 	})
+
 	defer cleanupPing()
 
 	exitCalled, cleanupExit := setupExitCapture()
 	defer cleanupExit()
 
-	client, err := ConnectWithConfig(context.Background(), createValidTestConfig())
+	client, err := ConnectWithConfig(t.Context(), createValidTestConfig())
 	require.Error(t, err)
 	assert.Nil(t, client)
 	assert.Equal(t, 1, attempts)
@@ -105,14 +86,49 @@ func TestConnect_NonTLSError_NoRetry(t *testing.T) {
 // TestConnect_ImmediateSuccess tests direct successful unencrypted connection without fallback.
 func TestConnect_ImmediateSuccess(t *testing.T) {
 	var attempts int
+
 	cleanup := setupMockPing(func(context.Context, *mongo.Client) error {
 		attempts++
 		return nil
 	})
+
 	defer cleanup()
 
-	client, err := ConnectWithConfig(context.Background(), createValidTestConfig())
+	client, err := ConnectWithConfig(t.Context(), createValidTestConfig())
 	require.NoError(t, err)
 	require.NotNil(t, client)
 	assert.Equal(t, 1, attempts)
+}
+
+func createValidTestConfig() *config.Config {
+	cfg := config.DefaultConfig()
+
+	cfg.Host = "127.0.0.1"
+	cfg.Port = testMockPort
+	cfg.Username = testMockUser
+	cfg.Password = testMockPass
+	cfg.Protocol = config.ProtocolMongoDB
+	cfg.UUIDRepresentation = config.UUIDRepresentationUnspecified
+
+	return cfg
+}
+
+func setupMockPing(fn func(context.Context, *mongo.Client) error) func() {
+	cleanupPing := SetMockPing(fn)
+	cleanupProbe := SetMockProbe(func(context.Context, *Client, string) error {
+		return nil
+	})
+
+	return func() {
+		cleanupPing()
+		cleanupProbe()
+	}
+}
+
+func setupExitCapture() (*bool, func()) {
+	var exitCalled bool
+
+	prev := SetExitFunc(func(int) { exitCalled = true })
+
+	return &exitCalled, func() { SetExitFunc(prev) }
 }

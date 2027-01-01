@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package table
 
 import (
@@ -7,30 +9,35 @@ import (
 	"github.com/nawaphonOHM/whatever/v3/internal/orm/fieldmap"
 )
 
-type Metadata[T contracts.TypedTable] struct {
-	instance   T
-	uniqueKeys map[contracts.IndexName][]reflect.StructField
-	indexes    map[contracts.IndexName][]reflect.StructField
-	named      map[contracts.SqlFunctionName]namedFunctions
-	mapping    *fieldmap.Mapping
-	derived    *metadataDetails
-}
+type (
+	// Metadata holds the validated mapping and options for a typed table.
+	Metadata[T contracts.TypedTable] struct {
+		instance   T
+		uniqueKeys map[contracts.IndexName][]reflect.StructField
+		indexes    map[contracts.IndexName][]reflect.StructField
+		named      map[contracts.SqlFunctionName]namedFunctions
+		mapping    *fieldmap.Mapping
+		derived    *metadataDetails
+	}
 
-type metadataDetails struct {
-	qualifiedName     contracts.QualifiedName
-	primaryKeyName    string
-	tableName         string
-	comment           string
-	primaryKeyComment string
-	notNulls          []reflect.StructField
-	runtimeChecks     []contracts.Check
-	primaryKeys       []reflect.StructField
-	primaryKeyIndex   []int
-	columnSpecs       []contracts.ColumnSpec
-	checks            []contracts.CheckSpec
-	indexSpecs        []contracts.IndexSpec
-}
+	// metadataDetails stores the resolved schema and validation options.
+	metadataDetails struct {
+		qualifiedName     contracts.QualifiedName
+		primaryKeyName    string
+		tableName         string
+		comment           string
+		primaryKeyComment string
+		notNulls          []reflect.StructField
+		runtimeChecks     []contracts.Check
+		primaryKeys       []reflect.StructField
+		primaryKeyIndex   []int
+		columnSpecs       []contracts.ColumnSpec
+		checks            []contracts.CheckSpec
+		indexSpecs        []contracts.IndexSpec
+	}
+)
 
+// makeMetadata constructs metadata and copies mutable builder and resolved values.
 func makeMetadata[T contracts.TypedTable](
 	builder *Builder[T], input buildInput, resolved resolvedMetadata,
 ) (*Metadata[T], error) {
@@ -38,6 +45,7 @@ func makeMetadata[T contracts.TypedTable](
 	if err != nil {
 		return nil, err
 	}
+
 	return &Metadata[T]{
 		instance:   builder.instance,
 		uniqueKeys: cloneFieldMap(resolved.uniqueKeys), indexes: cloneFieldMap(resolved.indexes),
@@ -69,6 +77,7 @@ func (m *Metadata[T]) Fields() []reflect.StructField {
 	for index := range m.mapping.Len() {
 		fields = append(fields, m.mapping.FieldAt(index))
 	}
+
 	return fields
 }
 

@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package server
 
 import (
@@ -8,7 +10,10 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-const testEmptyPrefix = "/empty"
+const (
+	// testEmptyPrefix is the route prefix used for default-group registrations.
+	testEmptyPrefix = "/empty"
+)
 
 // TestResolveAPIGroup_StrictExactValues verifies rejection of casing and whitespace in registration groups.
 func TestResolveAPIGroup_StrictExactValues(t *testing.T) {

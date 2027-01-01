@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package config
 
 import (
@@ -13,6 +15,7 @@ func checkEndpointNonEmpty(endpoint string) error {
 	if strings.TrimSpace(endpoint) == "" {
 		return ErrEmptyEndpoint
 	}
+
 	return nil
 }
 
@@ -21,6 +24,7 @@ func checkEndpointWhitespace(endpoint string) error {
 	if strings.ContainsAny(endpoint, " \t\r\n") {
 		return fmt.Errorf("%w: endpoint contains whitespace: %q", ErrInvalidEndpoint, endpoint)
 	}
+
 	return nil
 }
 
@@ -29,6 +33,7 @@ func isPortInRange(p int) bool {
 	if p < MinPort {
 		return false
 	}
+
 	return p <= MaxPort
 }
 
@@ -38,9 +43,11 @@ func validatePortNumber(portStr string) error {
 	if err != nil {
 		return fmt.Errorf("%w: invalid port %q", ErrInvalidEndpoint, portStr)
 	}
+
 	if !isPortInRange(p) {
 		return fmt.Errorf("%w: port %d out of range", ErrInvalidEndpoint, p)
 	}
+
 	return nil
 }
 
@@ -49,9 +56,11 @@ func validateHostPortPair(host, port, endpoint string) error {
 	if strings.TrimSpace(host) == "" {
 		return fmt.Errorf("%w: endpoint has empty host: %q", ErrInvalidEndpoint, endpoint)
 	}
+
 	if port == "" {
 		return nil
 	}
+
 	return validatePortNumber(port)
 }
 
@@ -61,9 +70,11 @@ func validatePlainHost(endpoint string) error {
 	if err != nil {
 		return fmt.Errorf("%w: invalid endpoint format: %q", ErrInvalidEndpoint, endpoint)
 	}
+
 	if u.Hostname() == "" {
 		return fmt.Errorf("%w: invalid endpoint format: %q", ErrInvalidEndpoint, endpoint)
 	}
+
 	return nil
 }
 
@@ -73,5 +84,6 @@ func validateEndpointHost(endpoint string) error {
 	if err == nil {
 		return validateHostPortPair(host, port, endpoint)
 	}
+
 	return validatePlainHost(endpoint)
 }

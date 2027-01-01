@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package client_test
 
 import (
@@ -5,21 +7,12 @@ import (
 
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/nawaphonOHM/whatever/v3/internal/storage/client"
 	"github.com/nawaphonOHM/whatever/v3/internal/storage/config"
 	"github.com/nawaphonOHM/whatever/v3/internal/storage/contracts"
 )
-
-func assertErrorRedacts(t *testing.T, err error, forbidden []string) {
-	t.Helper()
-	if !assert.Error(t, err) {
-		return
-	}
-	for _, secret := range forbidden {
-		assert.NotContains(t, err.Error(), secret)
-	}
-}
 
 func TestBuildS3Options_CredentialRedactionOnError(t *testing.T) {
 	t.Parallel()
@@ -62,9 +55,20 @@ func TestBuildS3Options_CredentialRedactionOnError(t *testing.T) {
 	for _, tt := range cases {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
+
 			opts, err := client.BuildS3Options(tt.cfg, tt.provider, nil)
 			assert.Equal(t, s3.Options{}, opts)
 			assertErrorRedacts(t, err, tt.forbidden)
 		})
+	}
+}
+
+// assertErrorRedacts checks that a failure does not expose any forbidden credential fragment.
+func assertErrorRedacts(t *testing.T, err error, forbidden []string) {
+	t.Helper()
+	require.Error(t, err)
+
+	for _, secret := range forbidden {
+		assert.NotContains(t, err.Error(), secret)
 	}
 }

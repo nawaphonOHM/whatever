@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package client
 
 import (
@@ -19,22 +21,6 @@ const (
 	testPort59       = "59999"
 )
 
-// setupConnectPingEnv configures environment variables targeting an
-// unreachable port.
-func setupConnectPingEnv(t *testing.T) {
-	t.Setenv(envMongoHost, "127.0.0.1")
-	t.Setenv(envMongoPort, testPort59)
-	t.Setenv(envMongoUsername, testConnUser)
-	t.Setenv(envMongoPassword, testConnPass)
-}
-
-func setupConnectCanceledEnv(t *testing.T) {
-	t.Setenv(envMongoHost, "localhost")
-	t.Setenv(envMongoPort, "28018")
-	t.Setenv(envMongoUsername, testConnUser)
-	t.Setenv(envMongoPassword, testConnPass)
-}
-
 // TestConnect_LoadConfigFailure tests failure when config cannot be parsed.
 func TestConnect_LoadConfigFailure(t *testing.T) {
 	t.Setenv(envMongoHost, "127.0.0.1")
@@ -42,25 +28,27 @@ func TestConnect_LoadConfigFailure(t *testing.T) {
 	t.Setenv(envMongoUsername, testConnUser)
 	t.Setenv(envMongoPassword, testConnPass)
 
-	ctx := context.Background()
+	ctx := t.Context()
 	client, err := Connect(ctx)
 	require.Error(t, err)
-	assert.Contains(t, err.Error(), "failed to load mongodb config")
+	assert.ErrorContains(t, err, "failed to load mongodb config")
 	assert.Nil(t, client)
 }
 
 // TestConnect_PingFailure tests connection timeout with environment variables.
 func TestConnect_PingFailure(t *testing.T) {
 	setupConnectPingEnv(t)
+
 	exitCalled, cleanup := setupExitCapture()
+
 	defer cleanup()
 
-	ctx, cancel := context.WithTimeout(context.Background(), testContextDur)
+	ctx, cancel := context.WithTimeout(t.Context(), testContextDur)
 	defer cancel()
 
 	client, err := Connect(ctx)
 	require.Error(t, err)
-	assert.Contains(t, err.Error(), "failed to ping mongodb")
+	assert.ErrorContains(t, err, "failed to ping mongodb")
 	assert.Nil(t, client)
 	assert.True(t, *exitCalled)
 }
@@ -68,15 +56,17 @@ func TestConnect_PingFailure(t *testing.T) {
 // TestConnect_CanceledContext tests connection with pre-canceled context.
 func TestConnect_CanceledContext(t *testing.T) {
 	setupConnectCanceledEnv(t)
+
 	exitCalled, cleanup := setupExitCapture()
+
 	defer cleanup()
 
-	ctx, cancel := context.WithCancel(context.Background())
+	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
 
 	client, err := Connect(ctx)
 	require.Error(t, err)
-	assert.Contains(t, err.Error(), "failed to ping mongodb")
+	assert.ErrorContains(t, err, "failed to ping mongodb")
 	assert.Nil(t, client)
 	assert.True(t, *exitCalled)
 }
@@ -84,15 +74,35 @@ func TestConnect_CanceledContext(t *testing.T) {
 // TestConnect_ProbeFailure tests connection failure when probe fails after ping succeeds.
 func TestConnect_ProbeFailure(t *testing.T) {
 	setupConnectPingEnv(t)
+
 	exitCalled, cleanupExit := setupExitCapture()
+
 	defer cleanupExit()
 
 	cleanup := setupMockPingAndProbe(assert.AnError)
 	defer cleanup()
 
-	client, err := Connect(context.Background())
+	client, err := Connect(t.Context())
 	require.Error(t, err)
-	assert.Contains(t, err.Error(), "failed to probe mongodb")
+	assert.ErrorContains(t, err, "failed to probe mongodb")
 	assert.Nil(t, client)
 	assert.True(t, *exitCalled)
+}
+
+// setupConnectPingEnv configures environment variables targeting an
+// unreachable port.
+func setupConnectPingEnv(t *testing.T) {
+	t.Helper()
+	t.Setenv(envMongoHost, "127.0.0.1")
+	t.Setenv(envMongoPort, testPort59)
+	t.Setenv(envMongoUsername, testConnUser)
+	t.Setenv(envMongoPassword, testConnPass)
+}
+
+func setupConnectCanceledEnv(t *testing.T) {
+	t.Helper()
+	t.Setenv(envMongoHost, "localhost")
+	t.Setenv(envMongoPort, "28018")
+	t.Setenv(envMongoUsername, testConnUser)
+	t.Setenv(envMongoPassword, testConnPass)
 }

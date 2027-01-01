@@ -1,3 +1,7 @@
+/*
+This is the text that must appear at the top of source files.
+*/
+
 package config
 
 import (
@@ -6,18 +10,24 @@ import (
 	"strings"
 )
 
-const defaultFilePerm = 0o644
+const (
+	// defaultFilePerm is the creation mode used for file destinations, before umask.
+	defaultFilePerm = 0o644
+)
 
+// hasPathPrefix recognizes absolute and explicit relative paths.
 func hasPathPrefix(path string) bool {
 	return strings.HasPrefix(path, "/") ||
 		strings.HasPrefix(path, "./") ||
 		strings.HasPrefix(path, "../")
 }
 
+// hasPathSeparator recognizes Unix and Windows separators.
 func hasPathSeparator(path string) bool {
 	return strings.Contains(path, "/") || strings.Contains(path, "\\")
 }
 
+// hasLogExtension recognizes supported file extensions.
 func hasLogExtension(norm string) bool {
 	return strings.HasSuffix(norm, ".log") || strings.HasSuffix(norm, ".txt")
 }
@@ -28,9 +38,11 @@ func isLikelyFilePath(path string) bool {
 	if hasPathPrefix(path) {
 		return true
 	}
+
 	if hasPathSeparator(path) {
 		return true
 	}
+
 	return hasLogExtension(norm)
 }
 
@@ -40,6 +52,7 @@ func isStandardOutput(norm string) bool {
 	case "", OutputStdout, OutputStderr, OutputDiscard:
 		return true
 	}
+
 	return false
 }
 
@@ -49,50 +62,62 @@ func checkOutputFile(path string) error {
 	if err != nil {
 		return fmt.Errorf("%w: failed to open file %q: %v", ErrInvalidOutput, path, err)
 	}
-	if closeErr := f.Close(); closeErr != nil {
+
+	closeErr := f.Close()
+	if closeErr != nil {
 		return fmt.Errorf("%w: failed to close file %q: %v", ErrInvalidOutput, path, closeErr)
 	}
+
 	return nil
 }
 
 // validateOutput checks whether the output destination is valid.
-func (c *Config) validateOutput() error {
-	norm := strings.ToLower(strings.TrimSpace(c.Output))
+func (cf *Config) validateOutput() error {
+	norm := strings.ToLower(strings.TrimSpace(cf.Output))
 	if isStandardOutput(norm) {
 		return nil
 	}
-	if isLikelyFilePath(c.Output) {
-		return checkOutputFile(c.Output)
+
+	if isLikelyFilePath(cf.Output) {
+		return checkOutputFile(cf.Output)
 	}
-	return fmt.Errorf("%w: %q (supported: stdout, stderr, discard, or file path)", ErrInvalidOutput, c.Output)
+
+	return fmt.Errorf("%w: %q (supported: stdout, stderr, discard, or file path)", ErrInvalidOutput, cf.Output)
 }
 
 // validateFormat checks whether the configured format is supported.
-func (c *Config) validateFormat() error {
-	_, err := ParseFormat(c.Format)
+func (cf *Config) validateFormat() error {
+	_, err := ParseFormat(cf.Format)
 	return err
 }
 
 // validateLevel checks whether the configured level is valid.
-func (c *Config) validateLevel() error {
-	_, err := ParseLevel(c.Level)
+func (cf *Config) validateLevel() error {
+	_, err := ParseLevel(cf.Level)
 	return err
 }
 
-func (c *Config) validateFields() error {
-	if err := c.validateOutput(); err != nil {
+// validateFields checks output, format, and level in that order.
+func (cf *Config) validateFields() error {
+	err := cf.validateOutput()
+	if err != nil {
 		return err
 	}
-	if err := c.validateFormat(); err != nil {
+
+	err = cf.validateFormat()
+	if err != nil {
 		return err
 	}
-	return c.validateLevel()
+
+	return cf.validateLevel()
 }
 
-// Validate validates the configuration values.
-func (c *Config) Validate() error {
-	if c == nil {
+// Validate validates the configuration values. File destinations are opened
+// in append mode and closed, creating the file if it does not exist.
+func (cf *Config) Validate() error {
+	if cf == nil {
 		return ErrNilConfig
 	}
-	return c.validateFields()
+
+	return cf.validateFields()
 }

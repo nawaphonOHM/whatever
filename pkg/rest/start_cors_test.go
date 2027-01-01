@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package rest
 
 import (
@@ -7,25 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func assertDefaultDisabledPreflight(t *testing.T, url string) {
-	t.Helper()
-	preflight := corsPreflightRequest(t, url, preflightReq{
-		origin: "https://example.com",
-		method: http.MethodGet,
-	})
-	defer closeBody(t, preflight.Body)
-	assert.NotEqual(t, http.StatusNoContent, preflight.StatusCode)
-	assertNoCORSHeaders(t, preflight)
-}
-
-func assertDefaultDisabledGET(t *testing.T, url string) {
-	t.Helper()
-	getResp := corsGETRequest(t, url, "https://example.com")
-	defer closeBody(t, getResp.Body)
-	assert.Equal(t, http.StatusOK, getResp.StatusCode)
-	assertNoCORSHeaders(t, getResp)
-}
-
+// TestStartREST_DefaultCORS checks that CORS is disabled without configuration.
 func TestStartREST_DefaultCORS(t *testing.T) {
 	url, errCh := startCORSE2E(t, "", "")
 	assertDefaultDisabledPreflight(t, url)
@@ -33,17 +17,47 @@ func TestStartREST_DefaultCORS(t *testing.T) {
 	signalAndWait(t, errCh)
 }
 
+// assertDefaultDisabledPreflight checks that an unconfigured preflight is rejected.
+func assertDefaultDisabledPreflight(t *testing.T, url string) {
+	t.Helper()
+
+	preflight := corsPreflightRequest(t, url, preflightReq{
+		origin: "https://example.com",
+		method: http.MethodGet,
+	})
+	defer closeBody(t, preflight.Body)
+
+	assert.NotEqual(t, http.StatusNoContent, preflight.StatusCode)
+	assertNoCORSHeaders(t, preflight)
+}
+
+// assertDefaultDisabledGET checks that an ordinary GET succeeds without CORS headers.
+func assertDefaultDisabledGET(t *testing.T, url string) {
+	t.Helper()
+
+	getResp := corsGETRequest(t, url, "https://example.com")
+	defer closeBody(t, getResp.Body)
+
+	assert.Equal(t, http.StatusOK, getResp.StatusCode)
+	assertNoCORSHeaders(t, getResp)
+}
+
+// startCORSE2E starts a server with the supplied environment-based CORS configuration.
 func startCORSE2E(t *testing.T, yamlConfig, jsonConfig string) (string, <-chan error) {
 	t.Helper()
+
 	port := getFreePort(t)
 	setStartEnv(t, port)
 	t.Setenv(envCORSYAMLKey, yamlConfig)
 	t.Setenv(envCORSJSONKey, jsonConfig)
 	t.Setenv(envCORSPathKey, "")
+
 	errCh := startRESTAsync(newCORSBlueprintWithFixture())
+
 	return pingURL(port), errCh
 }
 
+// assertCORSHeaders checks the expected allow and vary headers.
 func assertCORSHeaders(t *testing.T, resp *http.Response, exp expectedCORS) {
 	t.Helper()
 	assert.Equal(t, exp.origin, resp.Header.Get("Access-Control-Allow-Origin"))
@@ -52,6 +66,7 @@ func assertCORSHeaders(t *testing.T, resp *http.Response, exp expectedCORS) {
 	assert.Equal(t, exp.headers, resp.Header.Get("Access-Control-Allow-Headers"))
 }
 
+// assertNoCORSHeaders checks that no CORS response headers are present.
 func assertNoCORSHeaders(t *testing.T, resp *http.Response) {
 	t.Helper()
 	assert.Empty(t, resp.Header.Get("Access-Control-Allow-Origin"))
@@ -60,6 +75,7 @@ func assertNoCORSHeaders(t *testing.T, resp *http.Response) {
 	assert.Empty(t, resp.Header.Get("Vary"))
 }
 
+// assertDisallowedCORS checks that a rejected origin has no allow headers.
 func assertDisallowedCORS(t *testing.T, resp *http.Response) {
 	t.Helper()
 	assert.Empty(t, resp.Header.Get("Access-Control-Allow-Origin"))

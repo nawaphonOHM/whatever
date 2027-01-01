@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package expr
 
 import (
@@ -10,83 +12,110 @@ import (
 	"github.com/nawaphonOHM/whatever/v3/internal/orm/table"
 )
 
-var expressionIdentifierPattern = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
+type (
+	// Set builds expressions belonging to one table and retains the first error.
+	Set struct {
+		cond      *sqlbuilder.Cond
+		mapping   *fieldmap.Mapping
+		owner     *contracts.ExpressionOwner
+		dialect   contracts.Dialect
+		err       error
+		tableName contracts.QualifiedName
+	}
+)
 
-type Set struct {
-	cond      *sqlbuilder.Cond
-	mapping   *fieldmap.Mapping
-	owner     *contracts.ExpressionOwner
-	dialect   contracts.Dialect
-	err       error
-	tableName contracts.QualifiedName
-}
+var (
+	// expressionIdentifierPattern restricts unquoted names to simple SQL identifiers.
+	expressionIdentifierPattern = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
+)
 
+// NewSet binds expressions to metadata, a condition builder, and a SQL dialect.
 func NewSet[T contracts.TypedTable](
 	metadata *table.Metadata[T], cond *sqlbuilder.Cond, dialect contracts.Dialect,
 ) *Set {
+
 	set := &Set{
 		cond:  ensureCondition(cond),
 		owner: contracts.NewExpressionOwner(), dialect: dialect,
 	}
 	initializeSet(set, metadata)
+
 	return set
 }
 
+// ensureCondition supplies a condition builder when the caller provides none.
 func ensureCondition(condition *sqlbuilder.Cond) *sqlbuilder.Cond {
 	if condition == nil {
 		return sqlbuilder.NewCond()
 	}
+
 	return condition
 }
 
-func (s *Set) Err() error { return s.err }
+// Err returns the first error encountered while building expressions.
+func (set *Set) Err() error { return set.err }
 
-func (s *Set) quoteName(name string) (string, error) {
-	if s.err != nil {
-		return "", s.err
+// quoteName validates a mapped column before quoting it for the dialect.
+func (set *Set) quoteName(name string) (string, error) {
+	if set.err != nil {
+		return "", set.err
 	}
-	if err := s.validateColumn(name); err != nil {
-		return "", err
-	}
-	return s.dialect.Flavor().Quote(name), nil
-}
 
-func (s *Set) quoteField(field *reflect.StructField) (string, error) {
-	if field == nil {
-		return "", contracts.ErrUnknownField
-	}
-	return s.quoteMappedField(field)
-}
-
-func (s *Set) quoteMappedField(field *reflect.StructField) (string, error) {
-	if s.err != nil {
-		return "", s.err
-	}
-	column, err := s.mapping.ColumnOf(*field)
+	err := set.validateColumn(name)
 	if err != nil {
 		return "", err
 	}
-	return s.quoteName(column)
+
+	return set.dialect.Flavor().Quote(name), nil
 }
 
-func (s *Set) quoteTable(name contracts.TableName) (string, error) {
-	if s.err != nil {
-		return "", s.err
+// quoteField rejects nil fields before resolving their mapped column.
+func (set *Set) quoteField(field *reflect.StructField) (string, error) {
+	if field == nil {
+		return "", contracts.ErrUnknownField
 	}
-	return s.quoteQualifiedTable(name)
+
+	return set.quoteMappedField(field)
 }
 
-func (s *Set) setError(err error) {
-	if s.err == nil {
-		s.err = err
+// quoteMappedField resolves and quotes a field belonging to the set's mapping.
+func (set *Set) quoteMappedField(field *reflect.StructField) (string, error) {
+	if set.err != nil {
+		return "", set.err
+	}
+
+	column, err := set.mapping.ColumnOf(*field)
+	if err != nil {
+		return "", err
+	}
+
+	return set.quoteName(column)
+}
+
+// quoteTable validates and quotes a table belonging to this set.
+func (set *Set) quoteTable(name contracts.TableName) (string, error) {
+	if set.err != nil {
+		return "", set.err
+	}
+
+	return set.quoteQualifiedTable(name)
+}
+
+// setError preserves the earliest error for callers to inspect with Err.
+func (set *Set) setError(err error) {
+	if set.err == nil {
+		set.err = err
 	}
 }
 
+// expressionError records a build error and returns an invalid expression.
 func expressionError(set *Set, err error) contracts.Expression {
 	set.setError(err)
+
 	return contracts.Expression{}
 }
 
-func (s *Set) newExpression(query string) contracts.Expression {
-	return contracts.NewExpression(s.owner, query)
+// newExpression associates generated SQL with this set's expression owner.
+func (set *Set) newExpression(query string) contracts.Expression {
+	return contracts.NewExpression(set.owner, query)
 }

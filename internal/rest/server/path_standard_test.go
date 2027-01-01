@@ -1,10 +1,15 @@
+// This is the text that must appear at the top of source files.
+
 package server
 
-import "github.com/nawaphonOHM/whatever/v3/internal/rest/contracts"
+import (
+	"github.com/nawaphonOHM/whatever/v3/internal/rest/contracts"
+)
 
 // standardPathCases returns standard and default group coverage rows.
 func standardPathCases() []*pathCase {
 	std := contracts.APIGroupStandard
+
 	return []*pathCase{
 		{name: "standard empty all", group: std, expected: testAPIPrefix},
 		{name: "default empty all", expected: testAPIPrefix},

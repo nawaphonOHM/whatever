@@ -1,7 +1,8 @@
+// This is the text that must appear at the top of source files.
+
 package client_test
 
 import (
-	"context"
 	"net/http"
 	"testing"
 
@@ -18,6 +19,7 @@ func TestClient_Ping_Success(t *testing.T) {
 
 	httpClient := newMockHTTPClient(func(req *http.Request) (*http.Response, error) {
 		assert.Equal(t, http.MethodHead, req.Method)
+
 		return newHTTPResponse(http.StatusOK, "", nil), nil
 	})
 
@@ -28,7 +30,7 @@ func TestClient_Ping_Success(t *testing.T) {
 		DefaultBucket: "my-bucket",
 	})
 
-	err := c.Ping(context.Background())
+	err := c.Ping(t.Context())
 	require.NoError(t, err)
 }
 
@@ -47,7 +49,7 @@ func TestClient_Ping_BucketNotFound(t *testing.T) {
 		DefaultBucket: "my-bucket",
 	})
 
-	err := c.Ping(context.Background())
+	err := c.Ping(t.Context())
 	assert.ErrorIs(t, err, contracts.ErrBucketNotFound)
 }
 
@@ -55,11 +57,12 @@ func TestClient_Ping_NilClientAndEmptyBucket(t *testing.T) {
 	t.Parallel()
 
 	var c *client.Client
-	assert.ErrorIs(t, c.Ping(context.Background()), contracts.ErrNilClient)
+
+	assert.ErrorIs(t, c.Ping(t.Context()), contracts.ErrNilClient)
 
 	emptyBucketClient := client.NewClient(client.ClientParams{
 		Raw:           s3.New(s3.Options{Region: "us-east-1"}),
 		DefaultBucket: "",
 	})
-	assert.ErrorIs(t, emptyBucketClient.Ping(context.Background()), contracts.ErrBucketNotFound)
+	assert.ErrorIs(t, emptyBucketClient.Ping(t.Context()), contracts.ErrBucketNotFound)
 }

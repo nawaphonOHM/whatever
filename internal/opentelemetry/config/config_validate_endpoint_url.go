@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package config
 
 import (
@@ -11,6 +13,7 @@ func hasURLTarget(u *url.URL) bool {
 	if u.Host != "" {
 		return true
 	}
+
 	return u.Path != ""
 }
 
@@ -19,9 +22,11 @@ func validateURLTarget(u *url.URL) error {
 	if u.Scheme == "" {
 		return fmt.Errorf("%w: endpoint URL missing scheme", ErrInvalidEndpoint)
 	}
+
 	if !hasURLTarget(u) {
 		return fmt.Errorf("%w: endpoint URL missing host/target", ErrInvalidEndpoint)
 	}
+
 	return nil
 }
 
@@ -30,19 +35,23 @@ func validateURLPort(u *url.URL) error {
 	if u.Port() == "" {
 		return nil
 	}
+
 	return validatePortNumber(u.Port())
 }
 
 // validateEndpointURL parses and validates URL-formatted endpoint.
 func validateEndpointURL(endpoint string) error {
-	u, err := url.Parse(endpoint)
+	parsedURL, err := url.Parse(endpoint)
 	if err != nil {
 		return fmt.Errorf("%w: failed to parse endpoint URL: %w", ErrInvalidEndpoint, err)
 	}
-	if err := validateURLTarget(u); err != nil {
+
+	err = validateURLTarget(parsedURL)
+	if err != nil {
 		return err
 	}
-	return validateURLPort(u)
+
+	return validateURLPort(parsedURL)
 }
 
 // checkEndpointFormat dispatches endpoint validation based on URL scheme presence.
@@ -50,17 +59,23 @@ func checkEndpointFormat(endpoint string) error {
 	if strings.Contains(endpoint, "://") {
 		return validateEndpointURL(endpoint)
 	}
+
 	return validateEndpointHost(endpoint)
 }
 
 // validateEndpoint validates that Endpoint is a valid host, host:port, or URL.
 func (c *Config) validateEndpoint() error {
 	trimmed := strings.TrimSpace(c.Endpoint)
-	if err := checkEndpointNonEmpty(trimmed); err != nil {
+
+	err := checkEndpointNonEmpty(trimmed)
+	if err != nil {
 		return err
 	}
-	if err := checkEndpointWhitespace(trimmed); err != nil {
+
+	err = checkEndpointWhitespace(trimmed)
+	if err != nil {
 		return err
 	}
+
 	return checkEndpointFormat(trimmed)
 }

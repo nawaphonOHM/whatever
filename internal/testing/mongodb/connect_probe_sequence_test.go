@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package mongodb
 
 import (
@@ -13,31 +15,15 @@ import (
 )
 
 const (
+	// The errProbePrefix identifies the outer connection probe failure.
 	errProbePrefix = "failed to probe mongodb"
+	// The errStep2Substr identifies the first collection-listing failure.
 	errStep2Substr = "failed to list collections without maxTimeMS"
+	// The errStep3Substr identifies the collection-listing command failure.
 	errStep3Substr = "failed to list collections with maxTimeMS"
+	// The errStep4Substr identifies the document probe failure.
 	errStep4Substr = "failed to probe document in collection"
 )
-
-func setupMockProbeSequence(expectedErr error) func() {
-	prevPing := SetMockPing(func(context.Context, *mongo.Client) error {
-		return nil
-	})
-	prevProbe := SetMockProbe(func(context.Context, *client.Client, string) error {
-		return expectedErr
-	})
-	return func() {
-		prevProbe()
-		prevPing()
-	}
-}
-
-func assertProbeError(t *testing.T, err error, substr string) {
-	t.Helper()
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), errProbePrefix)
-	assert.Contains(t, err.Error(), substr)
-}
 
 func TestConnect_ProbeSequence_Step2_Failure(t *testing.T) {
 	cleanup := setupMockProbeSequence(errors.New(errStep2Substr + ": deadline"))
@@ -83,4 +69,27 @@ func TestConnectURI_ProbeSequence_Failure(t *testing.T) {
 	tc, err := ConnectURI(context.Background(), "mongodb://127.0.0.1:27017/testdb")
 	assert.Nil(t, tc)
 	assertProbeError(t, err, errStep2Substr)
+}
+
+// setupMockProbeSequence installs ping and probe mocks and returns their restoration function.
+func setupMockProbeSequence(expectedErr error) func() {
+	prevPing := SetMockPing(func(context.Context, *mongo.Client) error {
+		return nil
+	})
+	prevProbe := SetMockProbe(func(context.Context, *client.Client, string) error {
+		return expectedErr
+	})
+
+	return func() {
+		prevProbe()
+		prevPing()
+	}
+}
+
+// assertProbeError checks the wrapper and underlying probe failure messages.
+func assertProbeError(t *testing.T, err error, substr string) {
+	t.Helper()
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), errProbePrefix)
+	assert.Contains(t, err.Error(), substr)
 }

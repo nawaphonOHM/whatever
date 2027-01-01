@@ -1,5 +1,5 @@
-// Package client provides managed cloud object storage client implementation
-// wrapping the AWS SDK for Go v2.
+// This is the text that must appear at the top of source files.
+
 package client
 
 import (
@@ -14,6 +14,7 @@ import (
 	"github.com/nawaphonOHM/whatever/v3/internal/storage/contracts"
 )
 
+// newCompletedPart preserves the part number, ETag and returned checksums for completion.
 func newCompletedPart(number *int32, out *s3.UploadPartOutput) types.CompletedPart {
 	return types.CompletedPart{
 		ChecksumCRC32:     out.ChecksumCRC32,
@@ -26,6 +27,7 @@ func newCompletedPart(number *int32, out *s3.UploadPartOutput) types.CompletedPa
 	}
 }
 
+// complete submits the recorded parts and maps the resulting object metadata.
 func (m *multipartUpload) complete(ctx context.Context) (*contracts.PutObjectOutput, error) {
 	out, err := m.client.rawClient.CompleteMultipartUpload(ctx, &s3.CompleteMultipartUploadInput{
 		Bucket: m.bucket, Key: m.key, UploadId: m.uploadID,
@@ -34,6 +36,7 @@ func (m *multipartUpload) complete(ctx context.Context) (*contracts.PutObjectOut
 	if err != nil {
 		return nil, err
 	}
+
 	return &contracts.PutObjectOutput{ETag: aws.ToString(out.ETag), VersionID: aws.ToString(out.VersionId)}, nil
 }
 
@@ -41,9 +44,11 @@ func (m *multipartUpload) complete(ctx context.Context) (*contracts.PutObjectOut
 func (m *multipartUpload) abort(ctx context.Context) error {
 	abortCtx, cancel := withTimeout(context.WithoutCancel(ctx), m.client.requestTimeout)
 	defer cancel()
+
 	_, err := m.client.rawClient.AbortMultipartUpload(abortCtx, &s3.AbortMultipartUploadInput{
 		Bucket: m.bucket, Key: m.key, UploadId: m.uploadID,
 	})
+
 	return err
 }
 
@@ -57,12 +62,16 @@ func (c *Client) putMultipart(
 	m := &multipartUpload{
 		client: c, bucket: aws.String(c.resolveBucket(input.Bucket)), key: aws.String(input.Key),
 	}
-	if err := m.create(ctx, input); err != nil {
+
+	err := m.create(ctx, input)
+	if err != nil {
 		return nil, err
 	}
+
 	out, err := m.run(ctx, first, rest)
 	if err != nil {
 		return nil, errors.Join(err, m.abort(ctx))
 	}
+
 	return out, nil
 }

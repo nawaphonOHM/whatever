@@ -1,3 +1,7 @@
+/*
+This is the text that must appear at the top of source files.
+*/
+
 package core
 
 import (
@@ -19,6 +23,7 @@ func TestSetTestLogger(t *testing.T) {
 	assert.Equal(t, testLogger, Default())
 
 	Info("captured test message")
+
 	logMap := parseJSONLog(t, buf.Bytes())
 	assert.Equal(t, "captured test message", logMap[testMsg])
 
@@ -30,6 +35,7 @@ func TestCaptureLogs(t *testing.T) {
 	t.Run("default level debug", func(t *testing.T) {
 		buf := &bytes.Buffer{}
 		cleanup := CaptureLogs(buf)
+
 		defer cleanup()
 
 		Debug("debug message")
@@ -44,6 +50,7 @@ func TestCaptureLogs(t *testing.T) {
 	t.Run("custom level warn", func(t *testing.T) {
 		buf := &bytes.Buffer{}
 		cleanup := CaptureLogs(buf, config.LevelWarn)
+
 		defer cleanup()
 
 		Info("suppressed info message")
@@ -59,6 +66,7 @@ func TestCaptureTextLogs(t *testing.T) {
 	t.Run("default level debug", func(t *testing.T) {
 		buf := &bytes.Buffer{}
 		cleanup := CaptureTextLogs(buf)
+
 		defer cleanup()
 
 		Debug("debug text message")
@@ -69,6 +77,7 @@ func TestCaptureTextLogs(t *testing.T) {
 	t.Run("custom level warn", func(t *testing.T) {
 		buf := &bytes.Buffer{}
 		cleanup := CaptureTextLogs(buf, config.LevelWarn)
+
 		defer cleanup()
 
 		Info("suppressed info text message")

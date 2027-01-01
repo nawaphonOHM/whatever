@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package problem
 
 import (
@@ -8,54 +10,64 @@ import (
 )
 
 // Write serializes the PProblemDetails object to the Gin context.
-func (p *PProblemDetails) Write(c *gin.Context) {
-	if c == nil || p == nil {
+func (pd *PProblemDetails) Write(ctx *gin.Context) {
+	if ctx == nil || pd == nil {
 		return
 	}
-	p.ensureDefaults(c)
-	contracts.WriteHeaders(c, p.headers)
-	c.Header("Content-Type", MediaTypeProblemJSON)
-	c.JSON(p.StatusCode(), p)
+
+	pd.ensureDefaults(ctx)
+	contracts.WriteHeaders(ctx, pd.headers)
+	ctx.Header("Content-Type", MediaTypeProblemJSON)
+	ctx.JSON(pd.StatusCode(), pd)
 }
 
-func (p *PProblemDetails) ensureDefaults(c *gin.Context) {
-	if p.Status == 0 {
-		p.Status = p.StatusCode()
+// ensureDefaults fills missing standard fields before serialization.
+func (pd *PProblemDetails) ensureDefaults(ctx *gin.Context) {
+	if pd.Status == 0 {
+		pd.Status = pd.StatusCode()
 	}
-	if p.Type == "" {
-		p.Type = DefaultProblemType
+
+	if pd.Type == "" {
+		pd.Type = DefaultProblemType
 	}
-	p.ensureTitle()
-	p.ensureInstance(c)
+
+	pd.ensureTitle()
+	pd.ensureInstance(ctx)
 }
 
-func (p *PProblemDetails) ensureTitle() {
-	if p.Title != "" {
+// ensureTitle derives a missing title from the response status.
+func (pd *PProblemDetails) ensureTitle() {
+	if pd.Title != "" {
 		return
 	}
-	p.Title = http.StatusText(p.StatusCode())
-	if p.Title == "" {
-		p.Title = "Error"
+
+	pd.Title = http.StatusText(pd.StatusCode())
+	if pd.Title == "" {
+		pd.Title = "Error"
 	}
 }
 
-func (p *PProblemDetails) ensureInstance(c *gin.Context) {
-	if p.Instance != "" || c.Request == nil {
+// ensureInstance uses the request path when no instance was provided.
+func (pd *PProblemDetails) ensureInstance(c *gin.Context) {
+	if pd.Instance != "" || c.Request == nil {
 		return
 	}
-	p.extractURLPath(c)
+
+	pd.extractURLPath(c)
 }
 
-func (p *PProblemDetails) extractURLPath(c *gin.Context) {
+// extractURLPath copies the request URL path when a URL is available.
+func (pd *PProblemDetails) extractURLPath(c *gin.Context) {
 	if c.Request.URL != nil {
-		p.Instance = c.Request.URL.Path
+		pd.Instance = c.Request.URL.Path
 	}
 }
 
-func (p *PProblemDetails) setDetails(details ...any) {
+// setDetails stores a single detail directly or several as a slice.
+func (pd *PProblemDetails) setDetails(details ...any) {
 	if len(details) == 1 {
-		p.Details = details[0]
+		pd.Details = details[0]
 	} else if len(details) > 1 {
-		p.Details = details
+		pd.Details = details
 	}
 }

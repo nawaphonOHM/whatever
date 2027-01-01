@@ -1,8 +1,9 @@
+// This is the text that must appear at the top of source files.
+
 package server
 
 import (
 	"encoding/json"
-	"fmt"
 	"io"
 	"net/http"
 	"syscall"
@@ -14,6 +15,38 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
+
+// TestStartREST_Success boots, serves /api/v1/ping, then exits.
+func TestStartREST_Success(t *testing.T) {
+	// Arrange
+	port := getFreePort(t)
+	setStartEnv(t, port)
+
+	errCh := startRESTAsync(pingBlueprint())
+
+	// Act
+	url := testURL(testHost, port, "/api/v1/ping")
+	assertStatusOK(t, url)
+
+	// Shutdown via signal
+	signalAndWait(t, errCh)
+}
+
+// TestStartREST_HealthEndpoint serves reserved /health with version.
+func TestStartREST_HealthEndpoint(t *testing.T) {
+	// Arrange
+	port := getFreePort(t)
+	setStartEnv(t, port)
+
+	errCh := startRESTAsync(emptyBlueprint())
+
+	// Act
+	body := fetchHealth(t, port)
+
+	// Assert
+	assert.Equal(t, appVersionValue, body.Data.Version)
+	signalAndWait(t, errCh)
+}
 
 // emptyBlueprint returns an empty registration blueprint.
 func emptyBlueprint() *contracts.BluePrint {
@@ -41,7 +74,9 @@ func startRESTAsync(
 ) <-chan error {
 	errCh := make(chan error, 1)
 	go func() { errCh <- StartREST(bluePrint) }()
+
 	time.Sleep(startWait)
+
 	return errCh
 }
 
@@ -52,11 +87,14 @@ func signalAndWait(t *testing.T, errCh <-chan error) {
 	assert.NoError(t, waitErr(t, errCh))
 }
 
+// closeRespBody drains and closes the response and clears idle client connections.
 func closeRespBody(t *testing.T, resp *http.Response) {
 	t.Helper()
+
 	if _, copyErr := io.Copy(io.Discard, resp.Body); copyErr != nil {
 		t.Logf("failed to discard body: %v", copyErr)
 	}
+
 	assert.NoError(t, resp.Body.Close())
 	http.DefaultClient.CloseIdleConnections()
 }
@@ -64,9 +102,11 @@ func closeRespBody(t *testing.T, resp *http.Response) {
 // assertStatusOK performs GET and asserts status OK.
 func assertStatusOK(t *testing.T, url string) {
 	t.Helper()
-	resp, err := http.Get(url)
-	require.NoError(t, err)
+
+	resp := getTestURL(t, url)
+
 	defer closeRespBody(t, resp)
+
 	assert.Equal(t, http.StatusOK, resp.StatusCode)
 }
 
@@ -76,46 +116,17 @@ func fetchHealth(
 	port int,
 ) testSuccessResponse[health.Status] {
 	t.Helper()
-	url := fmt.Sprintf(
-		"http://%s:%d%s", testHost, port, ReservedHealthPath,
-	)
-	resp, err := http.Get(url)
-	require.NoError(t, err)
+
+	url := testURL(testHost, port, ReservedHealthPath)
+	resp := getTestURL(t, url)
+
 	defer closeRespBody(t, resp)
+
 	assert.Equal(t, http.StatusOK, resp.StatusCode)
+
 	var body testSuccessResponse[health.Status]
+
 	require.NoError(t, json.NewDecoder(resp.Body).Decode(&body))
+
 	return body
-}
-
-// TestStartREST_Success boots, serves /api/v1/ping, then exits.
-func TestStartREST_Success(t *testing.T) {
-	// Arrange
-	port := getFreePort(t)
-	setStartEnv(t, port)
-	errCh := startRESTAsync(pingBlueprint())
-
-	// Act
-	url := fmt.Sprintf(
-		"http://%s:%d/api/v1/ping", testHost, port,
-	)
-	assertStatusOK(t, url)
-
-	// Shutdown via signal
-	signalAndWait(t, errCh)
-}
-
-// TestStartREST_HealthEndpoint serves reserved /health with version.
-func TestStartREST_HealthEndpoint(t *testing.T) {
-	// Arrange
-	port := getFreePort(t)
-	setStartEnv(t, port)
-	errCh := startRESTAsync(emptyBlueprint())
-
-	// Act
-	body := fetchHealth(t, port)
-
-	// Assert
-	assert.Equal(t, appVersionValue, body.Data.Version)
-	signalAndWait(t, errCh)
 }

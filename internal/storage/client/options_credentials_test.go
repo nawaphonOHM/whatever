@@ -1,7 +1,8 @@
+// This is the text that must appear at the top of source files.
+
 package client_test
 
 import (
-	"context"
 	"net/http"
 	"testing"
 	"time"
@@ -16,19 +17,11 @@ import (
 )
 
 const (
-	testHTTPTimeout    = 5 * time.Second
+	// testHTTPTimeout is the timeout of the custom HTTP client.
+	testHTTPTimeout = 5 * time.Second
+	// testRequestTimeout is the independently configured request timeout.
 	testRequestTimeout = 10 * time.Second
 )
-
-func assertCustomCredentials(t *testing.T, opts s3.Options, customHTTP *http.Client) {
-	t.Helper()
-	assert.Same(t, customHTTP, opts.HTTPClient)
-	assert.True(t, opts.UsePathStyle)
-	require.NotNil(t, opts.Credentials)
-	creds, err := opts.Credentials.Retrieve(context.Background())
-	require.NoError(t, err)
-	assert.Equal(t, "ak", creds.AccessKeyID)
-}
 
 func TestBuildS3Options_CredentialsAndHTTP(t *testing.T) {
 	t.Parallel()
@@ -51,5 +44,17 @@ func TestBuildS3Options_CredentialsAndHTTP(t *testing.T) {
 
 	opts, err := client.BuildS3Options(cfg, contracts.ProviderAWS, optsObj)
 	require.NoError(t, err)
-	assertCustomCredentials(t, opts, customHTTP)
+	assertCustomCredentials(t, &opts, customHTTP)
+}
+
+// assertCustomCredentials checks that custom transport, addressing, and credentials were retained.
+func assertCustomCredentials(t *testing.T, opts *s3.Options, customHTTP *http.Client) {
+	t.Helper()
+	assert.Same(t, customHTTP, opts.HTTPClient)
+	assert.True(t, opts.UsePathStyle)
+	require.NotNil(t, opts.Credentials)
+
+	creds, err := opts.Credentials.Retrieve(t.Context())
+	require.NoError(t, err)
+	assert.Equal(t, "ak", creds.AccessKeyID)
 }

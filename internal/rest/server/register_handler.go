@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package server
 
 import (
@@ -12,11 +14,17 @@ import (
 )
 
 const (
-	msgMiddlewareFailed       = "middleware execution failed"
-	msgHandlerFailed          = "handler execution failed"
-	headerDeprecation         = "Deprecation"
-	headerLink                = "Link"
+	// msgMiddlewareFailed identifies middleware execution failures in logs.
+	msgMiddlewareFailed = "middleware execution failed"
+	// msgHandlerFailed identifies handler execution failures in logs.
+	msgHandlerFailed = "handler execution failed"
+	// headerDeprecation is the HTTP deprecation date header name.
+	headerDeprecation = "Deprecation"
+	// headerLink is the HTTP link header name.
+	headerLink = "Link"
+	// structuredDateDecimalBase encodes structured-date seconds in decimal.
 	structuredDateDecimalBase = 10
+	// routeHandlerExtraCapacity reserves space for metadata and endpoint handlers.
 	routeHandlerExtraCapacity = 3
 )
 
@@ -28,6 +36,7 @@ func wrapDeprecationDate(date time.Time) gin.HandlerFunc {
 	}
 }
 
+// wrapDeprecationLink appends the deprecation documentation Link header.
 func wrapDeprecationLink(link string) gin.HandlerFunc {
 	value := "<" + link + `>; rel="deprecation"`
 	return func(ginCtx *gin.Context) {
@@ -47,12 +56,16 @@ func logExecutionFailure(ctx context.Context, msg string, err error) {
 func wrapMiddleware(mw contracts.Middleware) gin.HandlerFunc {
 	return func(ginCtx *gin.Context) {
 		reqCtx, _ := callstack.EnsureContext(ginCtx.Request.Context())
+
 		ginCtx.Request = ginCtx.Request.WithContext(reqCtx)
+
 		c := newContext(ginCtx)
 		decorated := callstack.DecorateContext("rest.Middleware", func(context.Context) error {
 			mw(c)
+
 			return nil
 		})
+
 		if err := decorated(reqCtx); err != nil {
 			logExecutionFailure(reqCtx, msgMiddlewareFailed, err)
 		}
@@ -71,17 +84,24 @@ func invokeHandler(ginCtx *gin.Context, h contracts.Handler) {
 	if ginCtx.IsAborted() {
 		return
 	}
+
 	reqCtx, _ := callstack.EnsureContext(ginCtx.Request.Context())
+
 	ginCtx.Request = ginCtx.Request.WithContext(reqCtx)
+
 	c := newContext(ginCtx)
+
 	var resp contracts.Response
+
 	decorated := callstack.DecorateContext("rest.Handler", func(context.Context) error {
 		resp = h(c)
 		return nil
 	})
+
 	if err := decorated(reqCtx); err != nil {
 		logExecutionFailure(reqCtx, msgHandlerFailed, err)
 	}
+
 	writeResponse(ginCtx, resp)
 }
 
@@ -101,6 +121,7 @@ func buildHandlers(
 	for _, mw := range middlewares {
 		handlers = append(handlers, wrapMiddleware(mw))
 	}
+
 	return append(handlers, wrapHandler(handler))
 }
 
@@ -110,8 +131,10 @@ func buildRouteHandlers(route *validatedRoute) []gin.HandlerFunc {
 	if route.DeprecationDate != nil {
 		handlers = append(handlers, wrapDeprecationDate(*route.DeprecationDate))
 	}
+
 	if route.DeprecationLink != "" {
 		handlers = append(handlers, wrapDeprecationLink(route.DeprecationLink))
 	}
+
 	return append(handlers, buildHandlers(route.Middlewares, route.Handler)...)
 }

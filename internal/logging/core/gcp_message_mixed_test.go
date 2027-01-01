@@ -1,3 +1,7 @@
+/*
+This is the text that must appear at the top of source files.
+*/
+
 package core_test
 
 import (
@@ -10,23 +14,39 @@ import (
 	"github.com/nawaphonOHM/whatever/v3/internal/logging/core"
 )
 
+type (
+	// mixedTestCase describes a message and its expected header and JSON payload.
+	mixedTestCase struct {
+		name           string
+		input          string
+		expectedHeader string
+		expectedJSON   string
+	}
+)
+
+func TestParseGCPMessageMixed(t *testing.T) {
+	cases := mixedTestCases()
+	for i := range cases {
+		tt := &cases[i]
+		t.Run(tt.name, func(t *testing.T) {
+			verifyMixedMsg(t, tt.input, tt.expectedHeader, tt.expectedJSON)
+		})
+	}
+}
+
+// verifyMixedMsg checks the parsed header and JSON payload.
 func verifyMixedMsg(t *testing.T, input, expectedHeader, expectedJSON string) {
 	t.Helper()
+
 	got := core.ParseGCPMessage(input)
 	mixed, ok := got.(core.MixedMessage)
-	require.True(t, ok, "expected MixedMessage for input: %q", input)
+	require.Truef(t, ok, "expected MixedMessage for input: %q", input)
 	assert.Equal(t, expectedHeader, mixed.Header)
 	assert.True(t, json.Valid(mixed.Content))
 	assert.JSONEq(t, expectedJSON, string(mixed.Content))
 }
 
-type mixedTestCase struct {
-	name           string
-	input          string
-	expectedHeader string
-	expectedJSON   string
-}
-
+// mixedTestCases supplies mixed-message parsing examples.
 func mixedTestCases() []mixedTestCase {
 	return []mixedTestCase{
 		{
@@ -83,13 +103,5 @@ func mixedTestCases() []mixedTestCase {
 			expectedHeader: "msg:",
 			expectedJSON:   `{"x": 1}`,
 		},
-	}
-}
-
-func TestParseGCPMessageMixed(t *testing.T) {
-	for _, tt := range mixedTestCases() {
-		t.Run(tt.name, func(t *testing.T) {
-			verifyMixedMsg(t, tt.input, tt.expectedHeader, tt.expectedJSON)
-		})
 	}
 }

@@ -1,8 +1,9 @@
+// This is the text that must appear at the top of source files.
+
 package client
 
 import (
 	"bytes"
-	"context"
 	"log/slog"
 	"testing"
 
@@ -13,8 +14,10 @@ import (
 	"github.com/nawaphonOHM/whatever/v3/internal/mongodb/config"
 )
 
+// TestValidateAndLogConfig_JSONAndGCP verifies configuration attributes in both log formats.
 func TestValidateAndLogConfig_JSONAndGCP(t *testing.T) {
 	cfg := config.DefaultConfig()
+
 	cfg.Host = "127.0.0.1"
 	cfg.Port = testLogMongoPort
 	cfg.Database = "testdb"
@@ -26,9 +29,12 @@ func TestValidateAndLogConfig_JSONAndGCP(t *testing.T) {
 
 func assertConfigLogJSON(t *testing.T, cfg *config.Config) {
 	t.Helper()
+
 	var output bytes.Buffer
+
 	setupWorkerLogger(t, slog.NewJSONHandler(&output, nil))
-	require.NoError(t, validateAndLogConfig(context.Background(), cfg))
+	require.NoError(t, validateAndLogConfig(t.Context(), cfg))
+
 	entry := findClientEntry(parseClientLogs(t, output.Bytes()), msgInitClient)
 	require.NotNil(t, entry)
 	assert.Equal(t, logLevelInfo, entry["level"])
@@ -37,9 +43,12 @@ func assertConfigLogJSON(t *testing.T, cfg *config.Config) {
 
 func assertConfigLogGCP(t *testing.T, cfg *config.Config) {
 	t.Helper()
+
 	var output bytes.Buffer
+
 	setupWorkerLogger(t, core.NewGCPHandler(&output, nil))
-	require.NoError(t, validateAndLogConfig(context.Background(), cfg))
+	require.NoError(t, validateAndLogConfig(t.Context(), cfg))
+
 	entry := findClientEntry(parseClientLogs(t, output.Bytes()), msgInitClient)
 	require.NotNil(t, entry)
 	assert.Equal(t, logLevelInfo, entry["severity"])

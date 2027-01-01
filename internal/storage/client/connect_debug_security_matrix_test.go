@@ -1,8 +1,9 @@
+// This is the text that must appear at the top of source files.
+
 package client
 
 import (
 	"bytes"
-	"context"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -22,6 +23,7 @@ func TestConnect_AcceptedInputsWithSecretPayload_DiagnosticLogsSanitized(t *test
 		expectHost        string
 		expectProvider    string
 	}{
+		// Absolute URLs must lose userinfo, query parameters, and fragments.
 		{
 			name: "absolute endpoint and bucket URL with credentials and query",
 			endpoint: secAdminPrefix + secPassword + "@" + secHostMinio +
@@ -33,6 +35,7 @@ func TestConnect_AcceptedInputsWithSecretPayload_DiagnosticLogsSanitized(t *test
 			expectHost:        secHostMinio,
 			expectProvider:    secProviderS3,
 		},
+		// A nested scheme in the query must not change schemeless URL parsing.
 		{
 			name: "schemeless endpoint with query scheme separator and nested redirect",
 			endpoint: "admin:" + secPassword + "@" + secHostMinio +
@@ -44,6 +47,7 @@ func TestConnect_AcceptedInputsWithSecretPayload_DiagnosticLogsSanitized(t *test
 			expectHost:        secHostMinio,
 			expectProvider:    secProviderS3,
 		},
+		// A virtual-hosted AWS bucket remains detectable after sanitization.
 		{
 			name:     "schemeless aws bucket URL with credentials",
 			endpoint: "",
@@ -57,17 +61,22 @@ func TestConnect_AcceptedInputsWithSecretPayload_DiagnosticLogsSanitized(t *test
 		},
 	}
 
-	for _, tc := range testCases {
+	for i := range testCases {
+		tc := &testCases[i]
 		t.Run(tc.name, func(t *testing.T) {
 			isolateAWSEnv(t)
+
 			var buf bytes.Buffer
+
 			setStorageTestLogger(t, storageLogModes()[0].debugHandler(&buf))
 
 			cfg := config.DefaultConfig()
+
 			cfg.Bucket = secTestBucket
 			if tc.bucketName != "" {
 				cfg.Bucket = tc.bucketName
 			}
+
 			cfg.Region = secTestRegion
 			cfg.AccessKeyID = secTestAccessKey
 			cfg.SecretAccessKey = secSecretKey
@@ -75,14 +84,15 @@ func TestConnect_AcceptedInputsWithSecretPayload_DiagnosticLogsSanitized(t *test
 			cfg.Endpoint = tc.endpoint
 			cfg.BucketURL = tc.bucketURL
 
-			_, err := ConnectWithConfig(context.Background(), cfg, WithSkipProbe(true))
+			_, err := ConnectWithConfig(t.Context(), cfg, WithSkipProbe(true))
 			require.NoError(t, err)
 
+			// Check the complete output before inspecting individual diagnostic fields.
 			assertNoSensitiveDataInOutput(t, buf.String())
 
 			entries := parseStorageLogs(t, buf.Bytes())
 			detectLog := findStorageLog(entries, secLogEvalDetect)
-			require.NotNil(t, detectLog, "diagnostic detection log must be emitted for accepted inputs")
+			require.NotNilf(t, detectLog, "diagnostic detection log must be emitted for accepted inputs")
 			assert.Equal(t, tc.expectRawEndpoint, detectLog["raw_endpoint"])
 			assert.Equal(t, tc.expectRawBucket, detectLog["raw_bucket_url"])
 			assert.Equal(t, tc.expectHost, detectLog[secLogInspectHost])

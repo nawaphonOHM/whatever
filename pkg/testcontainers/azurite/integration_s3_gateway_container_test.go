@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 //go:build testcontainers
 
 package azurite_test
@@ -15,17 +17,22 @@ import (
 	"github.com/nawaphonOHM/whatever/v3/pkg/testcontainers/azurite"
 )
 
+// startS3Proxy starts the gateway and registers cleanup even on startup failure.
 func startS3Proxy(t *testing.T, ctx context.Context, networkName string) testcontainers.Container {
 	t.Helper()
+
 	gateway, err := testcontainers.GenericContainer(ctx, s3ProxyContainerRequest(networkName))
-	registerS3ProxyCleanup(t, gateway)
+	registerS3ProxyCleanup(t, ctx, gateway)
 	require.NoError(t, err)
 	require.NotNil(t, gateway)
+
 	return gateway
 }
 
+// s3ProxyContainerRequest configures the gateway to reach Azurite on the test network.
 func s3ProxyContainerRequest(networkName string) testcontainers.GenericContainerRequest {
 	backendEndpoint := "http://" + azuriteNetworkAlias + ":10000/" + azurite.DefaultAccountName
+	// The gateway connects to Azurite through the shared Docker network.
 	containerRequest := testcontainers.ContainerRequest{
 		Image:        s3ProxyImage,
 		ExposedPorts: []string{s3ProxyPort},
@@ -41,44 +48,59 @@ func s3ProxyContainerRequest(networkName string) testcontainers.GenericContainer
 		Networks:   []string{networkName},
 		WaitingFor: wait.ForHTTP("/healthz").WithPort(s3ProxyPort).WithStartupTimeout(time.Minute),
 	}
+
 	return testcontainers.GenericContainerRequest{
 		ContainerRequest: containerRequest,
 		Started:          true,
 	}
 }
 
+// s3ProxyEndpoint resolves the gateway's host-accessible address.
 func s3ProxyEndpoint(t *testing.T, ctx context.Context, gateway testcontainers.Container) string {
 	t.Helper()
+
 	host, err := gateway.Host(ctx)
 	require.NoError(t, err)
+
 	port, err := gateway.MappedPort(ctx, s3ProxyPort)
 	require.NoError(t, err)
+
 	return "http://" + net.JoinHostPort(host, port.Port())
 }
 
-func registerS3NetworkCleanup(t *testing.T, tcNetwork *testcontainers.DockerNetwork) {
+// registerS3NetworkCleanup removes the test network after the containers stop.
+func registerS3NetworkCleanup(t *testing.T, parent context.Context, tcNetwork *testcontainers.DockerNetwork) {
 	t.Helper()
+
 	if tcNetwork == nil {
 		return
 	}
+
 	t.Cleanup(func() {
-		ctx, cancel := context.WithTimeout(context.Background(), s3GatewayCleanupLimit)
+		ctx, cancel := context.WithTimeout(context.WithoutCancel(parent), s3GatewayCleanupLimit)
 		defer cancel()
-		if err := tcNetwork.Remove(ctx); err != nil {
+
+		err := tcNetwork.Remove(ctx)
+		if err != nil {
 			t.Errorf("terminate Azurite S3 test network: %v", err)
 		}
 	})
 }
 
-func registerS3ProxyCleanup(t *testing.T, gateway testcontainers.Container) {
+// registerS3ProxyCleanup terminates the gateway after the test.
+func registerS3ProxyCleanup(t *testing.T, parent context.Context, gateway testcontainers.Container) {
 	t.Helper()
+
 	if gateway == nil {
 		return
 	}
+
 	t.Cleanup(func() {
-		ctx, cancel := context.WithTimeout(context.Background(), s3GatewayCleanupLimit)
+		ctx, cancel := context.WithTimeout(context.WithoutCancel(parent), s3GatewayCleanupLimit)
 		defer cancel()
-		if err := gateway.Terminate(ctx); err != nil {
+
+		err := gateway.Terminate(ctx)
+		if err != nil {
 			t.Errorf("terminate S3Proxy gateway: %v", err)
 		}
 	})

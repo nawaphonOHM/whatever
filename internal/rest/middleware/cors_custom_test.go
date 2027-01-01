@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package middleware
 
 import (
@@ -9,31 +11,8 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func setupCustomCORSEngine() *gin.Engine {
-	cfg := &CORSConfig{
-		AllowOrigins:     []string{testOriginApp},
-		AllowMethods:     []string{methodGet, "POST"},
-		AllowHeaders:     []string{"Content-Type", "Authorization"},
-		ExposeHeaders:    []string{"X-Custom-Header"},
-		AllowCredentials: true,
-		MaxAge:           "3600",
-	}
-
-	r := gin.New()
-	r.Use(CORS(cfg))
-	r.GET(testAPIData, func(c *gin.Context) {
-		c.String(http.StatusOK, "data")
-	})
-	return r
-}
-
-func assertMatchingOriginHeaders(t *testing.T, w *httptest.ResponseRecorder) {
-	assert.Equal(t, testOriginApp, w.Header().Get(headerAllowOrg))
-	assert.Equal(t, headerValOrg, w.Header().Get(hdrVary))
-	assert.Equal(t, "true", w.Header().Get(headerAllowCrd))
-	assert.Equal(t, "X-Custom-Header", w.Header().Get(headerExposeHd))
-}
-
+// TestCORS_CustomConfig_MatchingOrigin checks regular and preflight requests
+// receive the configured headers when their origin is allowed.
 func TestCORS_CustomConfig_MatchingOrigin(t *testing.T) {
 	r := setupCustomCORSEngine()
 
@@ -47,11 +26,8 @@ func TestCORS_CustomConfig_MatchingOrigin(t *testing.T) {
 	assert.Equal(t, headerValOrg, wPreflight.Header().Get(hdrVary))
 }
 
-func assertDisallowedHeaders(t *testing.T, w *httptest.ResponseRecorder) {
-	assert.Empty(t, w.Header().Get(headerAllowOrg))
-	assert.Equal(t, headerValOrg, w.Header().Get(hdrVary))
-}
-
+// TestCORS_CustomConfig_DisallowedOrigin checks disallowed and missing origins
+// do not receive permission to access responses.
 func TestCORS_CustomConfig_DisallowedOrigin(t *testing.T) {
 	r := setupCustomCORSEngine()
 
@@ -68,6 +44,7 @@ func TestCORS_CustomConfig_DisallowedOrigin(t *testing.T) {
 	assertDisallowedHeaders(t, wNoOrigin)
 }
 
+// TestCORS_EmptySliceConfig checks an empty allow list disables CORS.
 func TestCORS_EmptySliceConfig(t *testing.T) {
 	cfg := &CORSConfig{
 		AllowOrigins: make([]string, 0),
@@ -80,4 +57,40 @@ func TestCORS_EmptySliceConfig(t *testing.T) {
 	wGet := executeTestRequest(t, r, testPath, testOriginEx)
 	assert.Equal(t, http.StatusOK, wGet.Code)
 	assertNoCORSResponse(t, wGet)
+}
+
+// setupCustomCORSEngine enables a single allowed origin and optional headers.
+func setupCustomCORSEngine() *gin.Engine {
+	cfg := &CORSConfig{
+		AllowOrigins:     []string{testOriginApp},
+		AllowMethods:     []string{methodGet, "POST"},
+		AllowHeaders:     []string{"Content-Type", "Authorization"},
+		ExposeHeaders:    []string{"X-Custom-Header"},
+		AllowCredentials: true,
+		MaxAge:           "3600",
+	}
+
+	r := gin.New()
+	r.Use(CORS(cfg))
+	r.GET(testAPIData, func(c *gin.Context) {
+		c.String(http.StatusOK, "data")
+	})
+
+	return r
+}
+
+// assertMatchingOriginHeaders checks the headers returned for the allowed origin.
+func assertMatchingOriginHeaders(t *testing.T, w *httptest.ResponseRecorder) {
+	t.Helper()
+	assert.Equal(t, testOriginApp, w.Header().Get(headerAllowOrg))
+	assert.Equal(t, headerValOrg, w.Header().Get(hdrVary))
+	assert.Equal(t, "true", w.Header().Get(headerAllowCrd))
+	assert.Equal(t, "X-Custom-Header", w.Header().Get(headerExposeHd))
+}
+
+// assertDisallowedHeaders checks that an unmatched origin is not allowed.
+func assertDisallowedHeaders(t *testing.T, w *httptest.ResponseRecorder) {
+	t.Helper()
+	assert.Empty(t, w.Header().Get(headerAllowOrg))
+	assert.Equal(t, headerValOrg, w.Header().Get(hdrVary))
 }

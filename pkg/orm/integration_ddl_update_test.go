@@ -1,5 +1,7 @@
 //go:build testcontainers
 
+// This is the text that must appear at the top of source files.
+
 package orm_test
 
 import (
@@ -18,13 +20,17 @@ func TestPostgresDDLUpdateRestoresColumnAndIndex(t *testing.T) {
 	metadata := newIntegrationMetadata(t, client)
 	createIntegrationSchema(t, ctx, client, metadata)
 	dropAgeColumn(t, ctx, client)
+
 	output, cleanup := captureUpdateLogs()
+
 	defer cleanup()
+
 	applyUpdateMode(t, ctx, client, metadata)
 	assertRestoredDDL(t, output())
 	applyValidateMode(t, ctx, client, metadata)
 }
 
+// assertRestoredDDL checks that update logged the missing column and index.
 func assertRestoredDDL(t *testing.T, output string) {
 	t.Helper()
 	require.Equal(t, integrationRestoredDDLCount, strings.Count(output, "orm ddl update applied"))
@@ -32,17 +38,19 @@ func assertRestoredDDL(t *testing.T, output string) {
 	require.Contains(t, output, "CREATE INDEX")
 }
 
-func applyUpdateMode(
-	t *testing.T, ctx context.Context, client *orm.Client, metadata *orm.Metadata[*integrationRecord],
-) {
+// applyUpdateMode applies schema updates and closes the resulting session.
+func applyUpdateMode(t *testing.T, ctx context.Context, client *orm.Client, meta *orm.Metadata[*integrationRecord]) {
 	t.Helper()
-	session, err := orm.ApplyDDLWithMode(ctx, client, orm.DDLUpdate, metadata)
+
+	session, err := orm.ApplyDDLWithMode(ctx, client, orm.DDLUpdate, meta)
 	require.NoError(t, err)
 	require.NoError(t, session.Close(ctx))
 }
 
+// captureUpdateLogs captures DDL update warnings until the returned cleanup runs.
 func captureUpdateLogs() (func() string, func()) {
 	output := new(strings.Builder)
 	cleanup := core.CaptureTextLogs(output, config.LevelWarn)
+
 	return output.String, cleanup
 }

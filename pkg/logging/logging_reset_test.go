@@ -1,8 +1,11 @@
+/*
+This is the text that must appear at the top of source files.
+*/
+
 package logging_test
 
 import (
 	"bytes"
-	"encoding/json"
 	"log"
 	"log/slog"
 	"os"
@@ -17,25 +20,16 @@ import (
 )
 
 const (
+	// Selects the reset subprocess.
 	envPkgResetHelper = "TEST_PKG_LOGGING_RESET_HELPER"
-	msgResetLogging   = "pkg logging reset message"
-	msgResetSlog      = "pkg slog reset message"
+	// Identifies the package logger reset entry.
+	msgResetLogging = "pkg logging reset message"
+	// Identifies the standard logger reset entry.
+	msgResetSlog = "pkg slog reset message"
 )
 
-func restorePkgLoggingState(t *testing.T) {
-	t.Helper()
-	prevWriter := log.Writer()
-	prevFlags := log.Flags()
-
-	t.Cleanup(func() {
-		// Restore stdlib log settings first: ResetDefault then re-binds log to the fresh handler
-		// via slog.SetDefault instead of leaving it pointing at the closed previous logger.
-		log.SetOutput(prevWriter)
-		log.SetFlags(prevFlags)
-		logging.ResetDefault()
-	})
-}
-
+// TestRestorePkgLoggingState_RebindsStdLogToCurrentDefault exercises nested cleanup.
+// Standard log output must not continue writing to the replaced logger.
 func TestRestorePkgLoggingState_RebindsStdLogToCurrentDefault(t *testing.T) {
 	restorePkgLoggingState(t)
 	t.Setenv("OHM9996_LOGGING_LEVEL", "error")
@@ -51,9 +45,11 @@ func TestRestorePkgLoggingState_RebindsStdLogToCurrentDefault(t *testing.T) {
 	require.NotEqual(t, stale.Handler(), slog.Default().Handler())
 	log.Print("probe after cleanup")
 	stale.Flush()
-	assert.Empty(t, buf.String(), "stdlib log must not route to the replaced logger")
+	assert.Emptyf(t, buf.String(), "stdlib log must not route to the replaced logger")
 }
 
+// TestResetDefault_SynchronizesSlogAndAppliesNewEnv compares handlers after reset.
+// The reset uses the environment configured by this test.
 func TestResetDefault_SynchronizesSlogAndAppliesNewEnv(t *testing.T) {
 	restorePkgLoggingState(t)
 
@@ -64,25 +60,6 @@ func TestResetDefault_SynchronizesSlogAndAppliesNewEnv(t *testing.T) {
 	logging.ResetDefault()
 
 	assert.Equal(t, core.Default().Handler(), slog.Default().Handler())
-}
-
-func runPkgResetSubprocess(t *testing.T) string {
-	t.Helper()
-	cmd := exec.Command(os.Args[0], "-test.run=^TestLoggingResetHelperProcess$", "-test.v")
-	cmd.Env = append(os.Environ(),
-		envPkgResetHelper+"=1",
-	)
-	var out bytes.Buffer
-	cmd.Stdout = &out
-	cmd.Stderr = &out
-	require.NoError(t, cmd.Run())
-	return out.String()
-}
-
-func mustSetEnvHelper(key, val string) {
-	if err := os.Setenv(key, val); err != nil {
-		panic(err)
-	}
 }
 
 func TestLoggingResetHelperProcess(t *testing.T) {
@@ -101,22 +78,68 @@ func TestLoggingResetHelperProcess(t *testing.T) {
 	logging.Flush()
 }
 
-func verifyResetEntries(t *testing.T, jsonLines []string) {
-	t.Helper()
-	require.Len(t, jsonLines, 2)
-	entries := make([]map[string]any, len(jsonLines))
-	for i, line := range jsonLines {
-		require.NoError(t, json.Unmarshal([]byte(line), &entries[i]))
-		assert.Equal(t, "INFO", entries[i]["severity"])
-		assert.NotEmpty(t, entries[i]["timestamp"])
-	}
-
-	assert.True(t, findMatchingEntry(entries, msgResetLogging, "pkg_reset"))
-	assert.True(t, findMatchingEntry(entries, msgResetSlog, "slog_reset"))
-}
-
 func TestLogging_ResetDefault_Subprocess(t *testing.T) {
 	output := runPkgResetSubprocess(t)
 	lines := extractJSONLogLines(output)
 	verifyResetEntries(t, lines)
+}
+
+// restorePkgLoggingState restores the standard logger and refreshes the default after a test.
+func restorePkgLoggingState(t *testing.T) {
+	t.Helper()
+
+	prevWriter := log.Writer()
+	prevFlags := log.Flags()
+
+	t.Cleanup(func() {
+		// Restore stdlib log settings first: ResetDefault then re-binds log to the fresh handler
+		// Slog.SetDefault instead of leaving it pointing at the closed previous logger.
+		log.SetOutput(prevWriter)
+		log.SetFlags(prevFlags)
+		logging.ResetDefault()
+	})
+}
+
+// runPkgResetSubprocess captures the output of the reset helper process.
+func runPkgResetSubprocess(t *testing.T) string {
+	t.Helper()
+
+	executable, err := os.Executable()
+	require.NoError(t, err)
+
+	cmd := exec.CommandContext(t.Context(), executable, "-test.run=^TestLoggingResetHelperProcess$", "-test.v")
+
+	cmd.Env = append(os.Environ(),
+		envPkgResetHelper+"=1",
+	)
+
+	var out bytes.Buffer
+
+	cmd.Stdout = &out
+	cmd.Stderr = &out
+	require.NoError(t, cmd.Run())
+
+	return out.String()
+}
+
+// mustSetEnvHelper sets an environment variable or fails the helper process.
+func mustSetEnvHelper(key, val string) {
+	err := os.Setenv(key, val)
+	if err != nil {
+		panic(err)
+	}
+}
+
+// verifyResetEntries checks both package and standard logger entries after reset.
+func verifyResetEntries(t *testing.T, jsonLines []string) {
+	t.Helper()
+	require.Len(t, jsonLines, 2)
+
+	entries := parseEntries(t, jsonLines)
+	for _, entry := range entries {
+		assert.NotEmpty(t, entry["timestamp"])
+	}
+
+	assert.True(t, findMatchingEntry(entries, msgResetLogging, "pkg_reset"))
+	assert.True(t, findMatchingEntry(entries, msgResetSlog, "slog_reset"))
 }

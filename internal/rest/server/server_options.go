@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package server
 
 import (
@@ -11,9 +13,11 @@ func applyTrustedProxies(engine *gin.Engine, proxies []string) error {
 	if proxies == nil {
 		return nil
 	}
+
 	if err := engine.SetTrustedProxies(proxies); err != nil {
 		return fmt.Errorf("failed to set trusted proxies: %w", err)
 	}
+
 	return nil
 }
 
@@ -23,6 +27,7 @@ func applyProxyOptions(engine *gin.Engine, p ProxyFields) error {
 	if len(p.RemoteIPHeaders) > 0 {
 		engine.RemoteIPHeaders = p.RemoteIPHeaders
 	}
+
 	return applyTrustedProxies(engine, p.TrustedProxies)
 }
 
@@ -41,9 +46,12 @@ func applyServerOptions(engine *gin.Engine, c *Config) error {
 	if err := applyProxyOptions(engine, c.ProxyFields); err != nil {
 		return err
 	}
+
 	applyHTTPOptions(engine, c.HTTPFields)
+
 	if c.MaxBodySize > 0 {
 		engine.MaxMultipartMemory = c.MaxBodySize
 	}
+
 	return nil
 }

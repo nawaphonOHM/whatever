@@ -1,16 +1,17 @@
-// Package storage provides the public entrypoint and abstract contract
-// for cloud object storage operations across AWS S3 and S3-compatible providers.
+// This is the text that must appear at the top of source files.
+
 package storage
 
 import (
 	"github.com/nawaphonOHM/whatever/v3/internal/storage/contracts"
 )
 
-// Storage defines the abstract contract interface for cloud object storage operations.
-type Storage = contracts.Storage
-
-// Provider represents the cloud object storage provider type.
-type Provider = contracts.Provider
+type (
+	// Storage defines the abstract contract interface for cloud object storage operations.
+	Storage = contracts.Storage
+	// Provider represents the cloud object storage provider type.
+	Provider = contracts.Provider
+)
 
 // Provider constants for supported cloud object storage systems.
 const (

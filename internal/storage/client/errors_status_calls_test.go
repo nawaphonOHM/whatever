@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package client_test
 
 import (
@@ -7,7 +9,9 @@ import (
 	"github.com/nawaphonOHM/whatever/v3/internal/storage/contracts"
 )
 
-type opCall func(context.Context, *client.Client) error
+type (
+	opCall func(context.Context, *client.Client) error
+)
 
 func callGet(ctx context.Context, c *client.Client) error {
 	_, err := c.GetObject(ctx, contracts.GetObjectInput{Key: testObjectKey})

@@ -1,3 +1,7 @@
+/*
+This is the text that must appear at the top of source files.
+*/
+
 package core
 
 import (
@@ -8,8 +12,41 @@ import (
 
 	"github.com/nawaphonOHM/whatever/v3/internal/logging/config"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
+func TestLogger_Slog_And_NilSafety(t *testing.T) {
+	// False positive: passing and exercising nil Logger is intentional nil-safety coverage;
+	// proof: TestLogger_Slog_And_NilSafety in logger_nil_test.go.
+	var nilLogger *Logger
+
+	verifyNilLoggerProperties(t, nilLogger)
+	exerciseNilSimpleLogs(nilLogger)
+	exerciseNilContextLogs(t.Context(), nilLogger)
+
+	l := New()
+	assert.Equal(t, l.Logger, l.Slog())
+	assert.NotNil(t, l.Handler())
+	assert.NoError(t, l.Close())
+}
+
+func TestLogger_NilContext_Safe(t *testing.T) {
+	buf := &bytes.Buffer{}
+	logger := NewJSON(buf, config.LevelTrace)
+
+	var nilCtx context.Context
+
+	logger.TraceContext(nilCtx, "trace msg")
+	logger.DebugContext(nilCtx, "debug msg")
+	logger.InfoContext(nilCtx, "info msg")
+	logger.WarnContext(nilCtx, "warn msg")
+	logger.ErrorContext(nilCtx, "error msg")
+
+	lines := strings.Split(strings.TrimSpace(buf.String()), testNewline)
+	assert.Len(t, lines, testFiveCount)
+}
+
+// exerciseNilContextLogs calls the context-aware methods on a nil logger.
 func exerciseNilContextLogs(ctx context.Context, nilLogger *Logger) {
 	nilLogger.TraceContext(ctx, testMsg)
 	nilLogger.DebugContext(ctx, testMsg)
@@ -21,6 +58,7 @@ func exerciseNilContextLogs(ctx context.Context, nilLogger *Logger) {
 	nilLogger.LogAttrs(ctx, config.SlogLevelInfo, testMsg)
 }
 
+// exerciseNilSimpleLogs calls the convenience methods on a nil logger.
 func exerciseNilSimpleLogs(nilLogger *Logger) {
 	nilLogger.Trace(testMsg)
 	nilLogger.Debug(testMsg)
@@ -30,42 +68,14 @@ func exerciseNilSimpleLogs(nilLogger *Logger) {
 	nilLogger.Fatal(testMsg)
 }
 
+// verifyNilLoggerProperties checks accessor, lifecycle, and derived logger behavior for nil.
 func verifyNilLoggerProperties(t *testing.T, nilLogger *Logger) {
 	t.Helper()
 	assert.NotNil(t, nilLogger.Slog())
 	assert.Nil(t, nilLogger.Handler())
 	assert.NotNil(t, nilLogger.ExitFunc())
 	nilLogger.SetExitFunc(nil)
-	assert.NoError(t, nilLogger.Close())
+	require.NoError(t, nilLogger.Close())
 	assert.Nil(t, nilLogger.With("k", "v"))
 	assert.Nil(t, nilLogger.WithGroup("grp"))
-}
-
-func TestLogger_Slog_And_NilSafety(t *testing.T) {
-	// False positive: passing and exercising nil Logger is intentional nil-safety coverage;
-	// proof: TestLogger_Slog_And_NilSafety in logger_nil_test.go.
-	var nilLogger *Logger
-	verifyNilLoggerProperties(t, nilLogger)
-	exerciseNilSimpleLogs(nilLogger)
-	exerciseNilContextLogs(context.Background(), nilLogger)
-
-	l := New()
-	assert.Equal(t, l.Logger, l.Slog())
-	assert.NotNil(t, l.Handler())
-	assert.NoError(t, l.Close())
-}
-
-func TestLogger_NilContext_Safe(t *testing.T) {
-	buf := &bytes.Buffer{}
-	l := NewJSON(buf, config.LevelTrace)
-
-	var nilCtx context.Context
-	l.TraceContext(nilCtx, "trace msg")
-	l.DebugContext(nilCtx, "debug msg")
-	l.InfoContext(nilCtx, "info msg")
-	l.WarnContext(nilCtx, "warn msg")
-	l.ErrorContext(nilCtx, "error msg")
-
-	lines := strings.Split(strings.TrimSpace(buf.String()), testNewline)
-	assert.Len(t, lines, testFiveCount)
 }

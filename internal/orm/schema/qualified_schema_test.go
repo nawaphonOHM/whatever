@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package schema
 
 import (
@@ -8,12 +10,16 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-type qualifiedSchemaRecord struct {
-	Principal string `db:"principal"`
-	Year      int    `db:"year"`
-	Month     int    `db:"month"`
-}
+type (
+	// qualifiedSchemaRecord supplies a schema-qualified table with a composite key.
+	qualifiedSchemaRecord struct {
+		Principal string `db:"principal"`
+		Year      int    `db:"year"`
+		Month     int    `db:"month"`
+	}
+)
 
+// GetTableNameFor returns the fixture's schema-qualified table name.
 func (*qualifiedSchemaRecord) GetTableNameFor(reflect.Type) string { return "main.loans" }
 
 func TestBuildCreatesQualifiedCompositeTableWithTypeOverride(t *testing.T) {
@@ -21,6 +27,7 @@ func TestBuildCreatesQualifiedCompositeTableWithTypeOverride(t *testing.T) {
 		PrimaryKey("Year", "Month").PrimaryKeyName("loan_pk").
 		ColumnType("Principal", "MONEY").Default("Principal", "'0'").Build()
 	require.NoError(t, err)
+
 	statements, err := NewCreateTableBuilder(metadata, schemaDialect{}).Build()
 	require.NoError(t, err)
 	require.Equal(t, []string{

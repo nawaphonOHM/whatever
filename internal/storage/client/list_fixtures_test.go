@@ -1,6 +1,10 @@
+// This is the text that must appear at the top of source files.
+
 package client_test
 
-const listXMLPage1 = `<?xml version="1.0" encoding="UTF-8"?>
+const (
+	// listXMLPage1 is the first truncated page of the listing fixture.
+	listXMLPage1 = `<?xml version="1.0" encoding="UTF-8"?>
 <ListBucketResult>
 	<Name>my-bucket</Name>
 	<Prefix>photos/</Prefix>
@@ -21,7 +25,8 @@ const listXMLPage1 = `<?xml version="1.0" encoding="UTF-8"?>
 	</CommonPrefixes>
 </ListBucketResult>`
 
-const listXMLPage2 = `<?xml version="1.0" encoding="UTF-8"?>
+	// listXMLPage2 is the final page of the listing fixture.
+	listXMLPage2 = `<?xml version="1.0" encoding="UTF-8"?>
 <ListBucketResult>
 	<Name>my-bucket</Name>
 	<Prefix>photos/</Prefix>
@@ -32,3 +37,4 @@ const listXMLPage2 = `<?xml version="1.0" encoding="UTF-8"?>
 		<ETag>&quot;etag3&quot;</ETag>
 	</Contents>
 </ListBucketResult>`
+)

@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package rest
 
 import (
@@ -9,12 +11,36 @@ import (
 )
 
 const (
+	// logLevelError is the error severity used by the JSON logger.
 	logLevelError = "ERROR"
-	logKeyLevel   = "level"
+	// logKeyLevel identifies the severity field in a JSON log entry.
+	logKeyLevel = "level"
 )
 
+func TestStartREST_LifecycleLogging_Errors(t *testing.T) {
+	t.Run("NilBlueprint", testPublicNilBlueprint)
+	t.Run("ConfigLoadError", testPublicConfigError)
+	t.Run("NilRegistration", testPublicNilRegistration)
+	t.Run("ReservedPathConflict", testPublicReservedPath)
+	t.Run("DuplicateRouteConflict", testPublicDuplicateRoute)
+}
+
+func TestStartREST_LifecycleLogging_PortInUse(t *testing.T) {
+	buf, reset := setupTestLogger(t)
+	defer reset()
+
+	l, port := occupyTCPPort(t)
+	defer func() { require.NoError(t, l.Close()) }()
+
+	setStartEnv(t, port)
+	require.Error(t, StartREST(NewBluePrint()))
+	assertPublicPortInUseLog(t, buf.Bytes())
+}
+
+// assertPublicRouteRegError checks the severity and error detail of a route registration log.
 func assertPublicRouteRegError(t *testing.T, data []byte, substr string) {
 	t.Helper()
+
 	entries := parseJSONLogEntries(t, data)
 	routeEntry := findLogByMsg(entries, "failed to register REST routes")
 	require.NotNil(t, routeEntry)
@@ -22,17 +48,20 @@ func assertPublicRouteRegError(t *testing.T, data []byte, substr string) {
 	assert.Contains(t, routeEntry["error"], substr)
 }
 
+// makeSingleRouteBlueprint creates a blueprint containing one GET route.
 func makeSingleRouteBlueprint(path Pathz) *BluePrint {
 	api := &ExportableAPI{Path: path, Method: GET, Handler: func(Context) Response { return OK("ok") }}
 	return NewBluePrint().WithAPIs(&RRestAPIRegistration{Apis: []*ExportableAPI{api}})
 }
 
+// makeDuplicateRouteBlueprint creates a blueprint containing two identical GET routes.
 func makeDuplicateRouteBlueprint(path Pathz) *BluePrint {
 	api1 := &ExportableAPI{Path: path, Method: GET, Handler: func(Context) Response { return OK("1") }}
 	api2 := &ExportableAPI{Path: path, Method: GET, Handler: func(Context) Response { return OK("2") }}
 	return NewBluePrint().WithAPIs(&RRestAPIRegistration{Apis: []*ExportableAPI{api1, api2}})
 }
 
+// testPublicNilBlueprint checks the error and log for a nil blueprint.
 func testPublicNilBlueprint(t *testing.T) {
 	buf, reset := setupTestLogger(t)
 	defer reset()
@@ -45,6 +74,7 @@ func testPublicNilBlueprint(t *testing.T) {
 	assert.Equal(t, logLevelError, nilEntry[logKeyLevel])
 }
 
+// testPublicConfigError checks the error log for invalid server configuration.
 func testPublicConfigError(t *testing.T) {
 	buf, reset := setupTestLogger(t)
 	defer reset()
@@ -59,6 +89,7 @@ func testPublicConfigError(t *testing.T) {
 	assert.NotEmpty(t, cfgEntry["error"])
 }
 
+// testPublicNilRegistration checks the error log for a nil API registration.
 func testPublicNilRegistration(t *testing.T) {
 	buf, reset := setupTestLogger(t)
 	defer reset()
@@ -68,6 +99,7 @@ func testPublicNilRegistration(t *testing.T) {
 	assertPublicRouteRegError(t, buf.Bytes(), "registration cannot be nil")
 }
 
+// testPublicReservedPath checks the error log for a reserved route.
 func testPublicReservedPath(t *testing.T) {
 	buf, reset := setupTestLogger(t)
 	defer reset()
@@ -77,6 +109,7 @@ func testPublicReservedPath(t *testing.T) {
 	assertPublicRouteRegError(t, buf.Bytes(), "reserved")
 }
 
+// testPublicDuplicateRoute checks the error log for duplicate routes.
 func testPublicDuplicateRoute(t *testing.T) {
 	buf, reset := setupTestLogger(t)
 	defer reset()
@@ -86,31 +119,13 @@ func testPublicDuplicateRoute(t *testing.T) {
 	assertPublicRouteRegError(t, buf.Bytes(), "duplicate")
 }
 
-func TestStartREST_LifecycleLogging_Errors(t *testing.T) {
-	t.Run("NilBlueprint", testPublicNilBlueprint)
-	t.Run("ConfigLoadError", testPublicConfigError)
-	t.Run("NilRegistration", testPublicNilRegistration)
-	t.Run("ReservedPathConflict", testPublicReservedPath)
-	t.Run("DuplicateRouteConflict", testPublicDuplicateRoute)
-}
-
+// assertPublicPortInUseLog checks the logged startup failure for a bound port.
 func assertPublicPortInUseLog(t *testing.T, data []byte) {
 	t.Helper()
+
 	entries := parseJSONLogEntries(t, data)
 	failEntry := findLogByMsg(entries, "REST server failed to start")
 	require.NotNil(t, failEntry)
 	assert.Equal(t, logLevelError, failEntry[logKeyLevel])
 	assert.NotEmpty(t, failEntry["error"])
-}
-
-func TestStartREST_LifecycleLogging_PortInUse(t *testing.T) {
-	buf, reset := setupTestLogger(t)
-	defer reset()
-
-	l, port := occupyTCPPort(t)
-	defer func() { require.NoError(t, l.Close()) }()
-
-	setStartEnv(t, port)
-	require.Error(t, StartREST(NewBluePrint()))
-	assertPublicPortInUseLog(t, buf.Bytes())
 }

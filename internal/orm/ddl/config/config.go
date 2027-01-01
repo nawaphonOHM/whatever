@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package config
 
 import (
@@ -5,14 +7,18 @@ import (
 	intcfg "github.com/nawaphonOHM/whatever/v3/internal/rest/config"
 )
 
+// LoadConfig loads configuration from the given files and environment, then validates the DDL mode.
 func LoadConfig(filenames ...string) (*Config, error) {
 	config, err := intcfg.Load[Config](filenames...)
 	if err != nil {
 		return nil, err
 	}
-	if err := config.Validate(); err != nil {
+
+	err = config.Validate()
+	if err != nil {
 		return nil, err
 	}
+
 	return config, nil
 }
 

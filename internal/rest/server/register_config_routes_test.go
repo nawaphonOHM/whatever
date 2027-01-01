@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package server
 
 import (
@@ -11,9 +13,49 @@ import (
 )
 
 const (
+	// testRawGroupPath is the mounted path of the raw items route.
 	testRawGroupPath = "/custom/items"
 )
 
+// TestRegisterRoutesWithConfig_Raw mounts raw routes without /api prefix and serves health.
+func TestRegisterRoutesWithConfig_Raw(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+
+	engine := gin.New()
+	cfg := &Config{AppVersion: "2.0.0"}
+	require.NoError(t, RegisterRoutesWithConfig(engine, rawRegs(), cfg))
+
+	code, body := getJSON(t, engine, testRawGroupPath)
+	assert.Equal(t, http.StatusOK, code)
+	assert.Contains(t, string(body), "raw1")
+	assertHealthAndReady(t, engine)
+}
+
+// TestRegisterRoutesWithConfig_NilConfig derives group from registrations with nil config.
+func TestRegisterRoutesWithConfig_NilConfig(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+
+	t.Run("nil cfg mounts standard routes", func(t *testing.T) {
+		engine := gin.New()
+		require.NoError(t, RegisterRoutesWithConfig(engine, stdRegs(), nil))
+
+		code, _ := getJSON(t, engine, "/api/v1/std/items")
+		assert.Equal(t, http.StatusOK, code)
+		assertHealthAndReady(t, engine)
+	})
+
+	t.Run("nil cfg mounts raw routes", func(t *testing.T) {
+		engine := gin.New()
+		require.NoError(t, RegisterRoutesWithConfig(engine, rawRegs(), nil))
+
+		code, body := getJSON(t, engine, testRawGroupPath)
+		assert.Equal(t, http.StatusOK, code)
+		assert.Contains(t, string(body), "raw1")
+		assertHealthAndReady(t, engine)
+	})
+}
+
+// rawRegs returns a raw-group registration for the items fixture.
 func rawRegs() []*contracts.RRestAPIRegistration {
 	return []*contracts.RRestAPIRegistration{{
 		Group:   contracts.APIGroupRaw,
@@ -29,6 +71,7 @@ func rawRegs() []*contracts.RRestAPIRegistration {
 	}}
 }
 
+// stdRegs returns a standard-group registration for the items fixture.
 func stdRegs() []*contracts.RRestAPIRegistration {
 	return []*contracts.RRestAPIRegistration{{
 		Group:   contracts.APIGroupStandard,
@@ -47,43 +90,10 @@ func stdRegs() []*contracts.RRestAPIRegistration {
 // assertHealthAndReady checks status OK on reserved health endpoints.
 func assertHealthAndReady(t *testing.T, engine *gin.Engine) {
 	t.Helper()
+
 	code, _ := getJSON(t, engine, ReservedHealthPath)
 	assert.Equal(t, http.StatusOK, code)
+
 	code, _ = getJSON(t, engine, ReservedReadyPath)
 	assert.Equal(t, http.StatusOK, code)
-}
-
-// TestRegisterRoutesWithConfig_Raw mounts raw routes without /api prefix and serves health.
-func TestRegisterRoutesWithConfig_Raw(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
-	cfg := &Config{AppVersion: "2.0.0"}
-	require.NoError(t, RegisterRoutesWithConfig(engine, rawRegs(), cfg))
-
-	code, body := getJSON(t, engine, testRawGroupPath)
-	assert.Equal(t, http.StatusOK, code)
-	assert.Contains(t, string(body), "raw1")
-	assertHealthAndReady(t, engine)
-}
-
-// TestRegisterRoutesWithConfig_NilConfig derives group from registrations with nil config.
-func TestRegisterRoutesWithConfig_NilConfig(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-
-	t.Run("nil cfg mounts standard routes", func(t *testing.T) {
-		engine := gin.New()
-		require.NoError(t, RegisterRoutesWithConfig(engine, stdRegs(), nil))
-		code, _ := getJSON(t, engine, "/api/v1/std/items")
-		assert.Equal(t, http.StatusOK, code)
-		assertHealthAndReady(t, engine)
-	})
-
-	t.Run("nil cfg mounts raw routes", func(t *testing.T) {
-		engine := gin.New()
-		require.NoError(t, RegisterRoutesWithConfig(engine, rawRegs(), nil))
-		code, body := getJSON(t, engine, testRawGroupPath)
-		assert.Equal(t, http.StatusOK, code)
-		assert.Contains(t, string(body), "raw1")
-		assertHealthAndReady(t, engine)
-	})
 }

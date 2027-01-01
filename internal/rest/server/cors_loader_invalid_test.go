@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package server
 
 import (
@@ -7,12 +9,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
-
-func configWithHTTPFields(fields HTTPFields) *Config {
-	cfg := &Config{}
-	cfg.HTTPFields = fields
-	return cfg
-}
 
 func TestLoadCORSConfig_InvalidPolicyLogsWarnAndDoesNotExposeContent(t *testing.T) {
 	tests := []struct {
@@ -55,10 +51,20 @@ func TestLoadCORSConfig_InvalidPolicyLogsWarnAndDoesNotExposeContent(t *testing.
 
 			corsCfg := loadCORSConfig(configWithHTTPFields(tc.cfg))
 			assert.Equal(t, middleware.DefaultCORSConfig(), corsCfg)
+
 			entry := findLogEntry(parseJSONLogs(t, buf.Bytes()), msgCORSInvalid)
 			require.NotNil(t, entry)
 			assert.Equal(t, "WARN", entry[levelField])
 			assert.NotContains(t, buf.String(), testCORSSentinel)
 		})
 	}
+}
+
+// configWithHTTPFields builds a server configuration with the supplied HTTP fields.
+func configWithHTTPFields(fields HTTPFields) *Config {
+	cfg := &Config{}
+
+	cfg.HTTPFields = fields
+
+	return cfg
 }

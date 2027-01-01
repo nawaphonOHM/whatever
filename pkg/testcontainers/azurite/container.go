@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 // Package azurite provides public Azurite Testcontainers utilities, type aliases, and functional options.
 package azurite
 
@@ -6,14 +8,16 @@ import (
 	tcazurite "github.com/testcontainers/testcontainers-go/modules/azure/azurite"
 )
 
-// Container wraps a running Azurite Testcontainer and provides service endpoints.
-type Container = internalazurite.Container
+type (
+	// Container wraps a running Azurite Testcontainer and provides service endpoints.
+	Container = internalazurite.Container
 
-// Option defines a functional option for configuring an Azurite container.
-type Option = internalazurite.Option
+	// Option defines a functional option for configuring an Azurite container.
+	Option = internalazurite.Option
 
-// Options holds configuration settings for running an Azurite container.
-type Options = internalazurite.Options
+	// Options holds configuration settings for running an Azurite container.
+	Options = internalazurite.Options
+)
 
 // Default settings and credentials intended only for local emulator use.
 const (

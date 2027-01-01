@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package mongodb
 
 import (
@@ -9,24 +11,31 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-type mockTB struct {
-	testing.TB
-	fatalfMsg    string
-	cleanups     []func()
-	fatalfCalled bool
-}
+type (
+	// The mockTB records failures and cleanup callbacks without stopping the test.
+	mockTB struct {
+		testing.TB
+		fatalfMsg    string
+		cleanups     []func()
+		fatalfCalled bool
+	}
+)
 
+// Fatalf records the formatted failure without terminating execution.
 func (m *mockTB) Fatalf(format string, args ...any) {
 	m.fatalfCalled = true
 	m.fatalfMsg = fmt.Sprintf(format, args...)
 }
 
+// Cleanup records a callback for the test to execute explicitly.
 func (m *mockTB) Cleanup(f func()) {
 	m.cleanups = append(m.cleanups, f)
 }
 
+// Helper implements the helper marker required by [testing.TB].
 func (*mockTB) Helper() {}
 
+// Logf discards log messages from the fixture.
 func (*mockTB) Logf(string, ...any) {}
 
 func TestNewTestClient_NilTB(t *testing.T) {
@@ -40,6 +49,7 @@ func TestNewTestClient_NilTB(t *testing.T) {
 
 func TestNewTestClient_SuccessAndCleanup(t *testing.T) {
 	setMockPingSuccess(t, nil)
+
 	mock := &mockTB{TB: t}
 	client := NewTestClient(mock, WithDatabase("test_db"))
 	require.NotNil(t, client)
@@ -78,6 +88,7 @@ func TestConnectURI_EmptyURI(t *testing.T) {
 
 func TestConnectURI_ExtractDatabase(t *testing.T) {
 	setMockPingSuccess(t, nil)
+
 	ctx := context.Background()
 	client, err := ConnectURI(ctx, "mongodb://localhost:27017/extracted_db")
 	require.NoError(t, err)
@@ -87,6 +98,7 @@ func TestConnectURI_ExtractDatabase(t *testing.T) {
 
 func TestConnectURI_OverrideDatabase(t *testing.T) {
 	setMockPingSuccess(t, nil)
+
 	ctx := context.Background()
 	client, err := ConnectURI(
 		ctx,

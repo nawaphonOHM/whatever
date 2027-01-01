@@ -1,7 +1,8 @@
+// This is the text that must appear at the top of source files.
+
 package storage_test
 
 import (
-	"errors"
 	"testing"
 	"time"
 
@@ -12,13 +13,20 @@ import (
 )
 
 const (
-	testBucket    = "test-bucket"
-	testKey       = "test-key"
-	testETag      = "\"etag-123\""
-	testSize      = 42
-	testLength    = 100
+	// testBucket identifies the fixture bucket used across public API tests.
+	testBucket = "test-bucket"
+	// testKey identifies the fixture object used across public API tests.
+	testKey = "test-key"
+	// testETag is an example of a quoted S3 entity tag.
+	testETag = "\"etag-123\""
+	// testSize exercises the object summary size field.
+	testSize = 42
+	// testLength exercises the downloaded object length field.
+	testLength = 100
+	// testURLString exercises the presigned URL field.
 	testURLString = "https://example.com"
-	testExpiry    = 30 * time.Minute
+	// testExpiry exercises the presigned request expiry field.
+	testExpiry = 30 * time.Minute
 )
 
 func TestPublicTypeAliasesAndConstants(t *testing.T) {
@@ -28,10 +36,10 @@ func TestPublicTypeAliasesAndConstants(t *testing.T) {
 	assert.Equal(t, contracts.ProviderGCS, storage.ProviderGCS)
 	assert.Equal(t, contracts.ProviderS3Compatible, storage.ProviderS3Compatible)
 
-	assert.True(t, errors.Is(storage.ErrObjectNotFound, contracts.ErrObjectNotFound))
-	assert.True(t, errors.Is(storage.ErrBucketNotFound, contracts.ErrBucketNotFound))
-	assert.True(t, errors.Is(storage.ErrNilClient, contracts.ErrNilClient))
-	assert.True(t, errors.Is(storage.ErrNilConfig, contracts.ErrNilConfig))
+	assert.ErrorIs(t, storage.ErrObjectNotFound, contracts.ErrObjectNotFound)
+	assert.ErrorIs(t, storage.ErrBucketNotFound, contracts.ErrBucketNotFound)
+	assert.ErrorIs(t, storage.ErrNilClient, contracts.ErrNilClient)
+	assert.ErrorIs(t, storage.ErrNilConfig, contracts.ErrNilConfig)
 }
 
 func TestPublicModels_PutAndGet(t *testing.T) {

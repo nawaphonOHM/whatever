@@ -1,7 +1,8 @@
+// This is the text that must appear at the top of source files.
+
 package client
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
 	"os"
@@ -29,21 +30,26 @@ var (
 	}
 )
 
+// TestMongoDBGCPLifecycleHelperProcess emits lifecycle logs for the subprocess test.
 func TestMongoDBGCPLifecycleHelperProcess(t *testing.T) {
 	if os.Getenv(envMongoGCPLifecycleHelper) != "1" {
 		t.Skip("not running as mongodb gcp lifecycle helper process")
 	}
+
 	stubMongoPingAndProbe(t)
-	_, err := ConnectWithConfig(context.Background(), gcpMongoTestConfig())
+
+	_, err := ConnectWithConfig(t.Context(), gcpMongoTestConfig())
 	require.NoError(t, err)
 }
 
+// TestMongoDBGCPFailureHelperProcess emits a failure log for the subprocess test.
 func TestMongoDBGCPFailureHelperProcess(t *testing.T) {
 	if os.Getenv(envMongoGCPFailureHelper) != "1" {
 		t.Skip("not running as mongodb gcp failure helper process")
 	}
+
 	SetExitFunc(func(int) {})
-	require.Error(t, handleConnectionError(context.Background(), errors.New(errSubprocessMongoFail)))
+	require.Error(t, handleConnectionError(t.Context(), errors.New(errSubprocessMongoFail)))
 }
 
 func hasFrameworkPrefix(trimmed string) bool {
@@ -52,6 +58,7 @@ func hasFrameworkPrefix(trimmed string) bool {
 			return true
 		}
 	}
+
 	return false
 }
 
@@ -59,6 +66,7 @@ func isFrameworkLine(trimmed string) bool {
 	if _, ok := frameworkExact[trimmed]; ok {
 		return true
 	}
+
 	return hasFrameworkPrefix(trimmed)
 }
 
@@ -67,30 +75,36 @@ func isGoTestFrameworkLine(line string) bool {
 	if trimmed == "" {
 		return true
 	}
+
 	return isFrameworkLine(trimmed)
 }
 
 func validateGCPLineFormat(t *testing.T, line string) {
 	t.Helper()
-	require.False(t, rePlainTextDatePrefix.MatchString(line), "plain-text date prefix detected in output: %s", line)
-	require.False(t, reSlogTextPattern.MatchString(line), "slog text handler format detected in output: %s", line)
+	require.NotRegexpf(t, rePlainTextDatePrefix, line, "plain-text date prefix detected in output: %s", line)
+	require.NotRegexpf(t, reSlogTextPattern, line, "slog text handler format detected in output: %s", line)
 }
 
 func validateParsedGCPSeverity(t *testing.T, entry map[string]any) {
 	t.Helper()
+
 	sev, ok := entry[logFieldSeverity].(string)
-	require.True(t, ok, "expected severity in log entry: %v", entry)
-	assert.NotEqual(t, "DEFAULT", sev, "GCP severity must not be DEFAULT: %v", entry)
+	require.Truef(t, ok, "expected severity in log entry: %v", entry)
+	assert.NotEqualf(t, "DEFAULT", sev, "GCP severity must not be DEFAULT: %v", entry)
+
 	_, valid := validGCPSeverities[sev]
-	assert.True(t, valid, "severity %q is not in valid GCP severity enum: %v", sev, entry)
+	assert.Truef(t, valid, "severity %q is not in valid GCP severity enum: %v", sev, entry)
 }
 
 func parseAndValidateGCPJSONEntry(t *testing.T, line string) map[string]any {
 	t.Helper()
+
 	var entry map[string]any
+
 	err := json.Unmarshal([]byte(line), &entry)
-	require.NoError(t, err, "non-framework line failed to parse as valid JSON: %q", line)
+	require.NoErrorf(t, err, "non-framework line failed to parse as valid JSON: %q", line)
 	assertGCPTimestamp(t, entry)
 	validateParsedGCPSeverity(t, entry)
+
 	return entry
 }

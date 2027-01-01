@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package server
 
 import (
@@ -10,11 +12,47 @@ import (
 	"github.com/nawaphonOHM/whatever/v3/pkg/logging"
 )
 
-// Server encapsulates the Gin engine and HTTP server lifecycle.
-type Server struct {
-	Engine     *gin.Engine
-	Config     *Config
-	httpServer *http.Server
+type (
+	// Server encapsulates the Gin engine and HTTP server lifecycle.
+	Server struct {
+		Engine     *gin.Engine
+		Config     *Config
+		httpServer *http.Server
+	}
+)
+
+// New creates and initializes a new Server instance.
+func New(cfg *Config) (*Server, error) {
+	decorated := callstack.DecorateFuncErr("server.New", func() (*Server, error) {
+		logging.Info("entering REST server initialization state")
+
+		c := resolveConfig(cfg)
+		applyServerDefaults(c)
+		logging.Info("REST server configuration choices",
+			"host", c.Host,
+			"port", c.Port,
+			"mode", c.Mode,
+			"shutdown_timeout", c.ShutdownTimeout.String(),
+			"access_log", c.EnableAccessLog,
+			"metrics", c.EnableMetrics,
+			"profiling", c.EnableProfiling,
+		)
+
+		engine := gin.New()
+		if err := applyServerOptions(engine, c); err != nil {
+			return nil, err
+		}
+
+		logging.Info("REST server initialization complete", "addr", fmt.Sprintf("%s:%d", c.Host, c.Port))
+
+		return &Server{
+			Engine:     engine,
+			Config:     c,
+			httpServer: buildHTTPServer(c, engine),
+		}, nil
+	})
+
+	return decorated()
 }
 
 // resolveConfig returns cfg or defaults when cfg is nil.
@@ -22,7 +60,9 @@ func resolveConfig(cfg *Config) *Config {
 	if cfg != nil {
 		return cfg
 	}
+
 	logging.Info("nil REST server configuration provided; falling back to default configuration")
+
 	return DefaultConfig()
 }
 
@@ -31,6 +71,7 @@ func ensureShutdownTimeout(c *Config) {
 	if c.ShutdownTimeout > 0 {
 		return
 	}
+
 	c.ShutdownTimeout = defaultTimeoutSec * time.Second
 }
 
@@ -39,6 +80,7 @@ func applyGinMode(c *Config) {
 	if c.Mode == "" {
 		return
 	}
+
 	gin.SetMode(c.Mode)
 }
 
@@ -59,33 +101,4 @@ func buildHTTPServer(c *Config, engine *gin.Engine) *http.Server {
 		IdleTimeout:       c.IdleTimeout,
 		MaxHeaderBytes:    c.MaxHeaderBytes,
 	}
-}
-
-// New creates and initializes a new Server instance.
-func New(cfg *Config) (*Server, error) {
-	decorated := callstack.DecorateFuncErr("server.New", func() (*Server, error) {
-		logging.Info("entering REST server initialization state")
-		c := resolveConfig(cfg)
-		applyServerDefaults(c)
-		logging.Info("REST server configuration choices",
-			"host", c.Host,
-			"port", c.Port,
-			"mode", c.Mode,
-			"shutdown_timeout", c.ShutdownTimeout.String(),
-			"access_log", c.EnableAccessLog,
-			"metrics", c.EnableMetrics,
-			"profiling", c.EnableProfiling,
-		)
-		engine := gin.New()
-		if err := applyServerOptions(engine, c); err != nil {
-			return nil, err
-		}
-		logging.Info("REST server initialization complete", "addr", fmt.Sprintf("%s:%d", c.Host, c.Port))
-		return &Server{
-			Engine:     engine,
-			Config:     c,
-			httpServer: buildHTTPServer(c, engine),
-		}, nil
-	})
-	return decorated()
 }

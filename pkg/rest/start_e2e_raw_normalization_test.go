@@ -1,8 +1,8 @@
+// This is the text that must appear at the top of source files.
+
 package rest
 
 import (
-	"fmt"
-	"io"
 	"net/http"
 	"testing"
 
@@ -10,6 +10,21 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+// TestStartREST_RawNormalizationAndMethods exercises normalized raw routes and their methods.
+func TestStartREST_RawNormalizationAndMethods(t *testing.T) {
+	port := getFreePort(t)
+	setStartEnv(t, port)
+
+	errCh := startRESTAsync(newRawNormalizationBlueprint())
+	baseURL := testBaseURL(port)
+
+	assertRawGetAndPost(t, baseURL)
+	assertRawPut(t, baseURL)
+	assertRawDelete(t, baseURL)
+	signalAndWait(t, errCh)
+}
+
+// newRawNormalizationBlueprint registers raw routes with redundant slashes and different methods.
 func newRawNormalizationBlueprint() *BluePrint {
 	regMultiSlash := &RRestAPIRegistration{
 		Group: APIGroupRaw, Prefix: "///raw-prefix///",
@@ -20,11 +35,14 @@ func newRawNormalizationBlueprint() *BluePrint {
 			{Path: "/item", Method: DELETE, Handler: func(Context) Response { return NoContent() }},
 		},
 	}
+
 	return NewBluePrint().WithAPIs(regMultiSlash)
 }
 
+// assertRawGetAndPost checks normalized GET and POST routes and their payloads.
 func assertRawGetAndPost(t *testing.T, baseURL string) {
 	t.Helper()
+
 	status, body := httpGetBody(t, baseURL+"/raw-prefix/endpoint")
 	assert.Equal(t, http.StatusOK, status)
 	assert.Contains(t, body, "multi-slash")
@@ -34,43 +52,32 @@ func assertRawGetAndPost(t *testing.T, baseURL string) {
 	assert.Contains(t, postBody, "item-created")
 }
 
+// assertRawPut checks the raw PUT route's response status.
 func assertRawPut(t *testing.T, baseURL string) {
 	t.Helper()
-	req, err := http.NewRequest(http.MethodPut, baseURL+"/raw-prefix/item", nil)
+
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodPut, baseURL+"/raw-prefix/item", http.NoBody)
 	require.NoError(t, err)
+
 	resp, err := http.DefaultClient.Do(req)
 	require.NoError(t, err)
+
+	defer closeBody(t, resp.Body)
+
 	assert.Equal(t, http.StatusOK, resp.StatusCode)
-	if _, copyErr := io.Copy(io.Discard, resp.Body); copyErr != nil {
-		t.Logf("failed to discard body: %v", copyErr)
-	}
-	assert.NoError(t, resp.Body.Close())
-	http.DefaultClient.CloseIdleConnections()
 }
 
+// assertRawDelete checks the raw DELETE route's response status.
 func assertRawDelete(t *testing.T, baseURL string) {
 	t.Helper()
-	req, err := http.NewRequest(http.MethodDelete, baseURL+"/raw-prefix/item", nil)
+
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodDelete, baseURL+"/raw-prefix/item", http.NoBody)
 	require.NoError(t, err)
+
 	resp, err := http.DefaultClient.Do(req)
 	require.NoError(t, err)
+
+	defer closeBody(t, resp.Body)
+
 	assert.Equal(t, http.StatusNoContent, resp.StatusCode)
-	if _, copyErr := io.Copy(io.Discard, resp.Body); copyErr != nil {
-		t.Logf("failed to discard body: %v", copyErr)
-	}
-	assert.NoError(t, resp.Body.Close())
-	http.DefaultClient.CloseIdleConnections()
-}
-
-func TestStartREST_RawNormalizationAndMethods(t *testing.T) {
-	port := getFreePort(t)
-	setStartEnv(t, port)
-
-	errCh := startRESTAsync(newRawNormalizationBlueprint())
-	baseURL := fmt.Sprintf("http://%s:%d", testHost, port)
-
-	assertRawGetAndPost(t, baseURL)
-	assertRawPut(t, baseURL)
-	assertRawDelete(t, baseURL)
-	signalAndWait(t, errCh)
 }

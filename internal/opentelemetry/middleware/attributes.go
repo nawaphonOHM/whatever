@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package middleware
 
 import (
@@ -11,18 +13,21 @@ func extractURI(c *gin.Context) string {
 	if uri := c.Request.URL.RequestURI(); uri != "" {
 		return uri
 	}
+
 	return c.Request.URL.Path
 }
 
 // getTargetURI returns the full request URI or fallback path safely.
-func getTargetURI(c *gin.Context) string {
-	if isInvalidContext(c) {
+func getTargetURI(ginCtx *gin.Context) string {
+	if isInvalidContext(ginCtx) {
 		return ""
 	}
-	if c.Request.URL == nil {
+
+	if ginCtx.Request.URL == nil {
 		return ""
 	}
-	return extractURI(c)
+
+	return extractURI(ginCtx)
 }
 
 // buildBaseAttributes creates standard method, target, and client IP attributes.
@@ -39,22 +44,26 @@ func buildInitialAttributes(c *gin.Context) []attribute.KeyValue {
 	if isInvalidContext(c) {
 		return nil
 	}
+
 	attrs := buildBaseAttributes(c)
 	if route := c.FullPath(); route != "" {
 		attrs = append(attrs, attribute.String(AttrHTTPRoute, route))
 	}
+
 	return attrs
 }
 
 // buildInitialSpanName generates the provisional span name before routing.
-func buildInitialSpanName(c *gin.Context) string {
-	if isInvalidContext(c) {
+func buildInitialSpanName(ginCtx *gin.Context) string {
+	if isInvalidContext(ginCtx) {
 		return "HTTP"
 	}
-	if route := c.FullPath(); route != "" {
-		return c.Request.Method + " " + route
+
+	if route := ginCtx.FullPath(); route != "" {
+		return ginCtx.Request.Method + " " + route
 	}
-	return c.Request.Method
+
+	return ginCtx.Request.Method
 }
 
 // updateSpanRoute updates the span name and route attribute when full path is matched.
@@ -68,18 +77,21 @@ func updateSpanRoute(span trace.Span, c *gin.Context) {
 // enrichSpanAttributes records status and route attributes after next.
 func enrichSpanAttributes(span trace.Span, c *gin.Context) {
 	updateSpanRoute(span, c)
+
 	statusCode := c.Writer.Status()
 	span.SetAttributes(attribute.Int(AttrHTTPStatusCode, statusCode))
 	recordSpanStatus(span, c, statusCode)
 }
 
 // enrichSpanAfterNext updates span name, route, and status code after execution.
-func enrichSpanAfterNext(span trace.Span, c *gin.Context) {
+func enrichSpanAfterNext(span trace.Span, ginCtx *gin.Context) {
 	if span == nil {
 		return
 	}
-	if isInvalidContext(c) {
+
+	if isInvalidContext(ginCtx) {
 		return
 	}
-	enrichSpanAttributes(span, c)
+
+	enrichSpanAttributes(span, ginCtx)
 }

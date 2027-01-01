@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package postgres
 
 import (
@@ -16,6 +18,7 @@ func TestDialectMapsPostgresTypesAndRegex(t *testing.T) {
 	require.Equal(t, sqlbuilder.PostgreSQL, dialect.Flavor())
 	require.Equal(t, "~", dialect.RegexOp(false))
 	require.Equal(t, "!~", dialect.RegexOp(true))
+
 	tests := []struct {
 		typeOf reflect.Type
 		want   string
@@ -26,10 +29,10 @@ func TestDialectMapsPostgresTypesAndRegex(t *testing.T) {
 		{reflect.TypeFor[uuid.UUID](), "UUID"},
 		{reflect.TypeFor[[]byte](), "BYTEA"},
 	}
-	for _, test := range tests {
-		got, err := dialect.ColumnType(test.typeOf, false)
+	for index := range tests {
+		got, err := dialect.ColumnType(tests[index].typeOf, false)
 		require.NoError(t, err)
-		require.Equal(t, test.want, got)
+		require.Equal(t, tests[index].want, got)
 	}
 }
 

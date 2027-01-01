@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package client_test
 
 import (
@@ -12,12 +14,15 @@ import (
 )
 
 const (
+	// gcsServiceEndpoint is the global GCS service endpoint used in tests.
 	gcsServiceEndpoint = "https://storage.googleapis.com"
-	testCustomPort     = 8443
+	// testCustomPort exercises formatting of a nondefault endpoint port.
+	testCustomPort = 8443
 )
 
 func TestBuildS3Options_AWSAmazonEndpointSkipped(t *testing.T) {
 	t.Parallel()
+
 	cfg := &config.Config{
 		Bucket:   testBucket,
 		Region:   testAWSRegionSE,
@@ -32,6 +37,7 @@ func TestBuildS3Options_AWSAmazonEndpointSkipped(t *testing.T) {
 
 func TestBuildS3Options_CustomS3LabelKeepsEndpoint(t *testing.T) {
 	t.Parallel()
+
 	cfg := &config.Config{
 		Bucket:   testBucket,
 		Endpoint: "https://s3.minio.internal.net",
@@ -44,6 +50,7 @@ func TestBuildS3Options_CustomS3LabelKeepsEndpoint(t *testing.T) {
 
 func TestBuildS3Options_BucketURLAWSVirtual(t *testing.T) {
 	t.Parallel()
+
 	cfg := &config.Config{
 		Bucket:    testBucket,
 		BucketURL: "https://mybucket.s3.us-east-1.amazonaws.com",
@@ -55,6 +62,7 @@ func TestBuildS3Options_BucketURLAWSVirtual(t *testing.T) {
 
 func TestBuildS3Options_BucketURLGCSPath(t *testing.T) {
 	t.Parallel()
+
 	cfg := &config.Config{
 		Bucket:    testBucket,
 		BucketURL: gcsServiceEndpoint + "/" + testBucket,
@@ -68,6 +76,7 @@ func TestBuildS3Options_BucketURLGCSPath(t *testing.T) {
 
 func TestBuildS3Options_BucketURLGCSVirtual(t *testing.T) {
 	t.Parallel()
+
 	cfg := &config.Config{
 		Bucket:    testBucket,
 		BucketURL: "https://mybucket.storage.googleapis.com",
@@ -80,6 +89,7 @@ func TestBuildS3Options_BucketURLGCSVirtual(t *testing.T) {
 
 func TestBuildS3Options_BucketURLMinioPath(t *testing.T) {
 	t.Parallel()
+
 	cfg := &config.Config{
 		Bucket:    testBucket,
 		BucketURL: "http://localhost:9000/mybucket",
@@ -94,6 +104,7 @@ func TestBuildS3Options_BucketURLMinioPath(t *testing.T) {
 
 func TestBuildS3Options_InsecureAndPortFormatting(t *testing.T) {
 	t.Parallel()
+
 	cfg := &config.Config{
 		Bucket:   testBucket,
 		Endpoint: "https://custom.s3.internal",

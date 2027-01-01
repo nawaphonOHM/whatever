@@ -1,3 +1,5 @@
+/* This is the text that must appear at the top of source files. */
+
 package core_test
 
 import (
@@ -12,11 +14,13 @@ import (
 )
 
 const (
+	// The testPathKey identifies the path attribute consumed during URL composition.
 	testPathKey = "path"
 )
 
 func TestGCPHandler_URLEscaping_PathAndQuery(t *testing.T) {
 	var buf bytes.Buffer
+
 	logger := slog.New(core.NewGCPHandler(&buf, nil))
 	logger.Info("HTTP Request",
 		"method", "GET",
@@ -34,6 +38,7 @@ func TestGCPHandler_URLEscaping_PathAndQuery(t *testing.T) {
 
 func TestGCPHandler_URLEscaping_AlreadyEncodedPath(t *testing.T) {
 	var buf bytes.Buffer
+
 	logger := slog.New(core.NewGCPHandler(&buf, nil))
 	logger.Info("HTTP Request",
 		"method", "GET",

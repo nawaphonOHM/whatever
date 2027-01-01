@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package server
 
 // ShouldBind selects a binding engine from Method and Content-Type.
@@ -5,6 +7,7 @@ func (c *Context) ShouldBind(obj any) error {
 	if c.ginCtx != nil {
 		return c.ginCtx.ShouldBind(obj)
 	}
+
 	return nil
 }
 
@@ -13,6 +16,7 @@ func (c *Context) ShouldBindJSON(obj any) error {
 	if c.ginCtx != nil {
 		return c.ginCtx.ShouldBindJSON(obj)
 	}
+
 	return nil
 }
 
@@ -21,6 +25,7 @@ func (c *Context) ShouldBindQuery(obj any) error {
 	if c.ginCtx != nil {
 		return c.ginCtx.ShouldBindQuery(obj)
 	}
+
 	return nil
 }
 
@@ -29,6 +34,7 @@ func (c *Context) ShouldBindURI(obj any) error {
 	if c.ginCtx != nil {
 		return c.ginCtx.ShouldBindUri(obj)
 	}
+
 	return nil
 }
 
@@ -37,6 +43,7 @@ func (c *Context) ShouldBindHeader(obj any) error {
 	if c.ginCtx != nil {
 		return c.ginCtx.ShouldBindHeader(obj)
 	}
+
 	return nil
 }
 
@@ -45,6 +52,7 @@ func (c *Context) Bind(obj any) error {
 	if c.ginCtx != nil {
 		return c.ginCtx.Bind(obj)
 	}
+
 	return nil
 }
 
@@ -53,6 +61,7 @@ func (c *Context) BindJSON(obj any) error {
 	if c.ginCtx != nil {
 		return c.ginCtx.BindJSON(obj)
 	}
+
 	return nil
 }
 
@@ -61,6 +70,7 @@ func (c *Context) BindQuery(obj any) error {
 	if c.ginCtx != nil {
 		return c.ginCtx.BindQuery(obj)
 	}
+
 	return nil
 }
 
@@ -69,6 +79,7 @@ func (c *Context) BindURI(obj any) error {
 	if c.ginCtx != nil {
 		return c.ginCtx.BindUri(obj)
 	}
+
 	return nil
 }
 
@@ -77,6 +88,7 @@ func (c *Context) BindHeader(obj any) error {
 	if c.ginCtx != nil {
 		return c.ginCtx.BindHeader(obj)
 	}
+
 	return nil
 }
 
@@ -85,6 +97,7 @@ func (c *Context) PostForm(key string) string {
 	if c.ginCtx != nil {
 		return c.ginCtx.PostForm(key)
 	}
+
 	return ""
 }
 
@@ -93,6 +106,7 @@ func (c *Context) DefaultPostForm(key, defaultValue string) string {
 	if c.ginCtx != nil {
 		return c.ginCtx.DefaultPostForm(key, defaultValue)
 	}
+
 	return defaultValue
 }
 
@@ -101,6 +115,7 @@ func (c *Context) PostFormArray(key string) []string {
 	if c.ginCtx != nil {
 		return c.ginCtx.PostFormArray(key)
 	}
+
 	return nil
 }
 
@@ -109,5 +124,6 @@ func (c *Context) PostFormMap(key string) map[string]string {
 	if c.ginCtx != nil {
 		return c.ginCtx.PostFormMap(key)
 	}
+
 	return nil
 }

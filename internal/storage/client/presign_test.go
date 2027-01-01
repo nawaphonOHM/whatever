@@ -1,7 +1,8 @@
+// This is the text that must appear at the top of source files.
+
 package client_test
 
 import (
-	"context"
 	"net/http"
 	"testing"
 
@@ -14,30 +15,11 @@ import (
 	"github.com/nawaphonOHM/whatever/v3/internal/storage/contracts"
 )
 
-func newTestPresignClient() *client.Client {
-	raw := s3.New(s3.Options{
-		Region: "us-east-1",
-		Credentials: credentials.NewStaticCredentialsProvider(
-			"AKIAIOSFODNN7EXAMPLE",
-			"wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
-			"",
-		),
-	})
-	presign := s3.NewPresignClient(raw)
-	return client.NewClient(client.ClientParams{
-		Raw:           raw,
-		Presign:       presign,
-		Provider:      contracts.ProviderAWS,
-		DefaultBucket: "my-bucket",
-		PresignExpiry: testPresignExpiry15m,
-	})
-}
-
 func TestClient_PresignGetObject(t *testing.T) {
 	t.Parallel()
 
 	c := newTestPresignClient()
-	out, err := c.PresignGetObject(context.Background(), contracts.PresignGetObjectInput{
+	out, err := c.PresignGetObject(t.Context(), contracts.PresignGetObjectInput{
 		Key:       "download.pdf",
 		ExpiresIn: testPresignExpiry5m,
 	})
@@ -55,7 +37,7 @@ func TestClient_PresignPutObject(t *testing.T) {
 	t.Parallel()
 
 	c := newTestPresignClient()
-	out, err := c.PresignPutObject(context.Background(), contracts.PresignPutObjectInput{
+	out, err := c.PresignPutObject(t.Context(), contracts.PresignPutObjectInput{
 		Key:         "upload.png",
 		ContentType: "image/png",
 		ExpiresIn:   testPresignExpiry20m,
@@ -73,11 +55,32 @@ func TestClient_Presign_NilClient(t *testing.T) {
 	t.Parallel()
 
 	var c *client.Client
-	getOut, getErr := c.PresignGetObject(context.Background(), contracts.PresignGetObjectInput{Key: "k"})
+
+	getOut, getErr := c.PresignGetObject(t.Context(), contracts.PresignGetObjectInput{Key: "k"})
 	assert.Nil(t, getOut)
 	assert.ErrorIs(t, getErr, contracts.ErrNilClient)
 
-	putOut, putErr := c.PresignPutObject(context.Background(), contracts.PresignPutObjectInput{Key: "k"})
+	putOut, putErr := c.PresignPutObject(t.Context(), contracts.PresignPutObjectInput{Key: "k"})
 	assert.Nil(t, putOut)
 	assert.ErrorIs(t, putErr, contracts.ErrNilClient)
+}
+
+func newTestPresignClient() *client.Client {
+	raw := s3.New(s3.Options{
+		Region: "us-east-1",
+		Credentials: credentials.NewStaticCredentialsProvider(
+			"AKIAIOSFODNN7EXAMPLE",
+			"wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
+			"",
+		),
+	})
+	presign := s3.NewPresignClient(raw)
+
+	return client.NewClient(client.ClientParams{
+		Raw:           raw,
+		Presign:       presign,
+		Provider:      contracts.ProviderAWS,
+		DefaultBucket: "my-bucket",
+		PresignExpiry: testPresignExpiry15m,
+	})
 }

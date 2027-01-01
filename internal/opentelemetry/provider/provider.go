@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 // Package provider manages the OpenTelemetry TracerProvider lifecycle,
 // OTLP trace exporters, resources, and global propagators.
 package provider
@@ -15,8 +17,38 @@ import (
 	"github.com/nawaphonOHM/whatever/v3/pkg/logging"
 )
 
-// ShutdownFunc defines the callback function to flush and terminate the TracerProvider.
-type ShutdownFunc = func(context.Context) error
+type (
+	// ShutdownFunc defines the callback function to flush and terminate the TracerProvider.
+	ShutdownFunc = func(context.Context) error
+)
+
+// InitTracerProvider initializes the OpenTelemetry TracerProvider, registers global propagators,
+// and returns a graceful shutdown function.
+func InitTracerProvider(ctx context.Context, cfg *config.Config) (ShutdownFunc, error) {
+	decorated := callstack.DecorateContextFunc(
+		"opentelemetry.provider.InitTracerProvider",
+		func(ctx context.Context) (ShutdownFunc, error) {
+			logging.InfoContext(ctx, "entering OpenTelemetry provider initialization state")
+			RegisterPropagators()
+
+			if isTelemetryDisabled(cfg) {
+				logging.InfoContext(
+					ctx,
+					"OpenTelemetry disabled; falling back to noop tracer provider",
+					"enabled",
+					false,
+				)
+				logging.InfoContext(ctx, "OpenTelemetry provider initialization complete", "enabled", false)
+
+				return noopShutdown, nil
+			}
+
+			return setupActiveProvider(ctx, cfg)
+		},
+	)
+
+	return decorated(ctx)
+}
 
 // noopShutdown is returned when telemetry is disabled.
 func noopShutdown(context.Context) error {
@@ -30,10 +62,13 @@ func isTelemetryDisabled(cfg *config.Config) bool {
 
 // validateConfig validates the OpenTelemetry configuration.
 func validateConfig(ctx context.Context, cfg *config.Config) error {
-	if err := cfg.Validate(); err != nil {
+	err := cfg.Validate()
+	if err != nil {
 		logging.ErrorContext(ctx, "OpenTelemetry provider configuration validation failed", "error", err)
+
 		return fmt.Errorf("invalid opentelemetry config: %w", err)
 	}
+
 	return nil
 }
 
@@ -56,46 +91,29 @@ func initAndRegisterTracer(
 	sampleRate float64,
 ) ShutdownFunc {
 	logging.InfoContext(ctx, "OpenTelemetry sampling rate selected", "sample_rate", sampleRate)
+
 	tp := buildTracerProvider(exporter, res, sampleRate)
 	otel.SetTracerProvider(tp)
 	logging.InfoContext(ctx, "OpenTelemetry provider initialization complete", "enabled", true)
+
 	return tp.Shutdown
 }
 
 // setupActiveProvider validates configuration, initializes resources/exporters, and configures global tracer.
 func setupActiveProvider(ctx context.Context, cfg *config.Config) (ShutdownFunc, error) {
-	if err := validateConfig(ctx, cfg); err != nil {
+	err := validateConfig(ctx, cfg)
+	if err != nil {
 		return nil, err
 	}
+
 	logProviderConfig(ctx, cfg)
+
 	exporter, res, err := createExporterAndResource(ctx, cfg)
 	if err != nil {
 		logging.ErrorContext(ctx, "OpenTelemetry provider initialization failed", "error", err)
+
 		return nil, err
 	}
-	return initAndRegisterTracer(ctx, exporter, res, cfg.SampleRate), nil
-}
 
-// InitTracerProvider initializes the OpenTelemetry TracerProvider, registers global propagators,
-// and returns a graceful shutdown function.
-func InitTracerProvider(ctx context.Context, cfg *config.Config) (ShutdownFunc, error) {
-	decorated := callstack.DecorateContextFunc(
-		"opentelemetry.provider.InitTracerProvider",
-		func(ctx context.Context) (ShutdownFunc, error) {
-			logging.InfoContext(ctx, "entering OpenTelemetry provider initialization state")
-			RegisterPropagators()
-			if isTelemetryDisabled(cfg) {
-				logging.InfoContext(
-					ctx,
-					"OpenTelemetry disabled; falling back to noop tracer provider",
-					"enabled",
-					false,
-				)
-				logging.InfoContext(ctx, "OpenTelemetry provider initialization complete", "enabled", false)
-				return noopShutdown, nil
-			}
-			return setupActiveProvider(ctx, cfg)
-		},
-	)
-	return decorated(ctx)
+	return initAndRegisterTracer(ctx, exporter, res, cfg.SampleRate), nil
 }

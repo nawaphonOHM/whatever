@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package postgres
 
 import (
@@ -10,10 +12,14 @@ import (
 )
 
 const (
-	testMaxConns       int32 = 5
-	testMinConns       int32 = 2
-	testConnectTimeout       = 3 * time.Second
-	testIdleTimeout          = 2 * time.Minute
+	// testMaxConns is the maximum pool size used by the configuration test.
+	testMaxConns int32 = 5
+	// testMinConns is the minimum pool size used by the configuration test.
+	testMinConns int32 = 2
+	// testConnectTimeout is the connection timeout used by the configuration test.
+	testConnectTimeout = 3 * time.Second
+	// testIdleTimeout is the idle timeout used by the configuration test.
+	testIdleTimeout = 2 * time.Minute
 )
 
 func TestBuildPoolConfigAppliesConfigValues(t *testing.T) {
@@ -22,6 +28,7 @@ func TestBuildPoolConfigAppliesConfigValues(t *testing.T) {
 	assertPoolConfig(t, parsed)
 }
 
+// poolTestConfig supplies connection settings with non-default pool values.
 func poolTestConfig() *config.Config {
 	return &config.Config{
 		Host: "localhost", Port: config.DefaultConfig().Port, SSLMode: "disable",
@@ -31,10 +38,11 @@ func poolTestConfig() *config.Config {
 	}
 }
 
+// assertPoolConfig checks that the pgx configuration retains the test settings.
 func assertPoolConfig(t *testing.T, parsed *pgxpool.Config) {
 	t.Helper()
-	require.EqualValues(t, testMaxConns, parsed.MaxConns)
-	require.EqualValues(t, testMinConns, parsed.MinConns)
+	require.Equal(t, testMaxConns, parsed.MaxConns)
+	require.Equal(t, testMinConns, parsed.MinConns)
 	require.Equal(t, testIdleTimeout, parsed.MaxConnIdleTime)
 	require.Equal(t, testConnectTimeout, parsed.ConnConfig.ConnectTimeout)
 	require.Equal(t, "orm-test", parsed.ConnConfig.RuntimeParams["application_name"])

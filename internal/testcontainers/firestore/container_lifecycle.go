@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package firestore
 
 import (
@@ -5,9 +7,11 @@ import (
 )
 
 // Terminate stops and removes the running Firestore container.
-func (c *Container) Terminate(ctx context.Context) error {
-	if err := c.checkRunning(); err != nil {
+func (ct *Container) Terminate(ctx context.Context) error {
+	err := ct.checkRunning()
+	if err != nil {
 		return err
 	}
-	return c.rawContainer.Terminate(ctx)
+
+	return ct.rawContainer.Terminate(ctx)
 }

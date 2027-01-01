@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package detector
 
 import (
@@ -6,7 +8,10 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-const exampleBucket = "mybucket"
+const (
+	// exampleBucket is the bucket used in hostname classification tests.
+	exampleBucket = "mybucket"
+)
 
 func TestHostClassification_NormalizesTrailingDotAndCase(t *testing.T) {
 	gcsHosts := []string{
@@ -16,8 +21,8 @@ func TestHostClassification_NormalizesTrailingDotAndCase(t *testing.T) {
 		"storage.us-central1.rep.googleapis.com.",
 	}
 	for _, host := range gcsHosts {
-		assert.True(t, IsGCSHost(host), host)
-		assert.False(t, IsAWSHost(host), host)
+		assert.Truef(t, IsGCSHost(host), "host %q", host)
+		assert.Falsef(t, IsAWSHost(host), "host %q", host)
 	}
 
 	awsHosts := []string{
@@ -26,8 +31,8 @@ func TestHostClassification_NormalizesTrailingDotAndCase(t *testing.T) {
 		"s3express-use1-az4.us-east-1.amazonaws.com.",
 	}
 	for _, host := range awsHosts {
-		assert.True(t, IsAWSHost(host), host)
-		assert.False(t, IsGCSHost(host), host)
+		assert.Truef(t, IsAWSHost(host), "host %q", host)
+		assert.Falsef(t, IsGCSHost(host), "host %q", host)
 	}
 }
 
