@@ -90,21 +90,12 @@ func applyPrefixSegments(u *url.URL, segments []string, idx int) {
 	u.RawPath = ""
 }
 
-// checkStrippedOrError treats either a successful strip or an error as a completed operation.
-func checkStrippedOrError(stripped bool, err error) (bool, error) {
-	if err != nil {
-		return true, err
-	}
-
-	return stripped, nil
-}
-
 // stripBucketFromPath removes the bucket segment and any path following it.
-func stripBucketFromPath(u *url.URL, bucket string) (bool, error) {
+func stripBucketFromPath(u *url.URL, bucket string) bool {
 	trimmed := strings.Trim(u.Path, pathSep)
 	if trimmed == "" {
 		u.Path = ""
-		return false, nil
+		return false
 	}
 
 	segments := strings.Split(trimmed, pathSep)
@@ -112,8 +103,8 @@ func stripBucketFromPath(u *url.URL, bucket string) (bool, error) {
 	if idx >= 0 {
 		applyPrefixSegments(u, segments, idx)
 
-		return true, nil
+		return true
 	}
 
-	return false, nil
+	return false
 }

@@ -34,9 +34,8 @@ func normalizeMultiTenantEndpoint(u *url.URL, bucket string) error {
 		return nil
 	}
 
-	done, err := checkStrippedOrError(stripBucketFromPath(u, bucket))
-	if done {
-		return err
+	if stripBucketFromPath(u, bucket) {
+		return nil
 	}
 
 	return handleEndpointHostSubdomain(u, bucket)
@@ -87,12 +86,7 @@ func handlePathStrippedHostCheck(u *url.URL, bucket string) error {
 
 // processBucketURLStripping tries path-style addressing before checking the host.
 func processBucketURLStripping(u *url.URL, bucket string) error {
-	stripped, err := stripBucketFromPath(u, bucket)
-	if err != nil {
-		return err
-	}
-
-	if stripped {
+	if stripBucketFromPath(u, bucket) {
 		return handlePathStrippedHostCheck(u, bucket)
 	}
 
