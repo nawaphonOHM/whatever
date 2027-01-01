@@ -19,7 +19,7 @@ import (
 type (
 	// ctxBody emulates a network body whose reads wait unless the request context ends first.
 	ctxBody struct {
-		ctx    context.Context
+		done   <-chan struct{}
 		chunks []string
 		delay  time.Duration
 	}
@@ -39,8 +39,8 @@ func (b *ctxBody) wait() error {
 	select {
 	case <-time.After(b.delay):
 		return nil
-	case <-b.ctx.Done():
-		return b.ctx.Err()
+	case <-b.done:
+		return context.Canceled
 	}
 }
 
@@ -136,6 +136,6 @@ func newGetClient(fn func(*http.Request) (*http.Response, error)) *client.Client
 func slowBodyResponse(req *http.Request) (*http.Response, error) {
 	resp := newHTTPResponse(http.StatusOK, "", map[string]string{"Content-Length": "11"})
 
-	resp.Body = &ctxBody{ctx: req.Context(), chunks: []string{"hello ", "world"}, delay: slowBodyDelay}
+	resp.Body = &ctxBody{done: req.Context().Done(), chunks: []string{"hello ", "world"}, delay: slowBodyDelay}
 	return resp, nil
 }
