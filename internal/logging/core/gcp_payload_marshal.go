@@ -16,6 +16,16 @@ const (
 	panicPrefix = "!PANIC:"
 )
 
+// recoveredPanicError: This formats a recovered panic value for log output.
+type recoveredPanicError struct {
+	value any
+}
+
+// Error returns a stable marker for the recovered panic value.
+func (panicErr recoveredPanicError) Error() string {
+	return fmt.Sprintf("%s %v", panicPrefix, panicErr.value)
+}
+
 // isJSONMarshaler reports whether a value has custom JSON encoding.
 func isJSONMarshaler(v any) bool {
 	_, ok := v.(json.Marshaler)
@@ -37,7 +47,7 @@ func isTypedNil(v any) bool {
 func marshalLeaf(input any) (value any, err error) {
 	defer func() {
 		if r := recover(); r != nil {
-			value, err = nil, fmt.Errorf("%s %v", panicPrefix, r)
+			value, err = nil, recoveredPanicError{value: r}
 		}
 	}()
 

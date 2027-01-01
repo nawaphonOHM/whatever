@@ -7,12 +7,13 @@ package config
 import (
 	"fmt"
 	"os"
+	"path/filepath"
 	"strings"
 )
 
 const (
 	// defaultFilePerm: This is the creation mode used for file destinations, before umask.
-	defaultFilePerm = 0o644
+	defaultFilePerm = 0o600
 )
 
 // hasPathPrefix recognizes absolute and explicit relative paths.
@@ -58,7 +59,7 @@ func isStandardOutput(norm string) bool {
 
 // checkOutputFile verifies that the target file path can be opened and closed.
 func checkOutputFile(path string) error {
-	f, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_APPEND, defaultFilePerm)
+	f, err := os.OpenFile(filepath.Clean(path), os.O_CREATE|os.O_WRONLY|os.O_APPEND, defaultFilePerm)
 	if err != nil {
 		return fmt.Errorf("%w: failed to open file %q: %v", ErrInvalidOutput, path, err)
 	}
