@@ -14,7 +14,7 @@ func TestStartREST_DefaultCORS(t *testing.T) {
 	url, errCh := startCORSE2E(t, "", "")
 	assertDefaultDisabledPreflight(t, url)
 	assertDefaultDisabledGET(t, url)
-	signalAndWait(t, errCh)
+	cancelAndWait(t, errCh)
 }
 
 // assertDefaultDisabledPreflight checks that an unconfigured preflight is rejected.
@@ -25,7 +25,9 @@ func assertDefaultDisabledPreflight(t *testing.T, url string) {
 		origin: "https://example.com",
 		method: http.MethodGet,
 	})
-	defer closeBody(t, preflight.Body)
+	defer http.DefaultClient.CloseIdleConnections()
+	defer func() { assert.NoError(t, preflight.Body.Close()) }()
+	defer drainBody(t, preflight.Body)
 
 	assert.NotEqual(t, http.StatusNoContent, preflight.StatusCode)
 	assertNoCORSHeaders(t, preflight)
@@ -36,14 +38,16 @@ func assertDefaultDisabledGET(t *testing.T, url string) {
 	t.Helper()
 
 	getResp := corsGETRequest(t, url, "https://example.com")
-	defer closeBody(t, getResp.Body)
+	defer http.DefaultClient.CloseIdleConnections()
+	defer func() { assert.NoError(t, getResp.Body.Close()) }()
+	defer drainBody(t, getResp.Body)
 
 	assert.Equal(t, http.StatusOK, getResp.StatusCode)
 	assertNoCORSHeaders(t, getResp)
 }
 
 // startCORSE2E starts a server with the supplied environment-based CORS configuration.
-func startCORSE2E(t *testing.T, yamlConfig, jsonConfig string) (string, <-chan error) {
+func startCORSE2E(t *testing.T, yamlConfig, jsonConfig string) (string, *restServerRun) {
 	t.Helper()
 
 	port := getFreePort(t)
@@ -52,7 +56,7 @@ func startCORSE2E(t *testing.T, yamlConfig, jsonConfig string) (string, <-chan e
 	t.Setenv(envCORSJSONKey, jsonConfig)
 	t.Setenv(envCORSPathKey, "")
 
-	errCh := startRESTAsync(newCORSBlueprintWithFixture())
+	errCh := startRESTAsync(t, newCORSBlueprintWithFixture())
 
 	return pingURL(port), errCh
 }

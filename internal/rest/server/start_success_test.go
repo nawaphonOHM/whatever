@@ -3,10 +3,10 @@
 package server
 
 import (
+	"context"
 	"encoding/json"
 	"io"
 	"net/http"
-	"syscall"
 	"testing"
 	"time"
 
@@ -22,14 +22,14 @@ func TestStartREST_Success(t *testing.T) {
 	port := getFreePort(t)
 	setStartEnv(t, port)
 
-	errCh := startRESTAsync(pingBlueprint())
+	errCh, cancel := startRESTAsync(t, pingBlueprint())
 
 	// Act
 	url := testURL(testHost, port, "/api/v1/ping")
 	assertStatusOK(t, url)
 
-	// Shutdown via signal
-	signalAndWait(t, errCh)
+	// Shutdown via context cancellation.
+	cancelAndWait(t, cancel, errCh)
 }
 
 // TestStartREST_HealthEndpoint serves reserved /health with version.
@@ -38,14 +38,14 @@ func TestStartREST_HealthEndpoint(t *testing.T) {
 	port := getFreePort(t)
 	setStartEnv(t, port)
 
-	errCh := startRESTAsync(emptyBlueprint())
+	errCh, cancel := startRESTAsync(t, emptyBlueprint())
 
 	// Act
 	body := fetchHealth(t, port)
 
 	// Assert
 	assert.Equal(t, appVersionValue, body.Data.Version)
-	signalAndWait(t, errCh)
+	cancelAndWait(t, cancel, errCh)
 }
 
 // emptyBlueprint returns an empty registration blueprint.
@@ -70,20 +70,23 @@ func pingBlueprint() *contracts.BluePrint {
 
 // startRESTAsync launches StartREST and waits for bind.
 func startRESTAsync(
+	t *testing.T,
 	bluePrint *contracts.BluePrint,
-) <-chan error {
+) (<-chan error, context.CancelFunc) {
+	t.Helper()
+	ctx, cancel := context.WithCancel(t.Context())
 	errCh := make(chan error, 1)
-	go func() { errCh <- StartREST(bluePrint) }()
+	go func() { errCh <- startREST(ctx, bluePrint) }()
 
 	time.Sleep(startWait)
 
-	return errCh
+	return errCh, cancel
 }
 
-// signalAndWait sends SIGTERM and waits for StartREST exit.
-func signalAndWait(t *testing.T, errCh <-chan error) {
+// cancelAndWait cancels REST serving and waits for StartREST exit.
+func cancelAndWait(t *testing.T, cancel context.CancelFunc, errCh <-chan error) {
 	t.Helper()
-	require.NoError(t, syscall.Kill(syscall.Getpid(), syscall.SIGTERM))
+	cancel()
 	assert.NoError(t, waitErr(t, errCh))
 }
 

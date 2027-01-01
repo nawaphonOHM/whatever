@@ -15,13 +15,13 @@ func TestStartREST_RawNormalizationAndMethods(t *testing.T) {
 	port := getFreePort(t)
 	setStartEnv(t, port)
 
-	errCh := startRESTAsync(newRawNormalizationBlueprint())
+	errCh := startRESTAsync(t, newRawNormalizationBlueprint())
 	baseURL := testBaseURL(port)
 
 	assertRawGetAndPost(t, baseURL)
 	assertRawPut(t, baseURL)
 	assertRawDelete(t, baseURL)
-	signalAndWait(t, errCh)
+	cancelAndWait(t, errCh)
 }
 
 // newRawNormalizationBlueprint registers raw routes with redundant slashes and different methods.
@@ -62,7 +62,9 @@ func assertRawPut(t *testing.T, baseURL string) {
 	resp, err := http.DefaultClient.Do(req)
 	require.NoError(t, err)
 
-	defer closeBody(t, resp.Body)
+	defer http.DefaultClient.CloseIdleConnections()
+	defer func() { assert.NoError(t, resp.Body.Close()) }()
+	defer drainBody(t, resp.Body)
 
 	assert.Equal(t, http.StatusOK, resp.StatusCode)
 }
@@ -77,7 +79,9 @@ func assertRawDelete(t *testing.T, baseURL string) {
 	resp, err := http.DefaultClient.Do(req)
 	require.NoError(t, err)
 
-	defer closeBody(t, resp.Body)
+	defer http.DefaultClient.CloseIdleConnections()
+	defer func() { assert.NoError(t, resp.Body.Close()) }()
+	defer drainBody(t, resp.Body)
 
 	assert.Equal(t, http.StatusNoContent, resp.StatusCode)
 }

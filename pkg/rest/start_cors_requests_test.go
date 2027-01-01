@@ -53,12 +53,10 @@ func corsGETRequest(t *testing.T, url, origin string) *http.Response {
 	return resp
 }
 
-// closeBody consumes and closes a response body before releasing idle connections.
-func closeBody(t *testing.T, body io.ReadCloser) {
+// drainBody consumes a response body so its connection can be reused.
+func drainBody(t *testing.T, body io.ReadCloser) {
 	t.Helper()
 
 	_, err := io.Copy(io.Discard, body)
 	assert.NoError(t, err)
-	assert.NoError(t, body.Close())
-	http.DefaultClient.CloseIdleConnections()
 }

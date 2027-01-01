@@ -9,7 +9,6 @@ import (
 	"net/http"
 	"os"
 	"strconv"
-	"syscall"
 	"testing"
 	"time"
 
@@ -69,16 +68,25 @@ func setStartEnv(t *testing.T, port int) {
 	t.Setenv("OHM9996_SERVER_CORS_PATH", "")
 }
 
+// restServerRun controls an asynchronous REST server used by tests.
+type restServerRun struct {
+	errCh  <-chan error
+	cancel context.CancelFunc
+}
+
 // startRESTAsync launches StartREST and waits for bind.
 func startRESTAsync(
+	t *testing.T,
 	bluePrint *BluePrint,
-) <-chan error {
+) *restServerRun {
+	t.Helper()
+	ctx, cancel := context.WithCancel(t.Context())
 	errCh := make(chan error, 1)
-	go func() { errCh <- StartREST(bluePrint) }()
+	go func() { errCh <- startREST(ctx, bluePrint) }()
 
 	waitForRESTListener(errCh)
 
-	return errCh
+	return &restServerRun{errCh: errCh, cancel: cancel}
 }
 
 // waitForRESTListener polls until the server listens, exits, or reaches the timeout.
@@ -127,11 +135,11 @@ func waitErr(t *testing.T, errCh <-chan error) error {
 	}
 }
 
-// signalAndWait sends SIGTERM and waits for StartREST exit.
-func signalAndWait(t *testing.T, errCh <-chan error) {
+// cancelAndWait cancels REST serving and waits for StartREST exit.
+func cancelAndWait(t *testing.T, run *restServerRun) {
 	t.Helper()
-	require.NoError(t, syscall.Kill(syscall.Getpid(), syscall.SIGTERM))
-	assert.NoError(t, waitErr(t, errCh))
+	run.cancel()
+	assert.NoError(t, waitErr(t, run.errCh))
 }
 
 // assertStatusOK performs GET and asserts status OK.

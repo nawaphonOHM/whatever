@@ -109,8 +109,8 @@ func testPublicRawAllowedPostCatchAll(t *testing.T) {
 		Apis:  []*ExportableAPI{apiCatchAllPost},
 	})
 
-	errCh := startRESTAsync(bp)
+	errCh := startRESTAsync(t, bp)
 
 	assertAllowedPostCatchAll(t, port)
-	signalAndWait(t, errCh)
+	cancelAndWait(t, errCh)
 }

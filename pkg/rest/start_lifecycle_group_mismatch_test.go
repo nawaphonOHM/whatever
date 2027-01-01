@@ -20,11 +20,11 @@ func testPublicEnvIgnoredRawBlueprint(t *testing.T) {
 	t.Setenv(envAPIGroup, testGroupStd)
 
 	bp := makeGroupBlueprint(APIGroupRaw, testCustomPath)
-	errCh := startRESTAsync(bp)
+	errCh := startRESTAsync(t, bp)
 	baseURL := testBaseURL(port)
 
 	assertStatusOK(t, baseURL+testCustomPath)
-	signalAndWait(t, errCh)
+	cancelAndWait(t, errCh)
 }
 
 // testPublicEnvIgnoredStdBlueprint checks that a raw environment does not override a standard group.
@@ -34,11 +34,11 @@ func testPublicEnvIgnoredStdBlueprint(t *testing.T) {
 	t.Setenv(envAPIGroup, testGroupRaw)
 
 	bp := makeGroupBlueprint(APIGroupStandard, testCustomPath)
-	errCh := startRESTAsync(bp)
+	errCh := startRESTAsync(t, bp)
 	baseURL := testBaseURL(port)
 
 	assertStatusOK(t, baseURL+"/api"+testCustomPath)
-	signalAndWait(t, errCh)
+	cancelAndWait(t, errCh)
 }
 
 // testPublicEnvIgnoredDefaultBlueprint checks that a raw environment does not override the default group.
@@ -48,11 +48,11 @@ func testPublicEnvIgnoredDefaultBlueprint(t *testing.T) {
 	t.Setenv(envAPIGroup, testGroupRaw)
 
 	bp := makeGroupBlueprint("", testCustomPath)
-	errCh := startRESTAsync(bp)
+	errCh := startRESTAsync(t, bp)
 	baseURL := testBaseURL(port)
 
 	assertStatusOK(t, baseURL+"/api"+testCustomPath)
-	signalAndWait(t, errCh)
+	cancelAndWait(t, errCh)
 }
 
 // testPublicEnvIgnoredInvalidEnv checks that an invalid environment does not override a raw group.
@@ -62,9 +62,9 @@ func testPublicEnvIgnoredInvalidEnv(t *testing.T) {
 	t.Setenv(envAPIGroup, "invalid_environment_group")
 
 	bp := makeGroupBlueprint(APIGroupRaw, testCustomPath)
-	errCh := startRESTAsync(bp)
+	errCh := startRESTAsync(t, bp)
 	baseURL := testBaseURL(port)
 
 	assertStatusOK(t, baseURL+testCustomPath)
-	signalAndWait(t, errCh)
+	cancelAndWait(t, errCh)
 }

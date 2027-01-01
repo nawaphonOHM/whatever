@@ -14,7 +14,7 @@ func TestStartREST_ValidJSONFixture(t *testing.T) {
 	url, errCh := startCORSE2E(t, "", readCORSTestFixture(t, "valid_cors.json"))
 	assertJSONE2EPreflights(t, url)
 	assertJSONE2EGETs(t, url)
-	signalAndWait(t, errCh)
+	cancelAndWait(t, errCh)
 }
 
 // assertJSONE2EPreflights checks allowed and disallowed preflights against JSON configuration.
@@ -26,7 +26,9 @@ func assertJSONE2EPreflights(t *testing.T, url string) {
 		method:  postMethod,
 		headers: "Authorization, Content-Type",
 	})
-	defer closeBody(t, appPre.Body)
+	defer http.DefaultClient.CloseIdleConnections()
+	defer func() { assert.NoError(t, appPre.Body.Close()) }()
+	defer drainBody(t, appPre.Body)
 
 	assert.Equal(t, http.StatusNoContent, appPre.StatusCode)
 	assertCORSHeaders(t, appPre, expectedCORS{
@@ -39,7 +41,9 @@ func assertJSONE2EPreflights(t *testing.T, url string) {
 		origin: "https://malicious.org",
 		method: postMethod,
 	})
-	defer closeBody(t, disPre.Body)
+	defer http.DefaultClient.CloseIdleConnections()
+	defer func() { assert.NoError(t, disPre.Body.Close()) }()
+	defer drainBody(t, disPre.Body)
 
 	assert.NotEqual(t, http.StatusNoContent, disPre.StatusCode)
 	assertDisallowedCORS(t, disPre)
@@ -50,7 +54,9 @@ func assertJSONE2EGETs(t *testing.T, url string) {
 	t.Helper()
 
 	appGET := corsGETRequest(t, url, testAppOrigin)
-	defer closeBody(t, appGET.Body)
+	defer http.DefaultClient.CloseIdleConnections()
+	defer func() { assert.NoError(t, appGET.Body.Close()) }()
+	defer drainBody(t, appGET.Body)
 
 	assert.Equal(t, http.StatusOK, appGET.StatusCode)
 	assertCORSHeaders(t, appGET, expectedCORS{
@@ -60,7 +66,9 @@ func assertJSONE2EGETs(t *testing.T, url string) {
 	})
 
 	disGET := corsGETRequest(t, url, "https://malicious.org")
-	defer closeBody(t, disGET.Body)
+	defer http.DefaultClient.CloseIdleConnections()
+	defer func() { assert.NoError(t, disGET.Body.Close()) }()
+	defer drainBody(t, disGET.Body)
 
 	assert.Equal(t, http.StatusOK, disGET.StatusCode)
 	assertDisallowedCORS(t, disGET)

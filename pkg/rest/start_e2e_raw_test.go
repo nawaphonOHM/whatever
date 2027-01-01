@@ -14,14 +14,14 @@ func TestStartREST_RawGroupE2E(t *testing.T) {
 	port := getFreePort(t)
 	setStartEnv(t, port)
 
-	errCh := startRESTAsync(newRawE2EBlueprint())
+	errCh := startRESTAsync(t, newRawE2EBlueprint())
 	baseURL := testBaseURL(port)
 
 	assertCustomAndWebhookRoutes(t, baseURL)
 	assertPingAndParamRoutes(t, baseURL)
 	assertRawProbesAndMissingPaths(t, baseURL)
 
-	signalAndWait(t, errCh)
+	cancelAndWait(t, errCh)
 }
 
 // newRawE2EBlueprint creates raw routes used by the end-to-end test.
