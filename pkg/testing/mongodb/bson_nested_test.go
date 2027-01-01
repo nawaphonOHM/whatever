@@ -22,37 +22,32 @@ const (
 // TestNestedBSONConstructionAndSerialization verifies serialization of nested empty documents,
 // arrays, nil values, and round-trip conversion with Marshal and Unmarshal.
 func TestNestedBSONConstructionAndSerialization(t *testing.T) {
-	t.Run("nested empty document", func(t *testing.T) {
-		doc := mongodb.NewD(mongodb.NewE("nested", mongodb.NewD()))
-		encoded, err := mongodb.Marshal(doc)
-		require.NoError(t, err)
+	tests := []struct {
+		name     string
+		key      string
+		value    any
+		expected any
+	}{
+		{name: "nested empty document", key: "nested", value: mongodb.NewD(), expected: bson.D{}},
+		{name: "nested empty array", key: "items", value: mongodb.NewA(), expected: bson.A{}},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			doc := mongodb.NewD(mongodb.NewE(test.key, test.value))
+			encoded, err := mongodb.Marshal(doc)
+			require.NoError(t, err)
 
-		driverExpected, err := bson.Marshal(bson.D{{Key: "nested", Value: bson.D{}}})
-		require.NoError(t, err)
-		assert.Equal(t, driverExpected, encoded)
+			driverExpected, err := bson.Marshal(bson.D{{Key: test.key, Value: test.expected}})
+			require.NoError(t, err)
+			assert.Equal(t, driverExpected, encoded)
 
-		var decoded mongodb.M
+			var decoded mongodb.M
 
-		err = mongodb.Unmarshal(encoded, &decoded)
-		require.NoError(t, err)
-		assert.Contains(t, decoded, "nested")
-	})
-
-	t.Run("nested empty array", func(t *testing.T) {
-		doc := mongodb.NewD(mongodb.NewE("items", mongodb.NewA()))
-		encoded, err := mongodb.Marshal(doc)
-		require.NoError(t, err)
-
-		driverExpected, err := bson.Marshal(bson.D{{Key: "items", Value: bson.A{}}})
-		require.NoError(t, err)
-		assert.Equal(t, driverExpected, encoded)
-
-		var decoded mongodb.M
-
-		err = mongodb.Unmarshal(encoded, &decoded)
-		require.NoError(t, err)
-		assert.Contains(t, decoded, "items")
-	})
+			err = mongodb.Unmarshal(encoded, &decoded)
+			require.NoError(t, err)
+			assert.Contains(t, decoded, test.key)
+		})
+	}
 
 	t.Run("nil element value", func(t *testing.T) {
 		doc := mongodb.NewD(mongodb.NewE(testFieldKey, nil))
