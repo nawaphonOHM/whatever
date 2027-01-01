@@ -67,11 +67,12 @@ func (m *multipartUpload) create(ctx context.Context, input contracts.PutObjectI
 
 // uploadPart sends one buffered part and records its completion metadata.
 func (m *multipartUpload) uploadPart(ctx context.Context, data []byte) error {
-	if len(m.parts) >= maxMultipartParts {
+	partCount := len(m.parts)
+	if partCount >= maxMultipartParts {
 		return errTooManyParts
 	}
 
-	number := aws.Int32(int32(len(m.parts) + 1))
+	number := aws.Int32(int32(partCount + 1))
 
 	out, err := m.client.rawClient.UploadPart(ctx, &s3.UploadPartInput{
 		Bucket: m.bucket, Key: m.key, UploadId: m.uploadID, PartNumber: number, Body: bytes.NewReader(data),

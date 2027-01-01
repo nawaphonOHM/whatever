@@ -45,7 +45,10 @@ func TestStorage_GCPSubprocess_Failure(t *testing.T) {
 func runStorageGCPProcess(t *testing.T, helperName, envFlag string) string {
 	t.Helper()
 
-	cmd := exec.CommandContext(t.Context(), os.Args[0], "-test.run=^"+helperName+"$", "-test.v")
+	executable, err := os.Executable()
+	require.NoError(t, err)
+
+	cmd := exec.CommandContext(t.Context(), executable, "-test.run=^"+helperName+"$", "-test.v")
 
 	cmd.Env = []string{
 		"PATH=" + os.Getenv("PATH"),
