@@ -26,12 +26,6 @@ const (
 	HeaderXRequestID = "X-Request-ID"
 	// RequestIDKey is the gin.Context key where the request ID is stored.
 	RequestIDKey = "RequestID"
-	// statusServerError is the lower bound for server errors.
-	statusServerError = 500
-	// statusClientError is the lower bound for client errors.
-	statusClientError = 400
-	// httpRequestMsg is the message used for HTTP request logs.
-	httpRequestMsg = "HTTP Request"
 )
 
 // GetRequestID extracts the request ID from the Gin context, or empty string.
@@ -89,6 +83,11 @@ func buildSkipMap(paths []string) map[string]bool {
 
 // determineLogLevel returns the appropriate [slog.Level] for the HTTP status.
 func determineLogLevel(status int) slog.Level {
+	const (
+		statusServerError = 500
+		statusClientError = 400
+	)
+
 	if status >= statusServerError {
 		return slog.LevelError
 	}
@@ -102,6 +101,8 @@ func determineLogLevel(status int) slog.Level {
 
 // logRequest writes the log entry at appropriate level according to status.
 func logRequest(ctx context.Context, logger *slog.Logger, status int, attrs []slog.Attr) {
+	const httpRequestMsg = "HTTP Request"
+
 	level := determineLogLevel(status)
 	logger.LogAttrs(ctx, level, httpRequestMsg, attrs...)
 }
