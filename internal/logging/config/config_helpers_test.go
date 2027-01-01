@@ -12,9 +12,9 @@ import (
 )
 
 const (
-	// testEnvOutput is the environment key for the output destination.
+	// testEnvOutput: This is the environment key for the output destination.
 	testEnvOutput = "OHM9996_LOGGING_OUTPUT"
-	// testEnvLevel is the environment key for the logging level.
+	// testEnvLevel: This is the environment key for the logging level.
 	testEnvLevel = "OHM9996_LOGGING_LEVEL"
 	// testEnvFormat is the environment key for the output format.
 	testEnvFormat = "OHM9996_LOGGING_FORMAT"

@@ -11,7 +11,7 @@ import (
 )
 
 const (
-	// defaultFilePerm is the creation mode used for file destinations, before umask.
+	// defaultFilePerm: This is the creation mode used for file destinations, before umask.
 	defaultFilePerm = 0o644
 )
 

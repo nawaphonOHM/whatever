@@ -11,11 +11,6 @@ import (
 	"time"
 )
 
-const (
-	// floatPrecisionBits selects float64 formatting for non-finite value diagnostics.
-	floatPrecisionBits = 64
-)
-
 // resolveErrorValue handles error values, including typed nil errors, before ordinary conversion.
 func resolveErrorValue(val slog.Value) (any, bool) {
 	err, ok := val.Any().(error)
@@ -34,7 +29,7 @@ func resolveErrorValue(val slog.Value) (any, bool) {
 func formatFloatKind(val slog.Value) (any, bool) {
 	f := val.Float64()
 	if math.IsNaN(f) || math.IsInf(f, 0) {
-		return "!ERROR:json: unsupported value: " + strconv.FormatFloat(f, 'g', -1, floatPrecisionBits), true
+		return "!ERROR:json: unsupported value: " + strconv.FormatFloat(f, 'g', -1, bitSize64), true
 	}
 
 	return nil, false

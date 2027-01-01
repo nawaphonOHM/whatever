@@ -13,9 +13,9 @@ import (
 )
 
 var (
-	// The default logger is available for concurrent access and replacement.
+	// defaultLogger: The process-wide logger can be replaced concurrently.
 	defaultLogger atomic.Pointer[Logger]
-	// The once guard protects the initial creation of the default logger.
+	// initOnce: The guard protects the initial logger creation.
 	initOnce sync.Once
 )
 
