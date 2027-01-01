@@ -22,10 +22,10 @@ func TestStartREST_LifecycleLogging_Success(t *testing.T) {
 	port := getFreePort(t)
 	setStartEnv(t, port)
 
-	errCh := startRESTAsync(newTestE2EBlueprint())
+	errCh := startRESTAsync(t, newTestE2EBlueprint())
 
 	assertStatusOK(t, pingURL(port))
-	signalAndWait(t, errCh)
+	cancelAndWait(t, errCh)
 
 	entries := parseJSONLogEntries(t, buf.Bytes())
 	assertPublicStartLog(t, port, findLogByMsg(entries, "starting REST server"))

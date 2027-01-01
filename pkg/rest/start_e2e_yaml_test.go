@@ -14,7 +14,7 @@ func TestStartREST_ValidYAMLFixture(t *testing.T) {
 	url, errCh := startCORSE2E(t, readCORSTestFixture(t, "valid_cors.yaml"), "")
 	assertYAMLE2EAllowed(t, url)
 	assertYAMLE2EDisallowed(t, url)
-	signalAndWait(t, errCh)
+	cancelAndWait(t, errCh)
 }
 
 // TestStartREST_ValidYAMLWithRequestsFixture checks configured preflight request methods.
@@ -22,7 +22,7 @@ func TestStartREST_ValidYAMLWithRequestsFixture(t *testing.T) {
 	yamlConfig := readCORSTestFixture(t, "valid_cors_with_requests.yaml")
 	url, errCh := startCORSE2E(t, yamlConfig, "")
 	assertYAMLRequestsPreflight(t, url)
-	signalAndWait(t, errCh)
+	cancelAndWait(t, errCh)
 }
 
 // assertYAMLE2EAllowed checks a preflight from an allowed origin.
@@ -34,7 +34,9 @@ func assertYAMLE2EAllowed(t *testing.T, url string) {
 		method:  getMethod,
 		headers: "Authorization",
 	})
-	defer closeBody(t, preflight.Body)
+	defer http.DefaultClient.CloseIdleConnections()
+	defer func() { assert.NoError(t, preflight.Body.Close()) }()
+	defer drainBody(t, preflight.Body)
 
 	assert.Equal(t, http.StatusNoContent, preflight.StatusCode)
 	assertCORSHeaders(t, preflight, expectedCORS{
@@ -52,7 +54,9 @@ func assertYAMLE2EDisallowed(t *testing.T, url string) {
 		origin: "https://unauthorized.org",
 		method: getMethod,
 	})
-	defer closeBody(t, disPre.Body)
+	defer http.DefaultClient.CloseIdleConnections()
+	defer func() { assert.NoError(t, disPre.Body.Close()) }()
+	defer drainBody(t, disPre.Body)
 
 	assert.NotEqual(t, http.StatusNoContent, disPre.StatusCode)
 	assertDisallowedCORS(t, disPre)
@@ -67,7 +71,9 @@ func assertYAMLRequestsPreflight(t *testing.T, url string) {
 		method:  http.MethodPut,
 		headers: "Authorization",
 	})
-	defer closeBody(t, preflight.Body)
+	defer http.DefaultClient.CloseIdleConnections()
+	defer func() { assert.NoError(t, preflight.Body.Close()) }()
+	defer drainBody(t, preflight.Body)
 
 	assert.Equal(t, http.StatusNoContent, preflight.StatusCode)
 	assertCORSHeaders(t, preflight, expectedCORS{

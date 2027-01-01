@@ -3,6 +3,8 @@
 package rest
 
 import (
+	"context"
+
 	"github.com/nawaphonOHM/whatever/v3/internal/rest/server"
 )
 
@@ -34,5 +36,14 @@ var (
 // It loads OHM9996_ configuration, mounts reserved health
 // endpoints, validates routes, and shuts down on signals.
 func StartREST(bluePrint *BluePrint) error {
-	return server.StartREST(bluePrint)
+	return startREST(context.Background(), bluePrint)
+}
+
+func startREST(ctx context.Context, bluePrint *BluePrint) error {
+	srv, err := server.NewFromBluePrint(bluePrint)
+	if err != nil {
+		return err
+	}
+
+	return srv.Start(ctx)
 }

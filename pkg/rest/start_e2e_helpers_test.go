@@ -4,11 +4,9 @@ package rest
 
 import (
 	"bytes"
+	"context"
 	"io"
 	"net/http"
-	"os"
-	"os/signal"
-	"syscall"
 	"testing"
 	"time"
 
@@ -37,7 +35,9 @@ func assertResponseStatus(t *testing.T, url string, expectedStatus int) {
 	resp, err := http.DefaultClient.Do(req)
 	require.NoError(t, err)
 
-	defer closeBody(t, resp.Body)
+	defer http.DefaultClient.CloseIdleConnections()
+	defer func() { assert.NoError(t, resp.Body.Close()) }()
+	defer drainBody(t, resp.Body)
 
 	assert.Equal(t, expectedStatus, resp.StatusCode)
 }
@@ -93,25 +93,9 @@ func httpPostBody(t *testing.T, url, payload string) (int, string) {
 	return resp.StatusCode, string(body)
 }
 
-// guardedSIGTERM registers a local SIGTERM listener before signaling the process,
-// so the test binary survives even when no StartREST listener is registered.
-func guardedSIGTERM(t *testing.T) func() {
-	t.Helper()
-
-	guard := make(chan os.Signal, 1)
-	signal.Notify(guard, syscall.SIGTERM)
-	assert.NoError(t, syscall.Kill(syscall.Getpid(), syscall.SIGTERM))
-
-	return func() { signal.Stop(guard) }
-}
-
 // cleanupTimeoutServer stops a regression server and then fails the test.
 func cleanupTimeoutServer(t *testing.T, errCh <-chan error) {
 	t.Helper()
-
-	stopGuard := guardedSIGTERM(t)
-
-	defer stopGuard()
 
 	select {
 	case err := <-errCh:
@@ -127,15 +111,18 @@ func cleanupTimeoutServer(t *testing.T, errCh <-chan error) {
 func startRESTWithTimeout(t *testing.T, bp *BluePrint) error {
 	t.Helper()
 	setStartEnv(t, getFreePort(t))
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
 
 	errCh := make(chan error, 1)
 
-	go func() { errCh <- StartREST(bp) }()
+	go func() { errCh <- startREST(ctx, bp) }()
 
 	select {
 	case err := <-errCh:
 		return err
 	case <-time.After(1 * time.Second):
+		cancel()
 		cleanupTimeoutServer(t, errCh)
 
 		return nil

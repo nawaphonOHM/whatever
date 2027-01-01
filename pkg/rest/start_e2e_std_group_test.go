@@ -14,13 +14,13 @@ func TestStartREST_StandardGroupE2E(t *testing.T) {
 	port := getFreePort(t)
 	setStartEnv(t, port)
 
-	errCh := startRESTAsync(newStandardE2EBlueprint())
+	errCh := startRESTAsync(t, newStandardE2EBlueprint())
 	baseURL := testBaseURL(port)
 
 	assertStandardRoutes(t, baseURL)
 	assertStandardProbesAndMissingPaths(t, baseURL)
 
-	signalAndWait(t, errCh)
+	cancelAndWait(t, errCh)
 }
 
 // newStandardE2EBlueprint creates versioned and unversioned standard routes.

@@ -11,14 +11,14 @@ func TestStartREST_Success(t *testing.T) {
 	port := getFreePort(t)
 	setStartEnv(t, port)
 
-	errCh := startRESTAsync(newTestE2EBlueprint())
+	errCh := startRESTAsync(t, newTestE2EBlueprint())
 
 	baseURL := testBaseURL(port)
 	assertStatusOK(t, baseURL+"/api/v1/ping")
 	assertStatusOK(t, baseURL+"/api/v1/items/42")
 	assertStatusOK(t, baseURL+"/api/status")
 
-	signalAndWait(t, errCh)
+	cancelAndWait(t, errCh)
 }
 
 func TestStartREST_InvalidCORSConfigurationContinuesStartup(t *testing.T) {
@@ -44,7 +44,7 @@ func TestStartREST_InvalidCORSConfigurationContinuesStartup(t *testing.T) {
 			url, errCh := startCORSE2E(t, tc.yamlConfig, tc.jsonConfig)
 			assertDefaultDisabledPreflight(t, url)
 			assertDefaultDisabledGET(t, url)
-			signalAndWait(t, errCh)
+			cancelAndWait(t, errCh)
 		})
 	}
 }

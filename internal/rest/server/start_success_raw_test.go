@@ -15,7 +15,7 @@ func TestStartREST_RawSuccess(t *testing.T) {
 	port := getFreePort(t)
 	setStartEnv(t, port)
 
-	errCh := startRESTAsync(rawPingBlueprint())
+	errCh, cancel := startRESTAsync(t, rawPingBlueprint())
 
 	// Act & Assert business route without /api prefix
 	url := testURL(testHost, port, "/custom/ping")
@@ -25,8 +25,8 @@ func TestStartREST_RawSuccess(t *testing.T) {
 	body := fetchHealth(t, port)
 	assert.Equal(t, appVersionValue, body.Data.Version)
 
-	// Shutdown via signal
-	signalAndWait(t, errCh)
+	// Shutdown via context cancellation.
+	cancelAndWait(t, cancel, errCh)
 }
 
 // rawPingBlueprint returns an unversioned raw /custom/ping blueprint.

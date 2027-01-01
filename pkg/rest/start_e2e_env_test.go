@@ -13,14 +13,14 @@ import (
 func TestStartREST_EnvironmentYAML(t *testing.T) {
 	url, errCh := startCORSE2E(t, readCORSTestFixture(t, "valid_cors.yaml"), "")
 	assertEnvYAMLPreflight(t, url)
-	signalAndWait(t, errCh)
+	cancelAndWait(t, errCh)
 }
 
 // TestStartREST_JSONPrecedence checks that JSON takes precedence over YAML.
 func TestStartREST_JSONPrecedence(t *testing.T) {
 	url, errCh := startCORSE2E(t, readCORSTestFixture(t, "valid_cors.yaml"), readCORSTestFixture(t, "valid_cors.json"))
 	assertEnvJSONPreflight(t, url)
-	signalAndWait(t, errCh)
+	cancelAndWait(t, errCh)
 }
 
 // TestStartREST_LegacyPathsAreIgnored checks that the legacy path does not enable CORS.
@@ -29,11 +29,11 @@ func TestStartREST_LegacyPathsAreIgnored(t *testing.T) {
 	url, errCh := startCORSE2EWithLegacyPath(t, envPath)
 	assertDefaultDisabledPreflight(t, url)
 	assertDefaultDisabledGET(t, url)
-	signalAndWait(t, errCh)
+	cancelAndWait(t, errCh)
 }
 
 // startCORSE2EWithLegacyPath starts a server with only the legacy path configured.
-func startCORSE2EWithLegacyPath(t *testing.T, envPath string) (string, <-chan error) {
+func startCORSE2EWithLegacyPath(t *testing.T, envPath string) (string, *restServerRun) {
 	t.Helper()
 
 	port := getFreePort(t)
@@ -42,7 +42,7 @@ func startCORSE2EWithLegacyPath(t *testing.T, envPath string) (string, <-chan er
 	t.Setenv(envCORSJSONKey, "")
 	t.Setenv(envCORSPathKey, envPath)
 
-	errCh := startRESTAsync(newCORSBlueprintWithFixture())
+	errCh := startRESTAsync(t, newCORSBlueprintWithFixture())
 
 	return pingURL(port), errCh
 }
@@ -55,7 +55,9 @@ func assertEnvYAMLPreflight(t *testing.T, url string) {
 		origin: testAppOrigin,
 		method: getMethod,
 	})
-	defer closeBody(t, preflight.Body)
+	defer http.DefaultClient.CloseIdleConnections()
+	defer func() { assert.NoError(t, preflight.Body.Close()) }()
+	defer drainBody(t, preflight.Body)
 
 	assert.Equal(t, http.StatusNoContent, preflight.StatusCode)
 	assertCORSHeaders(t, preflight, expectedCORS{
@@ -73,7 +75,9 @@ func assertEnvJSONPreflight(t *testing.T, url string) {
 		origin: testAppOrigin,
 		method: postMethod,
 	})
-	defer closeBody(t, preflight.Body)
+	defer http.DefaultClient.CloseIdleConnections()
+	defer func() { assert.NoError(t, preflight.Body.Close()) }()
+	defer drainBody(t, preflight.Body)
 
 	assert.Equal(t, http.StatusNoContent, preflight.StatusCode)
 	assertCORSHeaders(t, preflight, expectedCORS{
