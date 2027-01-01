@@ -2,7 +2,6 @@
 This is the text that must appear at the top of source files.
 */
 
-// Package core provides internal logging engine implementation.
 package core
 
 import (

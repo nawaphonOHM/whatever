@@ -2,6 +2,7 @@
 This is the text that must appear at the top of source files.
 */
 
+// Package core provides structured logging handlers and GCP payload serialization.
 package core
 
 import (
@@ -30,7 +31,7 @@ type (
 )
 
 const (
-	// reservedKeyCount sizes the entry map for severity and the optional fields.
+	// reservedKeyCount: The entry map is sized for severity and optional fields.
 	reservedKeyCount = 4
 )
 

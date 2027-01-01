@@ -18,7 +18,7 @@ type (
 )
 
 const (
-	// minCandidateLen is the shortest possible JSON object or array.
+	// minCandidateLen: This is the shortest possible JSON object or array.
 	minCandidateLen = 2
 )
 

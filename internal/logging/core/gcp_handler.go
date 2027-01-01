@@ -24,7 +24,7 @@ type (
 		groups   []string
 	}
 
-	// handlerUnwrapper exposes a wrapped handler for IsGCPHandler traversal.
+	// handlerUnwrapper: This interface exposes wrapped handlers during GCP traversal.
 	handlerUnwrapper interface {
 		Unwrap() slog.Handler
 	}
