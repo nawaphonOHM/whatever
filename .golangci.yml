@@ -2969,7 +2969,7 @@ linters:
               json: snake
               xml: pascal
             # Default: empty or the same as the default/root configuration.
-            extended-rules:
+            extended-rules: {}
             # Same options as the base `extended-rules`.
             # Default: false (WARNING: it doesn't follow the default/root configuration)
             use-field-name: true
