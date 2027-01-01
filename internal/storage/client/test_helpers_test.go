@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package client_test
 
 import (
@@ -14,40 +16,12 @@ import (
 	"github.com/nawaphonOHM/whatever/v3/internal/storage/config"
 )
 
-type mockTransport struct {
-	roundTrip func(*http.Request) (*http.Response, error)
-}
-
-func (m mockTransport) RoundTrip(req *http.Request) (*http.Response, error) {
-	return m.roundTrip(req)
-}
-
-func newMockHTTPClient(fn func(*http.Request) (*http.Response, error)) *http.Client {
-	return &http.Client{
-		Transport: mockTransport{roundTrip: fn},
+type (
+	// mockTransport delegates HTTP requests to a test-provided callback.
+	mockTransport struct {
+		roundTrip func(*http.Request) (*http.Response, error)
 	}
-}
-
-func newHTTPResponse(statusCode int, body string, headers map[string]string) *http.Response {
-	resp := &http.Response{
-		StatusCode: statusCode,
-		Status:     http.StatusText(statusCode),
-		Body:       io.NopCloser(bytes.NewBufferString(body)),
-		Header:     make(http.Header),
-	}
-	for k, v := range headers {
-		resp.Header.Set(k, v)
-	}
-	return resp
-}
-
-func buildRawClientForTest(httpClient *http.Client) *s3.Client {
-	return s3.New(s3.Options{
-		Region:           "us-east-1",
-		RetryMaxAttempts: 1,
-		HTTPClient:       httpClient,
-	})
-}
+)
 
 const (
 	testHTTPEndpoint     = "http://localhost:9000"
@@ -69,10 +43,48 @@ const (
 	testPresignExpiry20m = 20 * time.Minute
 )
 
+// RoundTrip implements http.RoundTripper using the configured callback.
+func (m mockTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+	return m.roundTrip(req)
+}
+
+// newMockHTTPClient constructs a client backed by a test callback.
+func newMockHTTPClient(fn func(*http.Request) (*http.Response, error)) *http.Client {
+	return &http.Client{
+		Transport: mockTransport{roundTrip: fn},
+	}
+}
+
+// newHTTPResponse constructs an in-memory response for the mock transport.
+func newHTTPResponse(statusCode int, body string, headers map[string]string) *http.Response {
+	resp := &http.Response{
+		StatusCode: statusCode,
+		Status:     http.StatusText(statusCode),
+		Body:       io.NopCloser(bytes.NewBufferString(body)),
+		Header:     make(http.Header),
+	}
+	for k, v := range headers {
+		resp.Header.Set(k, v)
+	}
+
+	return resp
+}
+
+// buildRawClientForTest creates an S3 client that uses the supplied transport.
+func buildRawClientForTest(httpClient *http.Client) *s3.Client {
+	return s3.New(s3.Options{
+		Region:           "us-east-1",
+		RetryMaxAttempts: 1,
+		HTTPClient:       httpClient,
+	})
+}
+
+// disableRetries keeps mock requests deterministic.
 func disableRetries(o *s3.Options) {
 	o.RetryMaxAttempts = 1
 }
 
+// connectOptions configures a mock transport and avoids startup probing and retries.
 func connectOptions(httpClient *http.Client) []client.Option {
 	return []client.Option{
 		client.WithHTTPClient(httpClient),
@@ -81,19 +93,25 @@ func connectOptions(httpClient *http.Client) []client.Option {
 	}
 }
 
+// connectOptionsFn adapts a request callback into connection options.
 func connectOptionsFn(fn func(*http.Request) (*http.Response, error)) []client.Option {
 	return connectOptions(newMockHTTPClient(fn))
 }
 
+// endpointConfig supplies test credentials and the requested endpoint.
 func endpointConfig(endpoint string) *config.Config {
 	cfg := testConfigWithKeys()
+
 	cfg.Endpoint = endpoint
 	return cfg
 }
 
+// connectRecorded connects a client whose requests are captured by rec.
 func connectRecorded(t *testing.T, cfg *config.Config, rec *recorder) *client.Client {
 	t.Helper()
+
 	c, err := client.ConnectWithConfig(t.Context(), cfg, connectOptions(rec.httpClient())...)
 	require.NoError(t, err)
+
 	return c
 }

@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package detector
 
 import (
@@ -6,37 +8,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
-
-// invalidURLCases returns test cases for malformed URLs, bad ports, and unsupported schemes.
-func invalidURLCases() []string {
-	return []string{
-		"http://bad host.com",
-		"http://\x7fbad",
-		"http://",
-		"http:///s3path",
-		"ftp://minio.local",
-		"postgres://db.local",
-		"http://minio:99999",
-		"http://minio:0",
-		"http://minio:-1",
-		"https:/minio:9000",
-		"http:/localhost:9000",
-		"s3:/bucket/x",
-		"x:/host",
-		"/leading/slash",
-		"//admin:pass@host",
-	}
-}
-
-// whitespaceURLCases returns test cases with internal, leading, or trailing whitespace.
-func whitespaceURLCases() []string {
-	return []string{
-		"http://localhost:9000/my path",
-		" http://localhost:9000",
-		"http://localhost:9000 ",
-		"\thttp://localhost:9000",
-	}
-}
 
 // TestDetectProvider_InvalidURL verifies rejection of malformed URLs and unsupported schemes.
 func TestDetectProvider_InvalidURL(t *testing.T) {
@@ -84,7 +55,38 @@ func TestParseTarget_RejectsNestedSchemeCredentialsInPath(t *testing.T) {
 		"https://a/b://user:SECRETPW@host",
 	} {
 		_, err := ParseTarget(bad)
-		require.Error(t, err, bad)
+		require.Errorf(t, err, "target %q", bad)
 		assert.NotContains(t, err.Error(), "SECRETPW")
+	}
+}
+
+// invalidURLCases returns test cases for malformed URLs, bad ports, and unsupported schemes.
+func invalidURLCases() []string {
+	return []string{
+		"http://bad host.com",
+		"http://\x7fbad",
+		"http://",
+		"http:///s3path",
+		"ftp://minio.local",
+		"postgres://db.local",
+		"http://minio:99999",
+		"http://minio:0",
+		"http://minio:-1",
+		"https:/minio:9000",
+		"http:/localhost:9000",
+		"s3:/bucket/x",
+		"x:/host",
+		"/leading/slash",
+		"//admin:pass@host",
+	}
+}
+
+// whitespaceURLCases returns test cases with internal, leading, or trailing whitespace.
+func whitespaceURLCases() []string {
+	return []string{
+		"http://localhost:9000/my path",
+		" http://localhost:9000",
+		"http://localhost:9000 ",
+		"\thttp://localhost:9000",
 	}
 }

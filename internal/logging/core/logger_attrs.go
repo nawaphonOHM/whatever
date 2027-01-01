@@ -1,3 +1,7 @@
+/*
+This is the text that must appear at the top of source files.
+*/
+
 package core
 
 import (
@@ -9,85 +13,99 @@ import (
 )
 
 // With returns a new Logger that includes the given attributes.
-func (l *Logger) With(args ...any) *Logger {
-	if l.isNil() {
+func (lg *Logger) With(args ...any) *Logger {
+	if lg.isNil() {
 		return nil
 	}
-	subSlog := l.Logger.With(args...)
+
+	subSlog := lg.Logger.With(args...)
+
 	return &Logger{
 		Logger:   subSlog,
-		handler:  l.handler,
-		exitFunc: l.exitFunc,
-		closer:   l.closer,
-		worker:   l.worker,
+		handler:  lg.handler,
+		exitFunc: lg.exitFunc,
+		closer:   lg.closer,
+		worker:   lg.worker,
 	}
 }
 
 // WithGroup returns a new Logger that starts a group.
-func (l *Logger) WithGroup(name string) *Logger {
-	if l.isNil() {
+func (lg *Logger) WithGroup(name string) *Logger {
+	if lg.isNil() {
 		return nil
 	}
-	subSlog := l.Logger.WithGroup(name)
+
+	subSlog := lg.Logger.WithGroup(name)
+
 	return &Logger{
 		Logger:   subSlog,
-		handler:  l.handler,
-		exitFunc: l.exitFunc,
-		closer:   l.closer,
-		worker:   l.worker,
+		handler:  lg.handler,
+		exitFunc: lg.exitFunc,
+		closer:   lg.closer,
+		worker:   lg.worker,
 	}
 }
 
-func (l *Logger) executeExit() {
-	if l.exitFunc != nil {
-		l.exitFunc(1)
+// executeExit invokes the configured exit function with status 1, falling back to the process exit function.
+func (lg *Logger) executeExit() {
+	if lg.exitFunc != nil {
+		lg.exitFunc(1)
+
 		return
 	}
+
 	osExit := osExitFallback()
 	osExit(1)
 }
 
+// osExitFallback returns the default process exit function for a logger without an override.
 func osExitFallback() func(int) {
 	return resolveExitFunc(nil)
 }
 
-// Log logs at the given slog.Level through the central worker.
-func (l *Logger) Log(ctx context.Context, level slog.Level, msg string, args ...any) {
-	if l.isNil() {
+// Log logs at the given [slog.Level] through the central worker.
+func (lg *Logger) Log(ctx context.Context, level slog.Level, msg string, args ...any) {
+	if lg.isNil() {
 		return
 	}
+
 	normCtx := normalizeContext(ctx)
 	attrs := argsToAttrs(args)
-	if l.worker != nil {
-		l.worker.Enqueue(&central.LogEvent{
+	if lg.worker != nil {
+		lg.worker.Enqueue(&central.LogEvent{
 			Ctx:       normCtx,
-			Logger:    l.Logger,
+			Logger:    lg.Logger,
 			Message:   msg,
 			Level:     level,
 			Attrs:     attrs,
 			Timestamp: time.Now(),
 		})
+
 		return
 	}
-	l.Logger.Log(normCtx, level, msg, args...)
+
+	lg.Logger.Log(normCtx, level, msg, args...)
 }
 
-// LogAttrs logs at the given slog.Level with slog.Attr through the central worker.
-func (l *Logger) LogAttrs(ctx context.Context, level slog.Level, msg string, attrs ...slog.Attr) {
-	if l.isNil() {
+// LogAttrs logs at the given [slog.Level] with [slog.Attr] values through the central worker.
+func (lg *Logger) LogAttrs(ctx context.Context, level slog.Level, msg string, attrs ...slog.Attr) {
+	if lg.isNil() {
 		return
 	}
+
 	normCtx := normalizeContext(ctx)
-	if l.worker != nil {
-		l.worker.Enqueue(&central.LogEvent{
+	if lg.worker != nil {
+		lg.worker.Enqueue(&central.LogEvent{
 			Ctx:       normCtx,
-			Logger:    l.Logger,
+			Logger:    lg.Logger,
 			Message:   msg,
 			Level:     level,
 			Attrs:     attrs,
 			Timestamp: time.Now(),
 		})
+
 		return
 	}
-	l.Logger.LogAttrs(normCtx, level, msg, attrs...)
+
+	lg.Logger.LogAttrs(normCtx, level, msg, attrs...)
 }

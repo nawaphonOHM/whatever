@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package client_test
 
 import (
@@ -13,24 +15,37 @@ import (
 	"github.com/nawaphonOHM/whatever/v3/internal/storage/contracts"
 )
 
-const seekStartOffset = 6
+type (
+	// failingSeeker fails seeks from a selected origin.
+	failingSeeker struct {
+		failWhence int
+		pos        int64
+	}
+)
 
-var errMockSeek = errors.New("mock seek error")
+const (
+	// seekStartOffset selects the beginning of the expected remaining payload.
+	seekStartOffset = 6
+)
 
-type failingSeeker struct {
-	failWhence int
-	pos        int64
-}
+var (
+	// errMockSeek is returned when the simulated seek fails.
+	errMockSeek = errors.New("mock seek error")
+)
 
+// Read reports the end of the simulated stream.
 func (*failingSeeker) Read([]byte) (int, error) {
 	return 0, io.EOF
 }
 
+// Seek fails for the configured origin and otherwise records the offset.
 func (s *failingSeeker) Seek(offset int64, whence int) (int64, error) {
 	if whence == s.failWhence {
 		return 0, errMockSeek
 	}
+
 	s.pos = offset
+
 	return s.pos, nil
 }
 
@@ -55,13 +70,6 @@ func TestPutObject_SeekableErrorBranches(t *testing.T) {
 	})
 }
 
-func assertSingleBody(t *testing.T, rec *recorder, expected string) {
-	t.Helper()
-	reqs := rec.all()
-	require.Len(t, reqs, 1)
-	assert.Equal(t, expected, string(reqs[0].Body))
-}
-
 func TestPutObject_SeekPositionRestored(t *testing.T) {
 	t.Parallel()
 
@@ -71,7 +79,17 @@ func TestPutObject_SeekPositionRestored(t *testing.T) {
 
 	rec := &recorder{respond: statusResponder(http.StatusOK)}
 	c := connectRecorded(t, endpointConfig(testHTTPEndpoint), rec)
+
 	_, err = c.PutObject(t.Context(), contracts.PutObjectInput{Key: testObjectKey, Body: reader})
 	require.NoError(t, err)
 	assertSingleBody(t, rec, "world from storage")
+}
+
+// assertSingleBody checks the body of the sole recorded request.
+func assertSingleBody(t *testing.T, rec *recorder, expected string) {
+	t.Helper()
+
+	reqs := rec.all()
+	require.Len(t, reqs, 1)
+	assert.Equal(t, expected, string(reqs[0].Body))
 }

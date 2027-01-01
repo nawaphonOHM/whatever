@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package config
 
 import (
@@ -8,14 +10,18 @@ import (
 )
 
 const (
+	// overMaxPort exceeds the largest valid port by one.
 	overMaxPort = 65536
-	customPort  = 8080
+	// customPort is a valid port used in validation tests.
+	customPort = 8080
 )
 
 // TestConfig_Validate_PortNegative verifies rejection of negative port.
 func TestConfig_Validate_PortNegative(t *testing.T) {
 	cfg := validBaseConfig()
+
 	cfg.Port = -1
+
 	err := cfg.Validate()
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "port must be between")
@@ -24,7 +30,9 @@ func TestConfig_Validate_PortNegative(t *testing.T) {
 // TestConfig_Validate_PortOverMax verifies rejection of port exceeding 65535.
 func TestConfig_Validate_PortOverMax(t *testing.T) {
 	cfg := validBaseConfig()
+
 	cfg.Port = overMaxPort
+
 	err := cfg.Validate()
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "port must be between")
@@ -33,6 +41,7 @@ func TestConfig_Validate_PortOverMax(t *testing.T) {
 // TestConfig_Validate_PortValid verifies acceptance of valid custom port and unset port (0).
 func TestConfig_Validate_PortValid(t *testing.T) {
 	cfg := validBaseConfig()
+
 	cfg.Port = customPort
 	assert.NoError(t, cfg.Validate())
 
@@ -56,6 +65,7 @@ func TestConfig_Validate_EndpointInvalid(t *testing.T) {
 		"minio.local/a/b://user:SECRETPW@host",
 	} {
 		cfg := validBaseConfig()
+
 		cfg.Endpoint = bad
 		require.Error(t, cfg.Validate())
 	}
@@ -77,8 +87,9 @@ func TestConfig_Validate_EndpointValid(t *testing.T) {
 		"https://minio.local/a%40b",
 	} {
 		cfg := validBaseConfig()
+
 		cfg.Endpoint = good
-		assert.NoError(t, cfg.Validate(), good)
+		assert.NoErrorf(t, cfg.Validate(), "endpoint %q", good)
 	}
 }
 
@@ -92,6 +103,7 @@ func TestConfig_Validate_BucketURLInvalid(t *testing.T) {
 		" https://storage.googleapis.com",
 	} {
 		cfg := validBaseConfig()
+
 		cfg.BucketURL = bad
 		require.Error(t, cfg.Validate())
 	}
@@ -106,7 +118,8 @@ func TestConfig_Validate_BucketURLValid(t *testing.T) {
 		"https://minio.local/a%40b",
 	} {
 		cfg := validBaseConfig()
+
 		cfg.BucketURL = good
-		assert.NoError(t, cfg.Validate(), good)
+		assert.NoErrorf(t, cfg.Validate(), "bucket URL %q", good)
 	}
 }

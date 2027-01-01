@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package server
 
 import (
@@ -40,9 +42,11 @@ func checkGetProbeConflict(fullPath string) error {
 	if isProbeSubpath(fullPath) {
 		return errReservedProbePath(fullPath)
 	}
+
 	if isRootCatchAll(fullPath) {
 		return errProbeConflict(fullPath)
 	}
+
 	return nil
 }
 
@@ -51,8 +55,10 @@ func checkReservedPath(method, fullPath string) error {
 	if isReservedPath(fullPath) {
 		return errReservedProbePath(fullPath)
 	}
+
 	if method == http.MethodGet {
 		return checkGetProbeConflict(fullPath)
 	}
+
 	return nil
 }

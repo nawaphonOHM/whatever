@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 // Package client provides the managed MongoDB client wrapper, connection
 // lifecycle management, and official mongo-driver options construction.
 package client
@@ -10,26 +12,30 @@ import (
 	"go.mongodb.org/mongo-driver/v2/mongo/readpref"
 )
 
-// ErrNilClient Sentinel errors for MongoDB client operations.
-var (
-	ErrNilClient = errors.New("mongodb client is not initialized")
+type (
+	// Client wraps the official mongo.Client and manages connection pooling,
+	// lifecycle operations, and default database resolution.
+	Client struct {
+		rawClient       *mongo.Client
+		defaultDatabase string
+		isFirestore     bool
+	}
 )
 
-// Client wraps the official mongo.Client and manages connection pooling,
-// lifecycle operations, and default database resolution.
-type Client struct {
-	rawClient       *mongo.Client
-	defaultDatabase string
-	isFirestore     bool
-}
+var (
+	// ErrNilClient indicates that the MongoDB client is not initialized.
+	ErrNilClient = errors.New("mongodb client is not initialized")
+)
 
 // NewClient creates a new Client wrapping an existing mongo.Client with a
 // default database and optional Firestore mode.
 func NewClient(rawClient *mongo.Client, defaultDatabase string, isFirestore ...bool) *Client {
 	var firestore bool
+
 	if len(isFirestore) > 0 {
 		firestore = isFirestore[0]
 	}
+
 	return &Client{
 		rawClient:       rawClient,
 		defaultDatabase: defaultDatabase,
@@ -38,69 +44,77 @@ func NewClient(rawClient *mongo.Client, defaultDatabase string, isFirestore ...b
 }
 
 // IsFirestore reports whether the client is configured to connect to Google Cloud Firestore.
-func (c *Client) IsFirestore() bool {
-	if c == nil {
+func (client *Client) IsFirestore() bool {
+	if client == nil {
 		return false
 	}
-	return c.isFirestore
+
+	return client.isFirestore
 }
 
-func (c *Client) isNil() bool {
-	return c == nil || c.rawClient == nil
+func (client *Client) isNil() bool {
+	return client == nil || client.rawClient == nil
 }
 
 // Ping sends a ping command to verify connectivity to the MongoDB deployment,
 // or performs a Firestore dummy read query if connected to Google Cloud Firestore.
-func (c *Client) Ping(ctx context.Context) error {
-	if c.isNil() {
+func (client *Client) Ping(ctx context.Context) error {
+	if client.isNil() {
 		return ErrNilClient
 	}
-	if c.isFirestore {
-		return pingFirestore(ctx, c.rawClient, c.defaultDatabase)
+
+	if client.isFirestore {
+		return pingFirestore(ctx, client.rawClient, client.defaultDatabase)
 	}
-	return c.rawClient.Ping(ctx, readpref.Primary())
+
+	return client.rawClient.Ping(ctx, readpref.Primary())
 }
 
 // Disconnect gracefully closes all sockets in the client connection pool.
-func (c *Client) Disconnect(ctx context.Context) error {
-	if c.isNil() {
+func (client *Client) Disconnect(ctx context.Context) error {
+	if client.isNil() {
 		return ErrNilClient
 	}
-	return c.rawClient.Disconnect(ctx)
+
+	return client.rawClient.Disconnect(ctx)
 }
 
 // RawClient returns the underlying official *mongo.Client handle.
-func (c *Client) RawClient() *mongo.Client {
-	if c == nil {
+func (client *Client) RawClient() *mongo.Client {
+	if client == nil {
 		return nil
 	}
-	return c.rawClient
+
+	return client.rawClient
 }
 
 // resolveDBName returns the target database name or default fallback.
-func (c *Client) resolveDBName(name ...string) string {
+func (client *Client) resolveDBName(name ...string) string {
 	if len(name) > 0 && name[0] != "" {
 		return name[0]
 	}
-	return c.defaultDatabase
+
+	return client.defaultDatabase
 }
 
 // Database returns a handle to the specified database.
 // If no database name or an empty name is provided, it falls back to the
 // configured default database. Returns nil if the client is not initialized.
-func (c *Client) Database(name ...string) *mongo.Database {
-	if c.isNil() {
+func (client *Client) Database(name ...string) *mongo.Database {
+	if client.isNil() {
 		return nil
 	}
-	return c.rawClient.Database(c.resolveDBName(name...))
+
+	return client.rawClient.Database(client.resolveDBName(name...))
 }
 
 // Collection returns a handle for a collection in the specified database.
 // If dbName is omitted or empty, it falls back to default database.
-func (c *Client) Collection(name string, dbName ...string) *mongo.Collection {
-	db := c.Database(dbName...)
+func (client *Client) Collection(name string, dbName ...string) *mongo.Collection {
+	db := client.Database(dbName...)
 	if db == nil {
 		return nil
 	}
+
 	return db.Collection(name)
 }

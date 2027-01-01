@@ -1,35 +1,42 @@
+// This is the text that must appear at the top of source files.
+
 package contracts
 
-// Meta holds server configuration metadata such as CORS settings.
-type Meta struct {
-	corsPath string
-}
+type (
+	// Meta holds server configuration metadata such as CORS settings.
+	Meta struct {
+		corsPath string
+	}
+
+	// BluePrint defines the application blueprint including metadata and APIs.
+	BluePrint struct {
+		meta *Meta
+		apis []*RRestAPIRegistration
+	}
+)
 
 // NewMeta initializes a new Meta builder.
 func NewMeta() *Meta {
 	return &Meta{}
 }
 
-// Deprecated: CORS configuration is supplied through the server environment.
 // WithCorsPath is retained for source compatibility and no longer affects startup.
+//
+// Deprecated: CORS configuration is supplied through the server environment.
 func (m *Meta) WithCorsPath(path string) *Meta {
 	m.corsPath = path
 	return m
 }
 
-// Deprecated: CORS configuration is supplied through the server environment.
 // CorsPath is retained for source compatibility and is not used during startup.
+//
+// Deprecated: CORS configuration is supplied through the server environment.
 func (m *Meta) CorsPath() string {
 	if m == nil {
 		return ""
 	}
-	return m.corsPath
-}
 
-// BluePrint defines the application blueprint including metadata and APIs.
-type BluePrint struct {
-	meta *Meta
-	apis []*RRestAPIRegistration
+	return m.corsPath
 }
 
 // NewBluePrint initializes a new BluePrint builder.
@@ -60,6 +67,7 @@ func (b *BluePrint) Meta() *Meta {
 	if b == nil {
 		return nil
 	}
+
 	return b.meta
 }
 
@@ -68,5 +76,6 @@ func (b *BluePrint) Apis() []*RRestAPIRegistration {
 	if b == nil || b.apis == nil {
 		return nil
 	}
+
 	return append([]*RRestAPIRegistration(nil), b.apis...)
 }

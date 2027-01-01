@@ -1,25 +1,28 @@
+/*
+This is the text that must appear at the top of source files.
+*/
+
 // Package sqlbuilder re-exports the go-sqlbuilder types used by pkg/orm.
 package sqlbuilder
 
-import hsb "github.com/huandu/go-sqlbuilder"
+import (
+	hsb "github.com/huandu/go-sqlbuilder"
+)
 
-// Flavor controls the format of compiled SQL.
-type Flavor = hsb.Flavor
-
-// Cond represents a SQL condition.
-type Cond = hsb.Cond
-
-// SelectBuilder builds SELECT statements.
-type SelectBuilder = hsb.SelectBuilder
-
-// InsertBuilder builds INSERT statements.
-type InsertBuilder = hsb.InsertBuilder
-
-// UpdateBuilder builds UPDATE statements.
-type UpdateBuilder = hsb.UpdateBuilder
-
-// DeleteBuilder builds DELETE statements.
-type DeleteBuilder = hsb.DeleteBuilder
+type (
+	// Flavor controls the format of compiled SQL.
+	Flavor = hsb.Flavor
+	// Cond represents a SQL condition.
+	Cond = hsb.Cond
+	// SelectBuilder builds SELECT statements.
+	SelectBuilder = hsb.SelectBuilder
+	// InsertBuilder builds INSERT statements.
+	InsertBuilder = hsb.InsertBuilder
+	// UpdateBuilder builds UPDATE statements.
+	UpdateBuilder = hsb.UpdateBuilder
+	// DeleteBuilder builds DELETE statements.
+	DeleteBuilder = hsb.DeleteBuilder
+)
 
 const (
 	// MySQL is the flavor for MySQL databases.

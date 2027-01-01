@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package server
 
 import (
@@ -8,9 +10,31 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-const testWildcardAny = "/*any"
+type (
+	// reservedCombo pairs a reserved path with an API group and HTTP method.
+	reservedCombo struct {
+		grp      contracts.APIGroup
+		reserved string
+		method   contracts.HTTPMethod
+	}
+)
 
+const (
+	// testWildcardAny is the catch-all route pattern used in reserved path tests.
+	testWildcardAny = "/*any"
+)
+
+// TestValidateRegistrations_ReservedPath rejects /health and /ready across all groups and methods.
+func TestValidateRegistrations_ReservedPath(t *testing.T) {
+	for _, c := range reservedCombos() {
+		testReservedPaths(t, c.grp, c.reserved, c.method)
+	}
+}
+
+// testReservedPaths checks rejection of a reserved path as both route and prefix.
 func testReservedPaths(t *testing.T, grp contracts.APIGroup, reserved string, method contracts.HTTPMethod) {
+	t.Helper()
+
 	t.Run(string(grp)+"/path/"+reserved+"/"+method.GetName(), func(t *testing.T) {
 		regs := []*contracts.RRestAPIRegistration{{
 			Group: grp,
@@ -45,12 +69,7 @@ func testReservedPaths(t *testing.T, grp contracts.APIGroup, reserved string, me
 	})
 }
 
-type reservedCombo struct {
-	grp      contracts.APIGroup
-	reserved string
-	method   contracts.HTTPMethod
-}
-
+// reservedCombos lists group, method and health or readiness path combinations.
 func reservedCombos() []reservedCombo {
 	return []reservedCombo{
 		{contracts.APIGroupStandard, ReservedHealthPath, contracts.GET},
@@ -65,12 +84,5 @@ func reservedCombos() []reservedCombo {
 		{"", ReservedHealthPath, contracts.POST},
 		{"", ReservedReadyPath, contracts.GET},
 		{"", ReservedReadyPath, contracts.POST},
-	}
-}
-
-// TestValidateRegistrations_ReservedPath rejects /health and /ready across all groups and methods.
-func TestValidateRegistrations_ReservedPath(t *testing.T) {
-	for _, c := range reservedCombos() {
-		testReservedPaths(t, c.grp, c.reserved, c.method)
 	}
 }

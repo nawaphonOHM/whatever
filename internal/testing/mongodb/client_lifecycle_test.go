@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package mongodb
 
 import (
@@ -12,8 +14,11 @@ import (
 )
 
 const (
-	testLifecycleDB   = "lifecycle_db"
+	// The testLifecycleDB names the database used in lifecycle tests.
+	testLifecycleDB = "lifecycle_db"
+	// The testLifecycleColl names the collection used in lifecycle tests.
 	testLifecycleColl = "lifecycle_users"
+	// The testConcurrentRun is the number of concurrent accessor calls.
 	testConcurrentRun = 10
 )
 
@@ -29,25 +34,11 @@ func TestSystemCollectionFilter(t *testing.T) {
 	assert.Equal(t, expected, filterNonSystemCollections(input))
 }
 
-// verifyLifecycleCanceled checks fixture operations with a canceled context.
-func verifyLifecycleCanceled(ctx context.Context, t *testing.T, tc *TestClient) {
-	assert.Error(t, tc.DropDatabase(ctx))
-	assert.Error(t, tc.DropDatabase(ctx, testLifecycleDB))
-	assert.Error(t, tc.DropCollection(ctx, testLifecycleColl))
-	assert.Error(t, tc.DropCollection(ctx, testLifecycleColl, testLifecycleDB))
-
-	names, err := tc.ListCollectionNames(ctx)
-	assert.Nil(t, names)
-	assert.Error(t, err)
-
-	assert.Error(t, tc.TruncateCollections(ctx, testLifecycleColl))
-	assert.Error(t, tc.TruncateCollections(ctx))
-}
-
 // TestClientLifecycle_CanceledContext tests fixture operations against canceled contexts.
 func TestClientLifecycle_CanceledContext(t *testing.T) {
 	rawClient, err := mongo.Connect(options.Client().ApplyURI(testMongoURI))
 	require.NoError(t, err)
+
 	defer func() {
 		assert.NoError(t, rawClient.Disconnect(context.Background()))
 	}()
@@ -63,6 +54,7 @@ func TestClientLifecycle_CanceledContext(t *testing.T) {
 func TestClientLifecycle_TruncateEmptyName(t *testing.T) {
 	rawClient, err := mongo.Connect(options.Client().ApplyURI(testMongoURI))
 	require.NoError(t, err)
+
 	defer func() {
 		assert.NoError(t, rawClient.Disconnect(context.Background()))
 	}()
@@ -71,28 +63,61 @@ func TestClientLifecycle_TruncateEmptyName(t *testing.T) {
 	assert.NoError(t, tc.truncateNamed(context.Background(), ""))
 }
 
-// runConcurrentAccessors executes accessor methods in a goroutine.
-func runConcurrentAccessors(t *testing.T, tc *TestClient) {
-	assert.NotNil(t, tc.Database())
-	assert.NotNil(t, tc.Collection(testLifecycleColl))
-	assert.NotNil(t, tc.RawClient())
-	assert.NotNil(t, tc.Client())
-}
-
 // TestTestClient_Concurrency tests thread safety of TestClient accessors.
 func TestTestClient_Concurrency(t *testing.T) {
 	rawClient, err := mongo.Connect(options.Client().ApplyURI(testMongoURI))
 	require.NoError(t, err)
+
 	defer func() {
 		assert.NoError(t, rawClient.Disconnect(context.Background()))
 	}()
 
 	tc := NewClient(rawClient, testLifecycleDB)
+
 	var wg sync.WaitGroup
+
 	for range testConcurrentRun {
 		wg.Go(func() {
 			runConcurrentAccessors(t, tc)
 		})
 	}
+
 	wg.Wait()
+}
+
+// verifyLifecycleCanceled checks fixture operations with a canceled context.
+func verifyLifecycleCanceled(ctx context.Context, t *testing.T, tc *TestClient) {
+	t.Helper()
+	t.Run("drop default database", func(t *testing.T) {
+		require.Error(t, tc.DropDatabase(ctx))
+	})
+	t.Run("drop named database", func(t *testing.T) {
+		require.Error(t, tc.DropDatabase(ctx, testLifecycleDB))
+	})
+	t.Run("drop default collection", func(t *testing.T) {
+		require.Error(t, tc.DropCollection(ctx, testLifecycleColl))
+	})
+	t.Run("drop named collection", func(t *testing.T) {
+		require.Error(t, tc.DropCollection(ctx, testLifecycleColl, testLifecycleDB))
+	})
+	t.Run("list collections", func(t *testing.T) {
+		names, err := tc.ListCollectionNames(ctx)
+		assert.Nil(t, names)
+		require.Error(t, err)
+	})
+	t.Run("truncate named collection", func(t *testing.T) {
+		require.Error(t, tc.TruncateCollections(ctx, testLifecycleColl))
+	})
+	t.Run("truncate all collections", func(t *testing.T) {
+		require.Error(t, tc.TruncateCollections(ctx))
+	})
+}
+
+// runConcurrentAccessors executes accessor methods in a goroutine.
+func runConcurrentAccessors(t *testing.T, tc *TestClient) {
+	t.Helper()
+	assert.NotNil(t, tc.Database())
+	assert.NotNil(t, tc.Collection(testLifecycleColl))
+	assert.NotNil(t, tc.RawClient())
+	assert.NotNil(t, tc.Client())
 }

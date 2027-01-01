@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package mongodb_test
 
 import (
@@ -9,39 +11,10 @@ import (
 	"github.com/nawaphonOHM/whatever/v3/pkg/testing/mongodb"
 )
 
-const testMagicInt = 123
-
-func verifyDriverDoc(d bson.D) bson.D {
-	return d
-}
-
-func verifyTestingDoc(d mongodb.D) mongodb.D {
-	return d
-}
-
-func verifyDriverElem(e bson.E) bson.E {
-	return e
-}
-
-func verifyTestingElem(e mongodb.E) mongodb.E {
-	return e
-}
-
-func verifyDriverMap(m bson.M) bson.M {
-	return m
-}
-
-func verifyTestingMap(m mongodb.M) mongodb.M {
-	return m
-}
-
-func verifyDriverArr(a bson.A) bson.A {
-	return a
-}
-
-func verifyTestingArr(a mongodb.A) mongodb.A {
-	return a
-}
+const (
+	// The testMagicInt is an integer value in the BSON array interoperability test.
+	testMagicInt = 123
+)
 
 // TestBSONTypeAliasesInteroperability verifies compile-time and runtime
 // bi-directional assignment compatibility between pkg/testing/mongodb aliases and mongo-driver bson types.
@@ -81,4 +54,44 @@ func TestBSONTypeAliasesInteroperability(t *testing.T) {
 		driverArr2 := verifyDriverArr(testingArr)
 		assert.Equal(t, testingArr, driverArr2)
 	})
+}
+
+// verifyDriverDoc accepts and returns a driver BSON document.
+func verifyDriverDoc(d bson.D) bson.D {
+	return d
+}
+
+// verifyTestingDoc accepts and returns a testing-package BSON document.
+func verifyTestingDoc(d mongodb.D) mongodb.D {
+	return d
+}
+
+// verifyDriverElem accepts and returns a driver BSON element.
+func verifyDriverElem(e bson.E) bson.E {
+	return e
+}
+
+// verifyTestingElem accepts and returns a testing-package BSON element.
+func verifyTestingElem(e mongodb.E) mongodb.E {
+	return e
+}
+
+// verifyDriverMap accepts and returns a driver BSON map.
+func verifyDriverMap(m bson.M) bson.M {
+	return m
+}
+
+// verifyTestingMap accepts and returns a testing-package BSON map.
+func verifyTestingMap(m mongodb.M) mongodb.M {
+	return m
+}
+
+// verifyDriverArr accepts and returns a driver BSON array.
+func verifyDriverArr(a bson.A) bson.A {
+	return a
+}
+
+// verifyTestingArr accepts and returns a testing-package BSON array.
+func verifyTestingArr(a mongodb.A) mongodb.A {
+	return a
 }

@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package config
 
 import (
@@ -7,87 +9,101 @@ import (
 )
 
 const (
+	// defaultFirestorePort is the Firestore MongoDB compatibility endpoint port.
 	defaultFirestorePort = 443
 )
 
 // buildUserInfo constructs user credentials for connection URI.
-func (c *Config) buildUserInfo() *url.Userinfo {
-	if c.Username != "" || c.Password != "" {
-		return url.UserPassword(c.Username, c.Password)
+func (mc *Config) buildUserInfo() *url.Userinfo {
+	if mc.Username != "" || mc.Password != "" {
+		return url.UserPassword(mc.Username, mc.Password)
 	}
+
 	return nil
 }
 
 // resolvePort returns effective connection port for URI.
-func (c *Config) resolvePort() int {
-	if c.IsFirestore() {
-		return c.resolveFirestorePort()
+func (mc *Config) resolvePort() int {
+	if mc.IsFirestore() {
+		return mc.resolveFirestorePort()
 	}
-	return c.Port
+
+	return mc.Port
 }
 
 // resolveFirestorePort returns 443 for default or unspecified ports on Firestore.
-func (c *Config) resolveFirestorePort() int {
-	if c.Port == 0 || c.Port == defaultPort {
+func (mc *Config) resolveFirestorePort() int {
+	if mc.Port == 0 || mc.Port == defaultPort {
 		return defaultFirestorePort
 	}
-	return c.Port
+
+	return mc.Port
 }
 
-func (c *Config) isHostWithPort() bool {
-	return c.Protocol == ProtocolMongoDBSrv || strings.Contains(c.Host, ":")
+// isHostWithPort reports whether the host already includes a port or uses SRV discovery.
+func (mc *Config) isHostWithPort() bool {
+	return mc.Protocol == ProtocolMongoDBSrv || strings.Contains(mc.Host, ":")
 }
 
 // buildHost constructs host and optional port for connection URI.
-func (c *Config) buildHost() string {
-	if c.isHostWithPort() || c.resolvePort() == 0 {
-		return c.Host
+func (mc *Config) buildHost() string {
+	if mc.isHostWithPort() || mc.resolvePort() == 0 {
+		return mc.Host
 	}
-	return fmt.Sprintf("%s:%d", c.Host, c.resolvePort())
+
+	return fmt.Sprintf("%s:%d", mc.Host, mc.resolvePort())
 }
 
 // appendAuthSourceQuery adds optional authSource parameter.
-func (c *Config) appendAuthSourceQuery(query string) string {
-	if c.AuthSource != "" {
-		return fmt.Sprintf("%s&authSource=%s", query, url.QueryEscape(c.AuthSource))
+func (mc *Config) appendAuthSourceQuery(query string) string {
+	if mc.AuthSource != "" {
+		return fmt.Sprintf("%s&authSource=%s", query, url.QueryEscape(mc.AuthSource))
 	}
+
 	return query
 }
 
 // appendAppNameQuery adds optional appName parameter.
-func (c *Config) appendAppNameQuery(query string) string {
-	if c.AppName != "" {
-		return fmt.Sprintf("%s&appName=%s", query, url.QueryEscape(c.AppName))
+func (mc *Config) appendAppNameQuery(query string) string {
+	if mc.AppName != "" {
+		return fmt.Sprintf("%s&appName=%s", query, url.QueryEscape(mc.AppName))
 	}
+
 	return query
 }
 
 // resolveUUIDRep returns effective UUID representation.
-func (c *Config) resolveUUIDRep() string {
-	if c.UUIDRepresentation == "" {
+func (mc *Config) resolveUUIDRep() string {
+	if mc.UUIDRepresentation == "" {
 		return UUIDRepresentationUnspecified
 	}
-	return c.UUIDRepresentation
+
+	return mc.UUIDRepresentation
 }
 
 // buildQuery constructs query string for connection URI.
-func (c *Config) buildQuery(enableTLS bool) string {
-	if c.IsFirestore() {
-		return c.buildFirestoreQuery()
+func (mc *Config) buildQuery(enableTLS bool) string {
+	if mc.IsFirestore() {
+		return mc.buildFirestoreQuery()
 	}
-	query := fmt.Sprintf("uuidRepresentation=%s&tls=%t", url.QueryEscape(c.resolveUUIDRep()), enableTLS)
-	query = c.appendAuthSourceQuery(query)
-	return c.appendAppNameQuery(query)
+
+	query := fmt.Sprintf("uuidRepresentation=%s&tls=%t", url.QueryEscape(mc.resolveUUIDRep()), enableTLS)
+
+	query = mc.appendAuthSourceQuery(query)
+
+	return mc.appendAppNameQuery(query)
 }
 
 // buildFirestoreQuery constructs query string for Firestore connection URI.
-func (c *Config) buildFirestoreQuery() string {
+func (mc *Config) buildFirestoreQuery() string {
 	query := fmt.Sprintf(
 		"uuidRepresentation=%s&tls=true&loadBalanced=true&retryWrites=false&authMechanism=SCRAM-SHA-256",
-		url.QueryEscape(c.resolveUUIDRep()),
+		url.QueryEscape(mc.resolveUUIDRep()),
 	)
-	query = c.appendAuthSourceQuery(query)
-	return c.appendAppNameQuery(query)
+
+	query = mc.appendAuthSourceQuery(query)
+
+	return mc.appendAppNameQuery(query)
 }
 
 // IsFirestoreURL reports whether the provided host or URI targets Google Cloud Firestore.
@@ -96,32 +112,35 @@ func IsFirestoreURL(target string) bool {
 }
 
 // IsFirestore reports whether the configuration targets Google Cloud Firestore.
-func (c *Config) IsFirestore() bool {
-	if c == nil {
+func (mc *Config) IsFirestore() bool {
+	if mc == nil {
 		return false
 	}
-	return IsFirestoreURL(c.Host)
+
+	return IsFirestoreURL(mc.Host)
 }
 
 // buildURIFromFields constructs a standard MongoDB connection URI string based on
 // the configuration parameters and the enableTLS flag.
-func (c *Config) buildURIFromFields(enableTLS bool) string {
-	proto := c.Protocol
+func (mc *Config) buildURIFromFields(enableTLS bool) string {
+	proto := mc.Protocol
 	if proto == "" {
 		proto = ProtocolMongoDB
 	}
-	u := &url.URL{
+
+	uri := &url.URL{
 		Scheme:   proto,
-		User:     c.buildUserInfo(),
-		Host:     c.buildHost(),
+		User:     mc.buildUserInfo(),
+		Host:     mc.buildHost(),
 		Path:     "/",
-		RawQuery: c.buildQuery(enableTLS),
+		RawQuery: mc.buildQuery(enableTLS),
 	}
-	return u.String()
+
+	return uri.String()
 }
 
 // BuildURI constructs a standard MongoDB connection URI string based on
 // the configuration parameters and the enableTLS flag.
-func (c *Config) BuildURI(enableTLS bool) string {
-	return c.buildURIFromFields(enableTLS)
+func (mc *Config) BuildURI(enableTLS bool) string {
+	return mc.buildURIFromFields(enableTLS)
 }

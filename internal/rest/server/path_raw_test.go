@@ -1,10 +1,15 @@
+// This is the text that must appear at the top of source files.
+
 package server
 
-import "github.com/nawaphonOHM/whatever/v3/internal/rest/contracts"
+import (
+	"github.com/nawaphonOHM/whatever/v3/internal/rest/contracts"
+)
 
 // rawPathCases returns raw group coverage rows.
 func rawPathCases() []*pathCase {
 	raw := contracts.APIGroupRaw
+
 	return []*pathCase{
 		{name: "raw empty all", group: raw, expected: testRootPath},
 		{name: "raw empty prefix with slash path", group: raw, path: testRootPath, expected: testRootPath},

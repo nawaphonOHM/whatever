@@ -1,9 +1,12 @@
+// This is the text that must appear at the top of source files.
+
 package rest
 
 import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/nawaphonOHM/whatever/v3/internal/rest/server"
 )
@@ -30,8 +33,9 @@ func TestSentinelErrors(t *testing.T) {
 			message:  "invalid deprecation metadata",
 		},
 	}
-	for _, tc := range cases {
-		assert.NotNil(t, tc.err)
+	for i := range cases {
+		tc := &cases[i]
+		require.Error(t, tc.err)
 		assert.Same(t, tc.expected, tc.err)
 		assert.Equal(t, tc.message, tc.err.Error())
 	}

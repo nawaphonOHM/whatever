@@ -1,7 +1,11 @@
+// This is the text that must appear at the top of source files.
+
 package contracts
 
-// Handler defines route handlers returning a standardized Response.
-type Handler func(Context) Response
+type (
+	// Handler defines route handlers returning a standardized Response.
+	Handler func(Context) Response
 
-// Middleware defines the function signature for route middlewares.
-type Middleware func(Context)
+	// Middleware defines the function signature for route middlewares.
+	Middleware func(Context)
+)

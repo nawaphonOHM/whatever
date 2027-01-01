@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package server
 
 import (
@@ -8,27 +10,17 @@ import (
 )
 
 const (
-	msgChoices  = "REST server configuration choices"
+	// msgChoices identifies the server configuration choices log.
+	msgChoices = "REST server configuration choices"
+	// msgComplete identifies the server initialization completion log.
 	msgComplete = "REST server initialization complete"
+	// choicesInfo is the expected informational level for initialization logs.
 	choicesInfo = "INFO"
-	levelField  = "level"
-	sevField    = "severity"
+	// levelField names the level field in ordinary JSON logs.
+	levelField = "level"
+	// sevField names the severity field in GCP logs.
+	sevField = "severity"
 )
-
-func assertChoicesLog(t *testing.T, entry map[string]any, lvlKey string, cfg *Config) {
-	t.Helper()
-	require.NotNil(t, entry)
-	assert.Equal(t, choicesInfo, entry[lvlKey])
-	assert.Equal(t, cfg.Host, entry["host"])
-	assert.Equal(t, float64(cfg.Port), entry["port"])
-}
-
-func assertCompleteLog(t *testing.T, entry map[string]any, lvlKey string) {
-	t.Helper()
-	require.NotNil(t, entry)
-	assert.Equal(t, choicesInfo, entry[lvlKey])
-	assert.NotEmpty(t, entry["addr"])
-}
 
 func TestServer_ConfigChoicesLogging_JSON(t *testing.T) {
 	buf, reset := setupLifecycleLogger(t)
@@ -56,4 +48,21 @@ func TestServer_ConfigChoicesLogging_GCP(t *testing.T) {
 	entries := parseJSONLogs(t, buf.Bytes())
 	assertChoicesLog(t, findGCPLogEntry(entries, msgChoices), sevField, cfg)
 	assertCompleteLog(t, findGCPLogEntry(entries, msgComplete), sevField)
+}
+
+// assertChoicesLog checks the logged level and configured host and port.
+func assertChoicesLog(t *testing.T, entry map[string]any, lvlKey string, cfg *Config) {
+	t.Helper()
+	require.NotNil(t, entry)
+	assert.Equal(t, choicesInfo, entry[lvlKey])
+	assert.Equal(t, cfg.Host, entry["host"])
+	assert.Equal(t, float64(cfg.Port), entry["port"])
+}
+
+// assertCompleteLog checks the level and address of the initialization completion log.
+func assertCompleteLog(t *testing.T, entry map[string]any, lvlKey string) {
+	t.Helper()
+	require.NotNil(t, entry)
+	assert.Equal(t, choicesInfo, entry[lvlKey])
+	assert.NotEmpty(t, entry["addr"])
 }

@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package mongodb
 
 import (
@@ -39,7 +41,8 @@ func TestInjectTLSQueryParam_AddsQueryParam(t *testing.T) {
 		},
 	}
 
-	for _, tt := range tests {
+	for i := range tests {
+		tt := &tests[i]
 		t.Run(tt.name, func(t *testing.T) {
 			result := injectTLSQueryParam(tt.input)
 			assert.Equal(t, tt.expected, result)
@@ -61,7 +64,8 @@ func TestExtractDatabaseFromURI(t *testing.T) {
 		{"escaped name", "mongodb://localhost:27017/my%20test%20db", "my test db"},
 	}
 
-	for _, tc := range testCases {
+	for i := range testCases {
+		tc := &testCases[i]
 		t.Run(tc.name, func(t *testing.T) {
 			actual := extractDatabaseFromURI(tc.uri)
 			assert.Equal(t, tc.expected, actual)
@@ -70,5 +74,5 @@ func TestExtractDatabaseFromURI(t *testing.T) {
 }
 
 func TestSanitizeURIPath_Invalid(t *testing.T) {
-	assert.Equal(t, "", sanitizeURIPath(":invalid-url"))
+	assert.Empty(t, sanitizeURIPath(":invalid-url"))
 }

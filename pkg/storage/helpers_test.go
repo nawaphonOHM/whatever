@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package storage_test
 
 import (
@@ -12,28 +14,36 @@ import (
 	"github.com/nawaphonOHM/whatever/v3/pkg/storage"
 )
 
+type (
+	// trackingReadCloser records closure and can inject a close failure.
+	trackingReadCloser struct {
+		reader   io.Reader
+		closeErr error
+		closed   bool
+	}
+	// errReader always fails to read, allowing the close path to be tested.
+	errReader struct{}
+)
+
 var (
-	errReadFailure  = errors.New("read failure")
+	// errReadFailure identifies the injected read failure.
+	errReadFailure = errors.New("read failure")
+	// errCloseFailure identifies the injected close failure.
 	errCloseFailure = errors.New("close failure")
 )
 
-type trackingReadCloser struct {
-	reader   io.Reader
-	closeErr error
-	closed   bool
-}
-
+// Read delegates to the underlying reader.
 func (t *trackingReadCloser) Read(p []byte) (int, error) {
 	return t.reader.Read(p)
 }
 
+// Close records the call and returns the configured error.
 func (t *trackingReadCloser) Close() error {
 	t.closed = true
 	return t.closeErr
 }
 
-type errReader struct{}
-
+// Read always returns the injected read error.
 func (*errReader) Read([]byte) (int, error) {
 	return 0, errReadFailure
 }
@@ -56,6 +66,7 @@ func TestReadAllBody_Errors(t *testing.T) {
 
 	t.Run("read error closes body and propagates error", func(t *testing.T) {
 		t.Parallel()
+
 		tracker := &trackingReadCloser{reader: &errReader{}}
 		out := &storage.GetObjectOutput{Body: tracker}
 
@@ -67,6 +78,7 @@ func TestReadAllBody_Errors(t *testing.T) {
 
 	t.Run("close error propagates error", func(t *testing.T) {
 		t.Parallel()
+
 		tracker := &trackingReadCloser{
 			reader:   bytes.NewReader([]byte("sample")),
 			closeErr: errCloseFailure,
@@ -84,11 +96,11 @@ func TestReadAllBody_NilHandling(t *testing.T) {
 	t.Parallel()
 
 	dataNilOut, errNilOut := storage.ReadAllBody(nil)
-	assert.NoError(t, errNilOut)
+	require.NoError(t, errNilOut)
 	assert.Nil(t, dataNilOut)
 
 	dataNilBody, errNilBody := storage.ReadAllBody(&storage.GetObjectOutput{Body: nil})
-	assert.NoError(t, errNilBody)
+	require.NoError(t, errNilBody)
 	assert.Nil(t, dataNilBody)
 }
 

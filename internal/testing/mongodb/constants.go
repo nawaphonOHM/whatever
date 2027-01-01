@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 // Package mongodb provides internal testing utilities, fixtures, options,
 // and connection helpers for MongoDB test suites.
 package mongodb
@@ -41,6 +43,6 @@ var (
 	ErrEmptyURI = errors.New("mongodb uri cannot be empty")
 	// ErrInvalidPort is returned when the configured port is outside the valid range.
 	ErrInvalidPort = errors.New("mongodb port must be between 1 and 65535")
-	// ErrNilTestingTB is returned when a testing helper receives a nil testing.TB instance.
+	// ErrNilTestingTB is returned when a testing helper receives a nil [testing.TB] instance.
 	ErrNilTestingTB = errors.New("testing.TB cannot be nil")
 )

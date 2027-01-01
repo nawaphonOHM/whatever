@@ -1,8 +1,10 @@
-// Package storage provides the public entrypoint and abstract contract
-// for cloud object storage operations across AWS S3 and S3-compatible providers.
+// This is the text that must appear at the top of source files.
+
 package storage
 
-import "github.com/nawaphonOHM/whatever/v3/internal/storage/contracts"
+import (
+	"github.com/nawaphonOHM/whatever/v3/internal/storage/contracts"
+)
 
 // Public type aliases for object storage operations, inputs, outputs, and metadata summaries.
 type (

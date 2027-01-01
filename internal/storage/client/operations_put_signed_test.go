@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package client_test
 
 import (
@@ -13,28 +15,11 @@ import (
 )
 
 const (
-	streamPayload     = "hello stream"
+	// streamPayload is the content used for signed streaming uploads.
+	streamPayload = "hello stream"
+	// streamPayloadSize is the expected content length of the fixture.
 	streamPayloadSize = int64(len(streamPayload))
 )
-
-func putOKResponder(rec recordedRequest) *http.Response {
-	_ = rec
-	return newHTTPResponse(http.StatusOK, "", map[string]string{"ETag": `"put-etag"`})
-}
-
-func nonSeekableBody() io.Reader {
-	return io.MultiReader(strings.NewReader("hello "), strings.NewReader("stream"))
-}
-
-func putStream(t *testing.T, endpoint string) (recordedRequest, *contracts.PutObjectOutput) {
-	t.Helper()
-	rec := &recorder{respond: putOKResponder}
-	c := connectRecorded(t, endpointConfig(endpoint), rec)
-	out, err := c.PutObject(t.Context(), putInput(nonSeekableBody()))
-	require.NoError(t, err)
-	require.Len(t, rec.all(), 1)
-	return rec.all()[0], out
-}
 
 func TestPutObject_NonSeekableBody_SignedOverHTTP(t *testing.T) {
 	t.Parallel()
@@ -72,21 +57,6 @@ func TestPutObject_NonSeekableBody_AWSHTTPS(t *testing.T) {
 	assert.Contains(t, string(req.Body), streamPayload)
 }
 
-func putInput(body io.Reader) contracts.PutObjectInput {
-	return contracts.PutObjectInput{Key: testObjectKey, Body: body}
-}
-
-func putTwice(t *testing.T, bodies ...io.Reader) []recordedRequest {
-	t.Helper()
-	rec := &recorder{respond: putOKResponder}
-	c := connectRecorded(t, endpointConfig(testHTTPEndpoint), rec)
-	for _, body := range bodies {
-		_, err := c.PutObject(t.Context(), putInput(body))
-		require.NoError(t, err)
-	}
-	return rec.all()
-}
-
 func TestPutObject_SeekableAndNilBody(t *testing.T) {
 	t.Parallel()
 
@@ -94,4 +64,48 @@ func TestPutObject_SeekableAndNilBody(t *testing.T) {
 	require.Len(t, reqs, 2)
 	assert.Equal(t, "seekable", string(reqs[0].Body))
 	assert.Equal(t, int64(0), reqs[1].ContentLength)
+}
+
+// putOKResponder returns a successful upload response with an ETag.
+func putOKResponder(rec recordedRequest) *http.Response {
+	_ = rec
+	return newHTTPResponse(http.StatusOK, "", map[string]string{"ETag": `"put-etag"`})
+}
+
+// nonSeekableBody returns the payload through a reader without seek support.
+func nonSeekableBody() io.Reader {
+	return io.MultiReader(strings.NewReader("hello "), strings.NewReader("stream"))
+}
+
+// putStream uploads a non-seekable payload and returns the recorded request and output.
+func putStream(t *testing.T, endpoint string) (recordedRequest, *contracts.PutObjectOutput) {
+	t.Helper()
+
+	rec := &recorder{respond: putOKResponder}
+	c := connectRecorded(t, endpointConfig(endpoint), rec)
+	out, err := c.PutObject(t.Context(), putInput(nonSeekableBody()))
+	require.NoError(t, err)
+	require.Len(t, rec.all(), 1)
+
+	return rec.all()[0], out
+}
+
+// putInput constructs an upload input for the test object and body.
+func putInput(body io.Reader) contracts.PutObjectInput {
+	return contracts.PutObjectInput{Key: testObjectKey, Body: body}
+}
+
+// putTwice uploads the supplied bodies and returns the recorded requests.
+func putTwice(t *testing.T, bodies ...io.Reader) []recordedRequest {
+	t.Helper()
+
+	rec := &recorder{respond: putOKResponder}
+	c := connectRecorded(t, endpointConfig(testHTTPEndpoint), rec)
+
+	for _, body := range bodies {
+		_, err := c.PutObject(t.Context(), putInput(body))
+		require.NoError(t, err)
+	}
+
+	return rec.all()
 }

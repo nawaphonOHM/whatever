@@ -1,12 +1,33 @@
+// This is the text that must appear at the top of source files.
+
 package server
 
 import (
-	"fmt"
 	"testing"
 
 	"github.com/nawaphonOHM/whatever/v3/internal/rest/contracts"
 	"github.com/stretchr/testify/assert"
 )
+
+// TestStartREST_RawSuccess boots in raw mode, serves /custom/ping, and exits.
+func TestStartREST_RawSuccess(t *testing.T) {
+	// Arrange
+	port := getFreePort(t)
+	setStartEnv(t, port)
+
+	errCh := startRESTAsync(rawPingBlueprint())
+
+	// Act & Assert business route without /api prefix
+	url := testURL(testHost, port, "/custom/ping")
+	assertStatusOK(t, url)
+
+	// Act & Assert reserved health probe works in raw mode
+	body := fetchHealth(t, port)
+	assert.Equal(t, appVersionValue, body.Data.Version)
+
+	// Shutdown via signal
+	signalAndWait(t, errCh)
+}
 
 // rawPingBlueprint returns an unversioned raw /custom/ping blueprint.
 func rawPingBlueprint() *contracts.BluePrint {
@@ -22,23 +43,4 @@ func rawPingBlueprint() *contracts.BluePrint {
 			},
 		}},
 	})
-}
-
-// TestStartREST_RawSuccess boots in raw mode, serves /custom/ping, and exits.
-func TestStartREST_RawSuccess(t *testing.T) {
-	// Arrange
-	port := getFreePort(t)
-	setStartEnv(t, port)
-	errCh := startRESTAsync(rawPingBlueprint())
-
-	// Act & Assert business route without /api prefix
-	url := fmt.Sprintf("http://%s:%d/custom/ping", testHost, port)
-	assertStatusOK(t, url)
-
-	// Act & Assert reserved health probe works in raw mode
-	body := fetchHealth(t, port)
-	assert.Equal(t, appVersionValue, body.Data.Version)
-
-	// Shutdown via signal
-	signalAndWait(t, errCh)
 }

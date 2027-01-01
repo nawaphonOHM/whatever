@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 // Package client provides managed cloud object storage client implementation
 // wrapping the AWS SDK for Go v2.
 package client
@@ -13,9 +15,11 @@ func sanitizeLoggedURL(raw string) string {
 	return urlutil.SanitizeURL(raw)
 }
 
+// formatLoggedEndpoint sanitizes an optional endpoint before it is logged.
 func formatLoggedEndpoint(ep *string) string {
 	if ep == nil {
 		return ""
 	}
+
 	return urlutil.SanitizeURL(*ep)
 }

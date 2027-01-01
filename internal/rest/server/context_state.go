@@ -1,6 +1,10 @@
+// This is the text that must appear at the top of source files.
+
 package server
 
-import "github.com/nawaphonOHM/whatever/v3/internal/rest/contracts"
+import (
+	"github.com/nawaphonOHM/whatever/v3/internal/rest/contracts"
+)
 
 // Set stores a key/value pair exclusively for this context.
 func (c *Context) Set(key string, value any) {
@@ -14,6 +18,7 @@ func (c *Context) Get(key string) (value any, exists bool) {
 	if c.ginCtx != nil {
 		return c.ginCtx.Get(key)
 	}
+
 	return nil, false
 }
 
@@ -22,6 +27,7 @@ func (c *Context) MustGet(key string) any {
 	if c.ginCtx != nil {
 		return c.ginCtx.MustGet(key)
 	}
+
 	panic("context is nil")
 }
 
@@ -51,7 +57,9 @@ func (c *Context) AbortWithResponse(resp contracts.Response) {
 	if c.ginCtx == nil {
 		return
 	}
+
 	c.ginCtx.Abort()
+
 	if resp != nil {
 		resp.Write(c.ginCtx)
 	}
@@ -67,5 +75,6 @@ func (c *Context) IsAborted() bool {
 	if c.ginCtx != nil {
 		return c.ginCtx.IsAborted()
 	}
+
 	return false
 }

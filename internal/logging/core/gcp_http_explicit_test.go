@@ -1,3 +1,5 @@
+/* This is the text that must appear at the top of source files. */
+
 package core_test
 
 import (
@@ -12,63 +14,50 @@ import (
 )
 
 const (
+	// The testHTTPStatus200Num is the normalized numeric status expected from the explicit map.
 	testHTTPStatus200Num = 200
-	testMethodGET        = "GET"
-	testKeyMethod        = "method"
-	testKeyStatus        = "status"
-	testKeyFoo           = "foo"
+	// The testMethodGET is the method extracted from the explicit HTTP fixtures.
+	testMethodGET = "GET"
+	// The testKeyMethod identifies the method in explicit group and map fixtures.
+	testKeyMethod = "method"
+	// The testKeyStatus identifies both valid and intentionally invalid explicit statuses.
+	testKeyStatus = "status"
+	// The testKeyFoo identifies a custom field that must survive explicit extraction.
+	testKeyFoo = "foo"
 )
-
-func verifyExplicitGroupLeftover(t *testing.T, data []byte) {
-	entry := parseLogMap(t, data)
-	httpReq, ok := entry[testKeyHTTPRequest].(map[string]any)
-	require.True(t, ok)
-	assert.Equal(t, testMethodGET, httpReq[testKeyReqMethod])
-
-	customReq, ok := entry["custom_httpRequest"].(map[string]any)
-	require.True(t, ok)
-	assert.Equal(t, "done", customReq[testKeyStatus])
-	assert.Equal(t, "bar", customReq[testKeyFoo])
-}
 
 func TestGCPHandler_ExplicitGroup_LeftoverPreserved(t *testing.T) {
 	var buf bytes.Buffer
+
 	logger := slog.New(core.NewGCPHandler(&buf, nil))
-	group := slog.Group("httpRequest", testKeyMethod, testMethodGET, testKeyStatus, "done", testKeyFoo, "bar")
+	group := slog.Group("httpRequest",
+		testKeyMethod, testMethodGET,
+		testKeyStatus, "done",
+		testKeyFoo, "bar",
+	)
 	logger.Info("processed", group)
 
 	verifyExplicitGroupLeftover(t, buf.Bytes())
 }
 
-func verifyExplicitMapLeftover(t *testing.T, data []byte) {
-	entry := parseLogMap(t, data)
-	httpReq, ok := entry[testKeyHTTPRequest].(map[string]any)
-	require.True(t, ok)
-	assert.Equal(t, testMethodGET, httpReq[testKeyReqMethod])
-	assert.Equal(t, "0.015s", httpReq[testKeyReqLatency])
-	assert.Equal(t, float64(testHTTPStatus200Num), httpReq[testKeyStatus])
-
-	customReq, ok := entry["custom_httpRequest"].(map[string]any)
-	require.True(t, ok)
-	assert.Equal(t, float64(1), customReq[testKeyFoo])
-}
-
 func TestGCPHandler_ExplicitMap_LeftoverAndNormalization(t *testing.T) {
 	var buf bytes.Buffer
+
 	logger := slog.New(core.NewGCPHandler(&buf, nil))
-	m := map[string]any{
+	explicitMap := map[string]any{
 		testKeyMethod: testMethodGET,
 		"latency":     "15ms",
 		testKeyStatus: "200",
 		testKeyFoo:    1,
 	}
-	logger.Info("processed", "httpRequest", m)
+	logger.Info("processed", "httpRequest", explicitMap)
 
 	verifyExplicitMapLeftover(t, buf.Bytes())
 }
 
 func TestGCPHandler_ExplicitStruct_LatencyNormalization(t *testing.T) {
 	var buf bytes.Buffer
+
 	logger := slog.New(core.NewGCPHandler(&buf, nil))
 	explicitReq := &core.HttpRequest{
 		RequestMethod: testMethodGET,
@@ -80,4 +69,35 @@ func TestGCPHandler_ExplicitStruct_LatencyNormalization(t *testing.T) {
 	httpReq, ok := entry[testKeyHTTPRequest].(map[string]any)
 	require.True(t, ok)
 	assert.Equal(t, "0.015s", httpReq[testKeyReqLatency])
+}
+
+// verifyExplicitGroupLeftover checks the extracted method and unconsumed group fields.
+func verifyExplicitGroupLeftover(t *testing.T, data []byte) {
+	t.Helper()
+
+	entry := parseLogMap(t, data)
+	httpReq, ok := entry[testKeyHTTPRequest].(map[string]any)
+	require.True(t, ok)
+	assert.Equal(t, testMethodGET, httpReq[testKeyReqMethod])
+
+	customReq, ok := entry["custom_httpRequest"].(map[string]any)
+	require.True(t, ok)
+	assert.Equal(t, "done", customReq[testKeyStatus])
+	assert.Equal(t, "bar", customReq[testKeyFoo])
+}
+
+// verifyExplicitMapLeftover checks normalized HTTP fields and the remaining custom map field.
+func verifyExplicitMapLeftover(t *testing.T, data []byte) {
+	t.Helper()
+
+	entry := parseLogMap(t, data)
+	httpReq, ok := entry[testKeyHTTPRequest].(map[string]any)
+	require.True(t, ok)
+	assert.Equal(t, testMethodGET, httpReq[testKeyReqMethod])
+	assert.Equal(t, "0.015s", httpReq[testKeyReqLatency])
+	assert.Equal(t, float64(testHTTPStatus200Num), httpReq[testKeyStatus])
+
+	customReq, ok := entry["custom_httpRequest"].(map[string]any)
+	require.True(t, ok)
+	assert.Equal(t, float64(1), customReq[testKeyFoo])
 }

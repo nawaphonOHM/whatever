@@ -1,12 +1,19 @@
+// This is the text that must appear at the top of source files.
+
 package rest
 
 import (
-	"fmt"
 	"testing"
 )
 
-const testHostURLFormat = "http://%s:%d"
+func TestStartREST_APIGroupEnvIgnored(t *testing.T) {
+	t.Run("StdEnv_RawBlueprint_Ignored", testPublicEnvIgnoredRawBlueprint)
+	t.Run("RawEnv_StdBlueprint_Ignored", testPublicEnvIgnoredStdBlueprint)
+	t.Run("RawEnv_DefaultBlueprint_Ignored", testPublicEnvIgnoredDefaultBlueprint)
+	t.Run("InvalidEnv_Blueprint_Ignored", testPublicEnvIgnoredInvalidEnv)
+}
 
+// testPublicEnvIgnoredRawBlueprint checks that a standard environment does not override a raw group.
 func testPublicEnvIgnoredRawBlueprint(t *testing.T) {
 	port := getFreePort(t)
 	setStartEnv(t, port)
@@ -14,12 +21,13 @@ func testPublicEnvIgnoredRawBlueprint(t *testing.T) {
 
 	bp := makeGroupBlueprint(APIGroupRaw, testCustomPath)
 	errCh := startRESTAsync(bp)
-	baseURL := fmt.Sprintf(testHostURLFormat, testHost, port)
+	baseURL := testBaseURL(port)
 
 	assertStatusOK(t, baseURL+testCustomPath)
 	signalAndWait(t, errCh)
 }
 
+// testPublicEnvIgnoredStdBlueprint checks that a raw environment does not override a standard group.
 func testPublicEnvIgnoredStdBlueprint(t *testing.T) {
 	port := getFreePort(t)
 	setStartEnv(t, port)
@@ -27,12 +35,13 @@ func testPublicEnvIgnoredStdBlueprint(t *testing.T) {
 
 	bp := makeGroupBlueprint(APIGroupStandard, testCustomPath)
 	errCh := startRESTAsync(bp)
-	baseURL := fmt.Sprintf(testHostURLFormat, testHost, port)
+	baseURL := testBaseURL(port)
 
 	assertStatusOK(t, baseURL+"/api"+testCustomPath)
 	signalAndWait(t, errCh)
 }
 
+// testPublicEnvIgnoredDefaultBlueprint checks that a raw environment does not override the default group.
 func testPublicEnvIgnoredDefaultBlueprint(t *testing.T) {
 	port := getFreePort(t)
 	setStartEnv(t, port)
@@ -40,12 +49,13 @@ func testPublicEnvIgnoredDefaultBlueprint(t *testing.T) {
 
 	bp := makeGroupBlueprint("", testCustomPath)
 	errCh := startRESTAsync(bp)
-	baseURL := fmt.Sprintf(testHostURLFormat, testHost, port)
+	baseURL := testBaseURL(port)
 
 	assertStatusOK(t, baseURL+"/api"+testCustomPath)
 	signalAndWait(t, errCh)
 }
 
+// testPublicEnvIgnoredInvalidEnv checks that an invalid environment does not override a raw group.
 func testPublicEnvIgnoredInvalidEnv(t *testing.T) {
 	port := getFreePort(t)
 	setStartEnv(t, port)
@@ -53,15 +63,8 @@ func testPublicEnvIgnoredInvalidEnv(t *testing.T) {
 
 	bp := makeGroupBlueprint(APIGroupRaw, testCustomPath)
 	errCh := startRESTAsync(bp)
-	baseURL := fmt.Sprintf(testHostURLFormat, testHost, port)
+	baseURL := testBaseURL(port)
 
 	assertStatusOK(t, baseURL+testCustomPath)
 	signalAndWait(t, errCh)
-}
-
-func TestStartREST_APIGroupEnvIgnored(t *testing.T) {
-	t.Run("StdEnv_RawBlueprint_Ignored", testPublicEnvIgnoredRawBlueprint)
-	t.Run("RawEnv_StdBlueprint_Ignored", testPublicEnvIgnoredStdBlueprint)
-	t.Run("RawEnv_DefaultBlueprint_Ignored", testPublicEnvIgnoredDefaultBlueprint)
-	t.Run("InvalidEnv_Blueprint_Ignored", testPublicEnvIgnoredInvalidEnv)
 }

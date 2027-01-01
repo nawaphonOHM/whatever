@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package mongodb
 
 import (
@@ -10,10 +12,15 @@ import (
 )
 
 const (
-	testTimeout3s   = 3 * time.Second
-	testTimeout4s   = 4 * time.Second
-	testIdleTime5m  = 5 * time.Minute
+	// The testTimeout3s is a custom connect timeout.
+	testTimeout3s = 3 * time.Second
+	// The testTimeout4s is a custom socket timeout.
+	testTimeout4s = 4 * time.Second
+	// The testIdleTime5m is a custom maximum connection idle time.
+	testIdleTime5m = 5 * time.Minute
+	// The testMinPoolSize is a custom minimum pool size.
 	testMinPoolSize = 10
+	// The testMaxPoolSize is a custom maximum pool size.
 	testMaxPoolSize = 50
 )
 
@@ -58,6 +65,7 @@ func TestWithOptions_DriverOptions(t *testing.T) {
 
 func TestOptions_IsFirestore(t *testing.T) {
 	var nilOpts *Options
+
 	assert.False(t, nilOpts.IsFirestore())
 
 	assert.False(t, (&Options{Host: "localhost"}).IsFirestore())

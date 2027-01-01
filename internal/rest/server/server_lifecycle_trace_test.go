@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package server
 
 import (
@@ -11,6 +13,24 @@ import (
 	"go.opentelemetry.io/otel/trace"
 )
 
+func TestServer_LifecycleLogging_TraceCorrelation(t *testing.T) {
+	_, cleanup := setupTestTracer(t)
+	defer cleanup()
+
+	buf, reset := setupLifecycleLogger(t)
+
+	defer reset()
+
+	srv, port := newBoundServer(t)
+	ctx, span := otel.Tracer("test-lifecycle").Start(context.Background(), "lifecycle-span")
+
+	defer span.End()
+
+	executeTracedLifecycle(t, ctx, srv, port)
+	assertTraceLogOutput(t, buf.Bytes(), span)
+}
+
+// assertTraceIDs checks the trace and span identifiers in a log entry.
 func assertTraceIDs(t *testing.T, entry map[string]any, traceID, spanID string) {
 	t.Helper()
 	require.NotNil(t, entry)
@@ -18,6 +38,7 @@ func assertTraceIDs(t *testing.T, entry map[string]any, traceID, spanID string) 
 	assert.Equal(t, spanID, entry["span_id"])
 }
 
+// assertLifecycleTraceLogs checks trace correlation across startup and shutdown logs.
 func assertLifecycleTraceLogs(t *testing.T, entries []map[string]any, traceID, spanID string) {
 	t.Helper()
 	assertTraceIDs(t, findLogEntry(entries, "starting REST server"), traceID, spanID)
@@ -25,41 +46,36 @@ func assertLifecycleTraceLogs(t *testing.T, entries []map[string]any, traceID, s
 	assertTraceIDs(t, findLogEntry(entries, "REST server shut down successfully"), traceID, spanID)
 }
 
+// startTracedServer starts the server with a cancellable child of the traced context.
 func startTracedServer(t *testing.T, parentCtx context.Context, srv *Server) (context.CancelFunc, <-chan error) {
 	t.Helper()
+
 	runCtx, cancel := context.WithCancel(parentCtx)
 	errCh := make(chan error, 1)
+
 	go func() { errCh <- srv.Start(runCtx) }()
+
 	time.Sleep(startWait)
+
 	return cancel, errCh
 }
 
+// executeTracedLifecycle starts, probes and shuts down the server using the given context.
 func executeTracedLifecycle(t *testing.T, ctx context.Context, srv *Server, port int) {
 	t.Helper()
+
 	cancel, errCh := startTracedServer(t, ctx, srv)
 	assertPingOK(t, port)
 	cancel()
 	require.NoError(t, waitErr(t, errCh))
 }
 
+// assertTraceLogOutput checks captured lifecycle logs against the supplied span.
 func assertTraceLogOutput(t *testing.T, data []byte, span trace.Span) {
 	t.Helper()
+
 	entries := parseJSONLogs(t, data)
 	traceID := span.SpanContext().TraceID().String()
 	spanID := span.SpanContext().SpanID().String()
 	assertLifecycleTraceLogs(t, entries, traceID, spanID)
-}
-
-func TestServer_LifecycleLogging_TraceCorrelation(t *testing.T) {
-	_, cleanup := setupTestTracer(t)
-	defer cleanup()
-	buf, reset := setupLifecycleLogger(t)
-	defer reset()
-
-	srv, port := newBoundServer(t)
-	ctx, span := otel.Tracer("test-lifecycle").Start(context.Background(), "lifecycle-span")
-	defer span.End()
-
-	executeTracedLifecycle(t, ctx, srv, port)
-	assertTraceLogOutput(t, buf.Bytes(), span)
 }

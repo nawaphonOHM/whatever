@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package mongodb
 
 import (
@@ -8,9 +10,12 @@ import (
 )
 
 const (
-	testDummyQuery         = "dummyQuery"
+	// The testDummyQuery is preserved when optional URI parameters are absent.
+	testDummyQuery = "dummyQuery"
+	// The testExpectedDefaultURI is the URI generated for nil options without TLS.
 	testExpectedDefaultURI = "mongodb://localhost:27017/?uuidRepresentation=unspecified&tls=false"
-	testExpectedTLSURI     = "mongodb://localhost:27017/?uuidRepresentation=unspecified&tls=true"
+	// The testExpectedTLSURI is the URI generated for nil options with TLS.
+	testExpectedTLSURI = "mongodb://localhost:27017/?uuidRepresentation=unspecified&tls=true"
 )
 
 func TestBuildURI_NilOptionsProof(t *testing.T) {

@@ -1,3 +1,6 @@
+// This is the text that must appear at the top of source files.
+// It can span multiple lines, as shown here.
+
 package rest
 
 import (
@@ -24,13 +27,6 @@ const (
 	testPayloadStr = "payload"
 )
 
-// getFixedTime returns a deterministic UTC timestamp for serialization tests.
-func getFixedTime() time.Time {
-	return time.Date(
-		testYear, testMonth, testDay, testHour, testMinute, 0, 0, time.UTC,
-	)
-}
-
 // TestSuccessResponse_ShapeSerialization tests JSON envelope serialization.
 func TestSuccessResponse_ShapeSerialization(t *testing.T) {
 	fixedTime := getFixedTime()
@@ -40,32 +36,13 @@ func TestSuccessResponse_ShapeSerialization(t *testing.T) {
 	require.NoError(t, err)
 
 	var raw map[string]any
+
 	require.NoError(t, json.Unmarshal(data, &raw))
 
 	assert.Equal(t, true, raw["success"])
 	assert.Equal(t, testMessageOK, raw["message"])
 	assert.Equal(t, testPayloadStr, raw["data"])
 	assert.Equal(t, "2026-09-17T02:30:00Z", raw["timestamp"])
-}
-
-// assertDTOFields verifies unmarshaling into the public SuccessResponse DTO.
-func assertDTOFields(t *testing.T, data []byte, fixedTime time.Time) {
-	var dto SuccessResponse[string]
-	require.NoError(t, json.Unmarshal(data, &dto))
-	assert.True(t, dto.Success)
-	assert.Equal(t, testMessageOK, dto.Message)
-	assert.Equal(t, testPayloadStr, dto.Data)
-	assert.Equal(t, fixedTime, dto.Timestamp)
-}
-
-// assertEnvelopeFields verifies unmarshaling into the Envelope type alias.
-func assertEnvelopeFields(t *testing.T, data []byte, fixedTime time.Time) {
-	var env Envelope[string]
-	require.NoError(t, json.Unmarshal(data, &env))
-	assert.True(t, env.Success)
-	assert.Equal(t, testMessageOK, env.Message)
-	assert.Equal(t, testPayloadStr, env.Data)
-	assert.Equal(t, fixedTime, env.Timestamp)
 }
 
 // TestSuccessResponse_DTOUnmarshaling tests JSON envelope deserialization
@@ -97,6 +74,7 @@ func TestSuccessResponse_ChainedMethods(t *testing.T) {
 
 func TestSuccessResponse_NilAndDefaults(t *testing.T) {
 	var nilResp *successResponse[string]
+
 	assert.Equal(t, http.StatusOK, nilResp.StatusCode())
 	assert.Nil(t, nilResp.withMessage("msg"))
 	assert.Nil(t, nilResp.withTimestamp(time.Now()))
@@ -107,8 +85,42 @@ func TestSuccessResponse_ZeroCodeWrite(t *testing.T) {
 	resp := &successResponse[string]{Code: 0}
 	assert.Equal(t, http.StatusOK, resp.StatusCode())
 	gin.SetMode(gin.TestMode)
+
 	w := httptest.NewRecorder()
 	gc, _ := gin.CreateTestContext(w)
 	resp.Write(gc)
 	assert.Equal(t, http.StatusOK, w.Code)
+}
+
+// getFixedTime returns a deterministic UTC timestamp for serialization tests.
+func getFixedTime() time.Time {
+	return time.Date(
+		testYear, testMonth, testDay, testHour, testMinute, 0, 0, time.UTC,
+	)
+}
+
+// assertDTOFields verifies unmarshaling into the public SuccessResponse DTO.
+func assertDTOFields(t *testing.T, data []byte, fixedTime time.Time) {
+	t.Helper()
+
+	var dto SuccessResponse[string]
+
+	require.NoError(t, json.Unmarshal(data, &dto))
+	assert.True(t, dto.Success)
+	assert.Equal(t, testMessageOK, dto.Message)
+	assert.Equal(t, testPayloadStr, dto.Data)
+	assert.Equal(t, fixedTime, dto.Timestamp)
+}
+
+// assertEnvelopeFields verifies unmarshaling into the Envelope type alias.
+func assertEnvelopeFields(t *testing.T, data []byte, fixedTime time.Time) {
+	t.Helper()
+
+	var env Envelope[string]
+
+	require.NoError(t, json.Unmarshal(data, &env))
+	assert.True(t, env.Success)
+	assert.Equal(t, testMessageOK, env.Message)
+	assert.Equal(t, testPayloadStr, env.Data)
+	assert.Equal(t, fixedTime, env.Timestamp)
 }

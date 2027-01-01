@@ -1,3 +1,7 @@
+/*
+This is the text that must appear at the top of source files.
+*/
+
 package core
 
 import (
@@ -20,50 +24,17 @@ const (
 	GCPSeverityEmergency = "EMERGENCY"
 )
 
-func mapUpperSeverity(l slog.Level) string {
-	if l < config.SlogLevelError {
-		return GCPSeverityWarning
-	}
-	if l < config.SlogLevelFatal {
-		return GCPSeverityError
-	}
-	return GCPSeverityCritical
-}
-
-// SeverityFromLevel maps a slog.Level to its standard GCP severity string.
-func SeverityFromLevel(l slog.Level) string {
-	if l < config.SlogLevelInfo {
+// SeverityFromLevel maps a [slog.Level] to its standard GCP severity string.
+func SeverityFromLevel(level slog.Level) string {
+	if level < config.SlogLevelInfo {
 		return GCPSeverityDebug
 	}
-	if l < config.SlogLevelWarn {
+
+	if level < config.SlogLevelWarn {
 		return GCPSeverityInfo
 	}
-	return mapUpperSeverity(l)
-}
 
-func matchAlertEmergency(s string) (string, bool) {
-	switch s {
-	case "alert":
-		return GCPSeverityAlert, true
-	case "emergency", "emerg":
-		return GCPSeverityEmergency, true
-	}
-	return "", false
-}
-
-func matchSpecialSeverity(s string) (string, bool) {
-	if s == "notice" {
-		return GCPSeverityNotice, true
-	}
-	return matchAlertEmergency(s)
-}
-
-func parseStandardSeverity(norm string) string {
-	lvl, err := config.ParseSlogLevel(norm)
-	if err != nil {
-		return GCPSeverityDefault
-	}
-	return SeverityFromLevel(lvl)
+	return mapUpperSeverity(level)
 }
 
 // ParseGCPSeverity maps a string representation to its standard GCP severity string.
@@ -72,8 +43,54 @@ func ParseGCPSeverity(s string) string {
 	if norm == "" {
 		return GCPSeverityDefault
 	}
+
 	if sev, ok := matchSpecialSeverity(norm); ok {
 		return sev
 	}
+
 	return parseStandardSeverity(norm)
+}
+
+// mapUpperSeverity maps warning and higher levels to GCP severities.
+func mapUpperSeverity(l slog.Level) string {
+	if l < config.SlogLevelError {
+		return GCPSeverityWarning
+	}
+
+	if l < config.SlogLevelFatal {
+		return GCPSeverityError
+	}
+
+	return GCPSeverityCritical
+}
+
+// matchAlertEmergency recognizes alert and emergency severity names.
+func matchAlertEmergency(s string) (string, bool) {
+	switch s {
+	case "alert":
+		return GCPSeverityAlert, true
+	case "emergency", "emerg":
+		return GCPSeverityEmergency, true
+	}
+
+	return "", false
+}
+
+// matchSpecialSeverity recognizes GCP-specific severity names.
+func matchSpecialSeverity(s string) (string, bool) {
+	if s == "notice" {
+		return GCPSeverityNotice, true
+	}
+
+	return matchAlertEmergency(s)
+}
+
+// parseStandardSeverity maps a normalized standard level or returns the default.
+func parseStandardSeverity(norm string) string {
+	lvl, err := config.ParseSlogLevel(norm)
+	if err != nil {
+		return GCPSeverityDefault
+	}
+
+	return SeverityFromLevel(lvl)
 }

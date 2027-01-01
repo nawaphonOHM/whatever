@@ -1,5 +1,7 @@
 //go:build testcontainers
 
+// This is the text that must appear at the top of source files.
+
 package orm_test
 
 import (
@@ -11,9 +13,13 @@ import (
 )
 
 const (
-	loanYear   = int32(2024)
-	loanMonth  = int32(3)
-	loanDay    = int32(10)
+	// loanYear is the year in the sample loan key.
+	loanYear = int32(2024)
+	// loanMonth is the month in the sample loan key.
+	loanMonth = int32(3)
+	// loanDay is the day in the sample loan key.
+	loanDay = int32(10)
+	// loanNumber distinguishes the sample loan on its date.
 	loanNumber = int64(42)
 )
 
@@ -27,24 +33,31 @@ func TestDDMLoanCompositeKeyCRUD(t *testing.T) {
 	deleteLoan(t, ctx, repository)
 }
 
+// loanRepository creates a repository for DDM loans.
 func loanRepository(t *testing.T, client *orm.Client) *orm.Repository[*Loan] {
 	t.Helper()
+
 	repository, err := orm.NewRepository(client, newLoanMetadata(t))
 	require.NoError(t, err)
+
 	return repository
 }
 
+// assertLoanStored checks keyed and full reads of the inserted loan.
 func assertLoanStored(t *testing.T, ctx context.Context, repository *orm.Repository[*Loan]) {
 	t.Helper()
+
 	probe := loanProbe()
 	stored, err := repository.FindByKey(ctx, probe)
 	require.NoError(t, err)
 	require.Equal(t, "$1,000.00", stored.Principal)
+
 	all, err := repository.FindAll(ctx)
 	require.NoError(t, err)
 	require.Len(t, all, 1)
 }
 
+// loanProbe returns the composite key of the sample loan.
 func loanProbe() *Loan {
 	return &Loan{Year: loanYear, Month: loanMonth, Day: loanDay, Number: loanNumber}
 }

@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package detector
 
 import (
@@ -6,19 +8,28 @@ import (
 	"strings"
 )
 
-var awsSuffixPatterns = []string{
-	"amazonaws.com",
-	"amazonaws.com.cn",
-	"api.aws",
-}
-
 const (
-	vpceLabel   = "vpce"
+	// vpceLabel identifies AWS private endpoint labels.
+	vpceLabel = "vpce"
+	// bucketAlias identifies the optional VPCE bucket service alias.
 	bucketAlias = "bucket"
 )
 
-var awsRegionLabel = regexp.MustCompile(`^[a-z]{2}(-[a-z]+)+-[0-9]+$`)
+var (
+	// awsSuffixPatterns contains the supported AWS endpoint DNS suffixes.
+	awsSuffixPatterns = []string{"amazonaws.com", "amazonaws.com.cn", "api.aws"}
+	// awsRegionLabel recognizes regional labels following an S3 service label.
+	awsRegionLabel = regexp.MustCompile(`^[a-z]{2}(-[a-z]+)+-\d+$`)
+)
 
+// IsAWSHost determines if hostname matches native AWS S3 endpoints.
+func IsAWSHost(host string) bool {
+	h := normalizeHost(host)
+	suffix, ok := awsSuffixOf(h)
+	return ok && endsWithAWSS3Label(prefixLabels(h, suffix))
+}
+
+// isAWSS3Label recognizes S3 and S3 Express service labels.
 func isAWSS3Label(label string) bool {
 	return label == "s3" || strings.HasPrefix(label, "s3-") || strings.HasPrefix(label, "s3express-")
 }
@@ -33,11 +44,13 @@ func isAWSTailLabel(label string) bool {
 	}
 }
 
+// trimAWSTail removes region and endpoint modifiers from the end of labels.
 func trimAWSTail(labels []string) []string {
 	n := len(labels)
 	for n > 0 && isAWSTailLabel(labels[n-1]) {
 		n--
 	}
+
 	return labels[:n]
 }
 
@@ -48,6 +61,7 @@ func endsWithAWSS3Label(labels []string) bool {
 	return len(rest) > 0 && isAWSS3Label(rest[len(rest)-1])
 }
 
+// awsSuffixOf returns the matching AWS DNS suffix, if any.
 func awsSuffixOf(host string) (string, bool) {
 	idx := slices.IndexFunc(awsSuffixPatterns, func(suffix string) bool {
 		return matchesDomainOrSubdomain(host, suffix)
@@ -55,13 +69,16 @@ func awsSuffixOf(host string) (string, bool) {
 	if idx < 0 {
 		return "", false
 	}
+
 	return awsSuffixPatterns[idx], true
 }
 
+// dropBucketAlias removes the optional bucket alias from a VPCE prefix.
 func dropBucketAlias(prefix []string) []string {
 	if len(prefix) == 2 && prefix[0] == bucketAlias {
 		return prefix[1:]
 	}
+
 	return prefix
 }
 
@@ -82,28 +99,26 @@ func splitAWSS3Labels(labels []string) (prefix, tail []string, ok bool) {
 	if len(rest) < 2 || !isAWSS3Label(rest[len(rest)-1]) {
 		return nil, nil, false
 	}
+
 	return rest[:len(rest)-1], labels[len(rest):], true
 }
 
+// awsLabelsBucket extracts a bucket label while excluding VPCE service hosts.
 func awsLabelsBucket(labels []string) (string, bool) {
 	prefix, tail, ok := splitAWSS3Labels(labels)
 	if !ok || isVPCEBaseHost(prefix, tail) {
 		return "", false
 	}
+
 	return prefix[0], true
 }
 
+// awsBucketSubdomain extracts the bucket from a native AWS host.
 func awsBucketSubdomain(host string) (string, bool) {
 	suffix, ok := awsSuffixOf(host)
 	if !ok {
 		return "", false
 	}
-	return awsLabelsBucket(prefixLabels(host, suffix))
-}
 
-// IsAWSHost determines if hostname matches native AWS S3 endpoints.
-func IsAWSHost(host string) bool {
-	h := normalizeHost(host)
-	suffix, ok := awsSuffixOf(h)
-	return ok && endsWithAWSS3Label(prefixLabels(h, suffix))
+	return awsLabelsBucket(prefixLabels(host, suffix))
 }

@@ -1,8 +1,8 @@
+// This is the text that must appear at the top of source files.
+
 package provider
 
 import (
-	"context"
-	"errors"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -20,7 +20,7 @@ func TestResolveHTTPEncoding(t *testing.T) {
 }
 
 func TestNewExporter_InvalidProtocol(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	cfg := &config.Config{
 		ServiceName: "test-service",
 		Endpoint:    "localhost:4317",
@@ -31,11 +31,11 @@ func TestNewExporter_InvalidProtocol(t *testing.T) {
 	exp, err := newExporter(ctx, cfg)
 	require.Error(t, err)
 	assert.Nil(t, exp)
-	assert.True(t, errors.Is(err, config.ErrInvalidProtocol))
+	assert.ErrorIs(t, err, config.ErrInvalidProtocol)
 }
 
 func TestNewExporter_Success(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 
 	grpcCfg := &config.Config{
 		ServiceName: "grpc-svc",

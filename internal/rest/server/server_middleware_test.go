@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package server
 
 import (
@@ -13,38 +15,15 @@ import (
 )
 
 const (
-	missingPath      = "/does-not-exist"
-	problemTypeJSON  = "application/problem+json"
+	// missingPath is the unregistered route requested in the no-route test.
+	missingPath = "/does-not-exist"
+	// problemTypeJSON is the expected content type for problem responses.
+	problemTypeJSON = "application/problem+json"
+	// codeNotFoundTest is the expected problem code for an unknown route.
 	codeNotFoundTest = "NOT_FOUND"
-	codeMethodTest   = "METHOD_NOT_ALLOWED"
+	// codeMethodTest is the expected problem code for an unsupported method.
+	codeMethodTest = "METHOD_NOT_ALLOWED"
 )
-
-// newMiddlewareEngine builds an engine with default middlewares.
-func newMiddlewareEngine(t *testing.T, enableAccessLog bool) *gin.Engine {
-	t.Helper()
-	gin.SetMode(gin.TestMode)
-	cfg := DefaultConfig()
-	cfg.Mode = gin.TestMode
-	cfg.EnableAccessLog = enableAccessLog
-	srv, err := New(cfg)
-	require.NoError(t, err)
-	srv.SetupDefaultMiddlewares()
-	srv.Engine.GET("/only-get", func(c *gin.Context) {
-		c.Status(http.StatusOK)
-	})
-	return srv.Engine
-}
-
-// decodeProblem unmarshals an RFC 9457 problem body.
-func decodeProblem(
-	t *testing.T,
-	body []byte,
-) problem.PProblemDetails {
-	t.Helper()
-	var prob problem.PProblemDetails
-	require.NoError(t, json.Unmarshal(body, &prob))
-	return prob
-}
 
 // TestSetupDefaultMiddlewares_NoRoute returns RFC 9457 404.
 func TestSetupDefaultMiddlewares_NoRoute(t *testing.T) {
@@ -55,12 +34,13 @@ func TestSetupDefaultMiddlewares_NoRoute(t *testing.T) {
 	// Act
 	engine.ServeHTTP(
 		w,
-		httptest.NewRequest(http.MethodGet, missingPath, nil),
+		newBackgroundTestRequest(http.MethodGet, missingPath, nil),
 	)
 
 	// Assert
 	assert.Equal(t, http.StatusNotFound, w.Code)
 	assert.Equal(t, problemTypeJSON, w.Header().Get("Content-Type"))
+
 	prob := decodeProblem(t, w.Body.Bytes())
 	assert.Equal(t, codeNotFoundTest, prob.Code)
 }
@@ -74,12 +54,47 @@ func TestSetupDefaultMiddlewares_NoMethod(t *testing.T) {
 	// Act
 	engine.ServeHTTP(
 		w,
-		httptest.NewRequest(http.MethodPost, "/only-get", nil),
+		newBackgroundTestRequest(http.MethodPost, "/only-get", nil),
 	)
 
 	// Assert
 	assert.Equal(t, http.StatusMethodNotAllowed, w.Code)
 	assert.Equal(t, problemTypeJSON, w.Header().Get("Content-Type"))
+
 	prob := decodeProblem(t, w.Body.Bytes())
 	assert.Equal(t, codeMethodTest, prob.Code)
+}
+
+// newMiddlewareEngine builds an engine with default middlewares.
+func newMiddlewareEngine(t *testing.T, enableAccessLog bool) *gin.Engine {
+	t.Helper()
+	gin.SetMode(gin.TestMode)
+
+	cfg := DefaultConfig()
+
+	cfg.Mode = gin.TestMode
+	cfg.EnableAccessLog = enableAccessLog
+
+	srv, err := New(cfg)
+	require.NoError(t, err)
+	srv.SetupDefaultMiddlewares()
+	srv.Engine.GET("/only-get", func(c *gin.Context) {
+		c.Status(http.StatusOK)
+	})
+
+	return srv.Engine
+}
+
+// decodeProblem unmarshals an RFC 9457 problem body.
+func decodeProblem(
+	t *testing.T,
+	body []byte,
+) problem.PProblemDetails {
+	t.Helper()
+
+	var prob problem.PProblemDetails
+
+	require.NoError(t, json.Unmarshal(body, &prob))
+
+	return prob
 }

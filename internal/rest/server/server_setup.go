@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package server
 
 import (
@@ -12,10 +14,14 @@ import (
 )
 
 const (
-	codeNotFound         = "NOT_FOUND"
-	msgNotFound          = "Route not found"
+	// codeNotFound identifies the problem response for an unknown route.
+	codeNotFound = "NOT_FOUND"
+	// msgNotFound describes the problem response for an unknown route.
+	msgNotFound = "Route not found"
+	// codeMethodNotAllowed identifies a disallowed method problem response.
 	codeMethodNotAllowed = "METHOD_NOT_ALLOWED"
-	msgMethodNotAllowed  = "Method not allowed"
+	// msgMethodNotAllowed describes a disallowed method problem response.
+	msgMethodNotAllowed = "Method not allowed"
 )
 
 // defaultSkipPaths returns health paths skipped by request logger and tracer.
@@ -24,18 +30,22 @@ func defaultSkipPaths(extra ...string) []string {
 	if len(extra) > 0 {
 		skip = append(skip, extra...)
 	}
+
 	return skip
 }
 
 // resolveOTelConfig prepares OpenTelemetry config with default health skip paths.
 func (s *Server) resolveOTelConfig(extraSkipPaths ...string) *otelcfg.Config {
 	var cfg otelcfg.Config
+
 	if s.Config != nil && s.Config.OTel != nil {
 		cfg = *s.Config.OTel
 	} else {
 		cfg = *otelcfg.DefaultConfig()
 	}
+
 	cfg.SkipPaths = defaultSkipPaths(append(cfg.SkipPaths, extraSkipPaths...)...)
+
 	return &cfg
 }
 
@@ -62,10 +72,12 @@ func (s *Server) SetupMiddlewares(
 ) {
 	s.Engine.Use(otelmw.Middleware(s.resolveOTelConfig(loggerSkipPaths...)))
 	s.Engine.Use(middleware.RequestID())
+
 	if s.Config == nil || s.Config.EnableAccessLog {
 		skipPaths := defaultSkipPaths(loggerSkipPaths...)
 		s.Engine.Use(logger.WithConfig(&logger.Config{SkipPaths: skipPaths}))
 	}
+
 	s.Engine.Use(middleware.Recovery(), middleware.CORS(corsCfg))
 	attachErrorHandlers(s.Engine)
 }

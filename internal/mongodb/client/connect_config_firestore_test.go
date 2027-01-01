@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package client
 
 import (
@@ -16,8 +18,36 @@ const (
 	testFirestorePort = 27017
 )
 
+// TestConnectWithConfig_Firestore_Success verifies Firestore ping and client setup.
+func TestConnectWithConfig_Firestore_Success(t *testing.T) {
+	called, cleanup := setupMockFirestoreConfigSuccess()
+	defer cleanup()
+
+	client, err := ConnectWithConfig(t.Context(), createFirestoreTestConfig())
+	require.NoError(t, err)
+	require.NotNil(t, client)
+	assert.True(t, client.IsFirestore())
+	assert.True(t, *called)
+}
+
+// TestConnectWithConfig_Firestore_PingFailure verifies failure reporting on a Firestore ping error.
+func TestConnectWithConfig_Firestore_PingFailure(t *testing.T) {
+	exitCalled, restore := interceptExitHook()
+	defer restore()
+
+	restoreMock := setupMockPingFirestoreFailure(errors.New("simulated firestore ping failure"))
+	defer restoreMock()
+
+	client, err := ConnectWithConfig(t.Context(), createFirestoreTestConfig())
+	require.Error(t, err)
+	assert.ErrorContains(t, err, "failed to ping mongodb")
+	assert.Nil(t, client)
+	assert.True(t, *exitCalled)
+}
+
 func createFirestoreTestConfig() *config.Config {
 	cfg := config.DefaultConfig()
+
 	cfg.Host = "test-project.firestore.goog"
 	cfg.Port = testFirestorePort
 	cfg.Username = testUnreachUser
@@ -25,6 +55,7 @@ func createFirestoreTestConfig() *config.Config {
 	cfg.Database = "firestore_config_db"
 	cfg.Protocol = config.ProtocolMongoDB
 	cfg.UUIDRepresentation = config.UUIDRepresentationUnspecified
+
 	return cfg
 }
 
@@ -35,6 +66,7 @@ func setupMockPingFirestoreFailure(err error) func() {
 	cleanupProbe := SetMockProbe(func(context.Context, *Client, string) error {
 		return nil
 	})
+
 	return func() {
 		cleanupFirestore()
 		cleanupProbe()
@@ -43,6 +75,7 @@ func setupMockPingFirestoreFailure(err error) func() {
 
 func setupMockFirestoreConfigSuccess() (*bool, func()) {
 	var called bool
+
 	cleanupPing := SetMockPing(func(context.Context, *mongo.Client) error {
 		return nil
 	})
@@ -53,34 +86,10 @@ func setupMockFirestoreConfigSuccess() (*bool, func()) {
 	cleanupProbe := SetMockProbe(func(context.Context, *Client, string) error {
 		return nil
 	})
+
 	return &called, func() {
 		cleanupPing()
 		cleanupFirestore()
 		cleanupProbe()
 	}
-}
-
-func TestConnectWithConfig_Firestore_Success(t *testing.T) {
-	called, cleanup := setupMockFirestoreConfigSuccess()
-	defer cleanup()
-
-	client, err := ConnectWithConfig(context.Background(), createFirestoreTestConfig())
-	require.NoError(t, err)
-	require.NotNil(t, client)
-	assert.True(t, client.IsFirestore())
-	assert.True(t, *called)
-}
-
-func TestConnectWithConfig_Firestore_PingFailure(t *testing.T) {
-	exitCalled, restore := interceptExitHook()
-	defer restore()
-
-	restoreMock := setupMockPingFirestoreFailure(errors.New("simulated firestore ping failure"))
-	defer restoreMock()
-
-	client, err := ConnectWithConfig(context.Background(), createFirestoreTestConfig())
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), "failed to ping mongodb")
-	assert.Nil(t, client)
-	assert.True(t, *exitCalled)
 }

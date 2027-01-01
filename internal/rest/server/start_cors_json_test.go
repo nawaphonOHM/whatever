@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package server
 
 import (
@@ -9,9 +11,27 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-const jsonExpectedHeaders = "Authorization, Content-Type, X-Request-ID"
+const (
+	// jsonExpectedHeaders is the allowed header list in the JSON CORS fixture.
+	jsonExpectedHeaders = "Authorization, Content-Type, X-Request-ID"
+)
 
+// TestNewFromBluePrint_ValidJSONFixture verifies server initialization from JSON fixture.
+func TestNewFromBluePrint_ValidJSONFixture(t *testing.T) {
+	t.Setenv(envGinMode, gin.TestMode)
+	setCORSConfigurationEnv(t, "", readCORSFixture(t, "valid_cors.json"), "")
+
+	srv, err := NewFromBluePrint(createTestBlueprintWithRoute())
+	require.NoError(t, err)
+
+	assertJSONPreflights(t, srv)
+	assertJSONGETs(t, srv)
+}
+
+// assertJSONPreflights checks allowed and disallowed preflights for the JSON fixture.
 func assertJSONPreflights(t *testing.T, srv *Server) {
+	t.Helper()
+
 	appPre := executePreflight(srv, testPingPath, preflightOpts{
 		origin:  testAppOrigin,
 		method:  postMethod,
@@ -32,7 +52,10 @@ func assertJSONPreflights(t *testing.T, srv *Server) {
 	assertDisallowedCORS(t, disPre)
 }
 
+// assertJSONGETs checks CORS headers on allowed, disallowed and origin-free GETs.
 func assertJSONGETs(t *testing.T, srv *Server) {
+	t.Helper()
+
 	appGET := executeGET(srv, testPingPath, testAppOrigin)
 	assert.Equal(t, http.StatusOK, appGET.Code)
 	assertCORSHeaders(t, appGET, expectedHeaders{
@@ -48,15 +71,4 @@ func assertJSONGETs(t *testing.T, srv *Server) {
 	noOrgGET := executeGET(srv, testPingPath, "")
 	assert.Equal(t, http.StatusOK, noOrgGET.Code)
 	assertDisallowedCORS(t, noOrgGET)
-}
-
-// TestNewFromBluePrint_ValidJSONFixture verifies server initialization from JSON fixture.
-func TestNewFromBluePrint_ValidJSONFixture(t *testing.T) {
-	t.Setenv(envGinMode, gin.TestMode)
-	setCORSConfigurationEnv(t, "", readCORSFixture(t, "valid_cors.json"), "")
-	srv, err := NewFromBluePrint(createTestBlueprintWithRoute())
-	require.NoError(t, err)
-
-	assertJSONPreflights(t, srv)
-	assertJSONGETs(t, srv)
 }

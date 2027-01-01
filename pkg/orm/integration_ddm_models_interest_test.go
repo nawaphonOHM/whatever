@@ -1,5 +1,7 @@
 //go:build testcontainers
 
+// This is the text that must appear at the top of source files.
+
 package orm_test
 
 import (
@@ -9,8 +11,10 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+// newInterestMetadata describes the DDM interest table and its constraints.
 func newInterestMetadata(t *testing.T) *orm.Metadata[*Interest] {
 	t.Helper()
+
 	metadata, err := orm.NewTable(&Interest{}).
 		PrimaryKey("Year", "Month", "Day", "CreatedTime").PrimaryKeyName("interest_pk").
 		ColumnType("Value", "MONEY").ColumnType("CreatedTime", "TIME WITH TIME ZONE").
@@ -20,10 +24,14 @@ func newInterestMetadata(t *testing.T) *orm.Metadata[*Interest] {
 		ConstraintComment("valid_date", "Checks every rows are valid date and not a future date").
 		IndexWith("interest_identity_index", orm.IndexOptions{Method: "hash"}, "Identity").Build()
 	require.NoError(t, err)
+
 	return metadata
 }
 
+// newDDMModels builds metadata for all tables in the DDM fixture.
 func newDDMModels(t *testing.T) ddmModels {
+	t.Helper()
+
 	return ddmModels{
 		interestVersion: newInterestVersionMetadata(t),
 		loan:            newLoanMetadata(t),

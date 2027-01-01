@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package rest
 
 import (
@@ -15,23 +17,29 @@ import (
 )
 
 const (
-	envAPIGroup    = "OHM9996_SERVER_API_GROUP"
-	testGroupRaw   = "raw"
-	testGroupStd   = "standard"
+	// envAPIGroup names the legacy API group environment setting exercised by tests.
+	envAPIGroup = "OHM9996_SERVER_API_GROUP"
+	// testGroupRaw is the raw API group environment value.
+	testGroupRaw = "raw"
+	// testGroupStd is the standard API group environment value.
+	testGroupStd = "standard"
+	// testCustomPath is the route used in API group tests.
 	testCustomPath = "/custom"
 )
 
 // assertResponseStatus executes a GET request and asserts the HTTP status code.
 func assertResponseStatus(t *testing.T, url string, expectedStatus int) {
 	t.Helper()
-	resp, err := http.Get(url)
+
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, url, http.NoBody)
 	require.NoError(t, err)
+
+	resp, err := http.DefaultClient.Do(req)
+	require.NoError(t, err)
+
+	defer closeBody(t, resp.Body)
+
 	assert.Equal(t, expectedStatus, resp.StatusCode)
-	if _, copyErr := io.Copy(io.Discard, resp.Body); copyErr != nil {
-		t.Logf("failed to discard body: %v", copyErr)
-	}
-	assert.NoError(t, resp.Body.Close())
-	http.DefaultClient.CloseIdleConnections()
 }
 
 // assertStatusNotFound asserts GET request returns 404 Not Found.
@@ -43,28 +51,45 @@ func assertStatusNotFound(t *testing.T, url string) {
 // httpGetBody performs a GET request and returns status and body string.
 func httpGetBody(t *testing.T, url string) (int, string) {
 	t.Helper()
-	resp, err := http.Get(url)
+
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, url, http.NoBody)
 	require.NoError(t, err)
+
+	resp, err := http.DefaultClient.Do(req)
+	require.NoError(t, err)
+
 	defer func() {
-		assert.NoError(t, resp.Body.Close())
-		http.DefaultClient.CloseIdleConnections()
+		defer http.DefaultClient.CloseIdleConnections()
+
+		require.NoError(t, resp.Body.Close())
 	}()
+
 	body, err := io.ReadAll(resp.Body)
 	require.NoError(t, err)
+
 	return resp.StatusCode, string(body)
 }
 
 // httpPostBody performs a POST request and returns status and body string.
 func httpPostBody(t *testing.T, url, payload string) (int, string) {
 	t.Helper()
-	resp, err := http.Post(url, "application/json", bytes.NewBufferString(payload))
+
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodPost, url, bytes.NewBufferString(payload))
 	require.NoError(t, err)
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := http.DefaultClient.Do(req)
+	require.NoError(t, err)
+
 	defer func() {
-		assert.NoError(t, resp.Body.Close())
-		http.DefaultClient.CloseIdleConnections()
+		defer http.DefaultClient.CloseIdleConnections()
+
+		require.NoError(t, resp.Body.Close())
 	}()
+
 	body, err := io.ReadAll(resp.Body)
 	require.NoError(t, err)
+
 	return resp.StatusCode, string(body)
 }
 
@@ -72,23 +97,29 @@ func httpPostBody(t *testing.T, url, payload string) (int, string) {
 // so the test binary survives even when no StartREST listener is registered.
 func guardedSIGTERM(t *testing.T) func() {
 	t.Helper()
+
 	guard := make(chan os.Signal, 1)
 	signal.Notify(guard, syscall.SIGTERM)
 	assert.NoError(t, syscall.Kill(syscall.Getpid(), syscall.SIGTERM))
+
 	return func() { signal.Stop(guard) }
 }
 
 // cleanupTimeoutServer stops a regression server and then fails the test.
 func cleanupTimeoutServer(t *testing.T, errCh <-chan error) {
 	t.Helper()
+
 	stopGuard := guardedSIGTERM(t)
+
 	defer stopGuard()
+
 	select {
 	case err := <-errCh:
 		t.Logf("regression server exited: %v", err)
 	case <-time.After(shutdownWait):
 		t.Log("timed out waiting for regression server cleanup")
 	}
+
 	t.Fatal("StartREST did not fail fast within timeout; server may have started")
 }
 
@@ -96,13 +127,17 @@ func cleanupTimeoutServer(t *testing.T, errCh <-chan error) {
 func startRESTWithTimeout(t *testing.T, bp *BluePrint) error {
 	t.Helper()
 	setStartEnv(t, getFreePort(t))
+
 	errCh := make(chan error, 1)
+
 	go func() { errCh <- StartREST(bp) }()
+
 	select {
 	case err := <-errCh:
 		return err
 	case <-time.After(1 * time.Second):
 		cleanupTimeoutServer(t, errCh)
+
 		return nil
 	}
 }

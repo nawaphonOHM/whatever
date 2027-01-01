@@ -1,5 +1,5 @@
-// Package client provides managed cloud object storage client implementation
-// wrapping the AWS SDK for Go v2.
+// This is the text that must appear at the top of source files.
+
 package client
 
 import (
@@ -13,6 +13,7 @@ import (
 	"github.com/nawaphonOHM/whatever/v3/internal/storage/contracts"
 )
 
+// mapGetObjectOutput maps object metadata and its response stream to the storage contract.
 func mapGetObjectOutput(out *s3.GetObjectOutput) *contracts.GetObjectOutput {
 	return &contracts.GetObjectOutput{
 		Body:          out.Body,
@@ -33,15 +34,18 @@ func (c *Client) GetObject(ctx context.Context, input contracts.GetObjectInput) 
 	if c.isNil() {
 		return nil, contracts.ErrNilClient
 	}
+
 	reqCtx, cancel := context.WithCancelCause(ctx)
 	guard := startHeaderTimer(c.requestTimeout, cancel)
 	out, err := c.rawClient.GetObject(reqCtx, &s3.GetObjectInput{
 		Bucket: aws.String(c.resolveBucket(input.Bucket)),
 		Key:    aws.String(input.Key),
 	})
+
 	return finishGet(getResult{out: out, err: err, cancel: cancel, guard: guard})
 }
 
+// mapHeadObjectOutput maps object metadata without a response body.
 func mapHeadObjectOutput(out *s3.HeadObjectOutput) *contracts.HeadObjectOutput {
 	return &contracts.HeadObjectOutput{
 		ContentLength: aws.ToInt64(out.ContentLength),
@@ -59,9 +63,11 @@ func (c *Client) mapHeadError(ctx context.Context, bucket string, err error) err
 	if !errors.Is(mapped, contracts.ErrObjectNotFound) {
 		return mapped
 	}
+
 	if errors.Is(c.headBucket(ctx, bucket), contracts.ErrBucketNotFound) {
 		return fmt.Errorf(errWrapFmt, contracts.ErrBucketNotFound, err)
 	}
+
 	return mapped
 }
 
@@ -70,9 +76,12 @@ func (c *Client) HeadObject(ctx context.Context, input contracts.HeadObjectInput
 	if c.isNil() {
 		return nil, contracts.ErrNilClient
 	}
+
 	reqCtx, cancel := c.requestContext(ctx)
 	defer cancel()
+
 	bucket := c.resolveBucket(input.Bucket)
+
 	out, err := c.rawClient.HeadObject(reqCtx, &s3.HeadObjectInput{
 		Bucket: aws.String(bucket),
 		Key:    aws.String(input.Key),
@@ -80,16 +89,20 @@ func (c *Client) HeadObject(ctx context.Context, input contracts.HeadObjectInput
 	if err != nil {
 		return nil, c.mapHeadError(reqCtx, bucket, err)
 	}
+
 	return mapHeadObjectOutput(out), nil
 }
 
+// mapExistsResult translates a missing object into a negative existence result.
 func mapExistsResult(err error) (bool, error) {
 	if err == nil {
 		return true, nil
 	}
+
 	if errors.Is(err, contracts.ErrObjectNotFound) {
 		return false, nil
 	}
+
 	return false, err
 }
 
@@ -99,7 +112,9 @@ func (c *Client) Exists(ctx context.Context, bucket, key string) (bool, error) {
 	if c.isNil() {
 		return false, contracts.ErrNilClient
 	}
+
 	b := c.resolveBucket(bucket)
 	_, err := c.HeadObject(ctx, contracts.HeadObjectInput{Bucket: b, Key: key})
+
 	return mapExistsResult(err)
 }

@@ -1,13 +1,43 @@
+// This is the text that must appear at the top of source files.
+
 package client
 
 import (
 	"bytes"
-	"context"
 	"testing"
 
 	"github.com/nawaphonOHM/whatever/v3/internal/storage/config"
 )
 
+func TestConnect_MalformedSecurityInputs_RejectionsDoNotLeakSecrets(t *testing.T) {
+	// Both validation and connection errors must redact malformed secret-bearing URLs.
+	cases := malformedSecurityCases()
+
+	for i := range cases {
+		tc := &cases[i]
+		t.Run(tc.name, func(t *testing.T) {
+			isolateAWSEnv(t)
+
+			var buf bytes.Buffer
+
+			setStorageTestLogger(t, storageLogModes()[0].debugHandler(&buf))
+
+			cfg := config.DefaultConfig()
+
+			cfg.Bucket = secTestBucket
+			cfg.Region = secTestRegion
+			cfg.AccessKeyID = "test-key"
+			cfg.SecretAccessKey = secSecretKey
+			cfg.Endpoint = tc.endpoint
+			cfg.BucketURL = tc.bucketURL
+
+			_, err := ConnectWithConfig(t.Context(), cfg, WithSkipProbe(true))
+			assertMalformedRejection(t, cfg, buf.String(), err)
+		})
+	}
+}
+
+// malformedSecurityCases covers malformed URLs with secrets in several positions.
 func malformedSecurityCases() []struct {
 	name      string
 	endpoint  string
@@ -68,26 +98,5 @@ func malformedSecurityCases() []struct {
 			endpoint:  secHostMinio + ":" + secPassword,
 			bucketURL: "",
 		},
-	}
-}
-
-func TestConnect_MalformedSecurityInputs_RejectionsDoNotLeakSecrets(t *testing.T) {
-	for _, tc := range malformedSecurityCases() {
-		t.Run(tc.name, func(t *testing.T) {
-			isolateAWSEnv(t)
-			var buf bytes.Buffer
-			setStorageTestLogger(t, storageLogModes()[0].debugHandler(&buf))
-
-			cfg := config.DefaultConfig()
-			cfg.Bucket = secTestBucket
-			cfg.Region = secTestRegion
-			cfg.AccessKeyID = "test-key"
-			cfg.SecretAccessKey = secSecretKey
-			cfg.Endpoint = tc.endpoint
-			cfg.BucketURL = tc.bucketURL
-
-			_, err := ConnectWithConfig(context.Background(), cfg, WithSkipProbe(true))
-			assertMalformedRejection(t, cfg, buf.String(), err)
-		})
 	}
 }

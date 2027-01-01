@@ -1,7 +1,8 @@
+// This is the text that must appear at the top of source files.
+
 package client
 
 import (
-	"context"
 	"errors"
 	"testing"
 
@@ -16,60 +17,72 @@ const (
 	errStep4Substr = "failed to probe document in collection"
 )
 
-func assertProbeFailure(t *testing.T, err error, exitCalled *bool, substr string) {
-	t.Helper()
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), errProbePrefix)
-	assert.Contains(t, err.Error(), substr)
-	assert.True(t, *exitCalled)
-}
-
+// TestConnect_ProbeSequence_Step2_Failure verifies a collection listing error is reported.
 func TestConnect_ProbeSequence_Step2_Failure(t *testing.T) {
 	setupConnectPingEnv(t)
+
 	exitCalled, cleanupExit := setupExitCapture()
+
 	defer cleanupExit()
 
 	cleanup := setupMockPingAndProbe(errors.New(errStep2Substr + ": deadline"))
 	defer cleanup()
 
-	client, err := Connect(context.Background())
+	client, err := Connect(t.Context())
 	assert.Nil(t, client)
 	assertProbeFailure(t, err, exitCalled, errStep2Substr)
 }
 
+// TestConnect_ProbeSequence_Step3_Failure verifies a timed collection listing error is reported.
 func TestConnect_ProbeSequence_Step3_Failure(t *testing.T) {
 	setupConnectPingEnv(t)
+
 	exitCalled, cleanupExit := setupExitCapture()
+
 	defer cleanupExit()
 
 	cleanup := setupMockPingAndProbe(errors.New(errStep3Substr + ": server error"))
 	defer cleanup()
 
-	client, err := Connect(context.Background())
+	client, err := Connect(t.Context())
 	assert.Nil(t, client)
 	assertProbeFailure(t, err, exitCalled, errStep3Substr)
 }
 
+// TestConnect_ProbeSequence_Step4_Failure verifies a document probe error is reported.
 func TestConnect_ProbeSequence_Step4_Failure(t *testing.T) {
 	setupConnectPingEnv(t)
+
 	exitCalled, cleanupExit := setupExitCapture()
+
 	defer cleanupExit()
 
 	cleanup := setupMockPingAndProbe(errors.New(errStep4Substr + " \"users\": err"))
 	defer cleanup()
 
-	client, err := Connect(context.Background())
+	client, err := Connect(t.Context())
 	assert.Nil(t, client)
 	assertProbeFailure(t, err, exitCalled, errStep4Substr)
 }
 
+// TestConnect_ProbeSequence_Success verifies connection succeeds when the probe succeeds.
 func TestConnect_ProbeSequence_Success(t *testing.T) {
 	setupConnectPingEnv(t)
+
 	cleanup := setupMockPingAndProbe(nil)
+
 	defer cleanup()
 
-	client, err := Connect(context.Background())
+	client, err := Connect(t.Context())
 	require.NoError(t, err)
 	require.NotNil(t, client)
-	assert.NoError(t, client.Disconnect(context.Background()))
+	assert.NoError(t, client.Disconnect(t.Context()))
+}
+
+func assertProbeFailure(t *testing.T, err error, exitCalled *bool, substr string) {
+	t.Helper()
+	require.Error(t, err)
+	assert.ErrorContains(t, err, errProbePrefix)
+	assert.ErrorContains(t, err, substr)
+	assert.True(t, *exitCalled)
 }

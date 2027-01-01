@@ -1,64 +1,33 @@
-package config
+/*
+This is the text that must appear at the top of source files.
+*/
+
+package config_test
 
 import (
 	"os"
 	"testing"
 
+	"github.com/nawaphonOHM/whatever/v3/internal/logging/config"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-func verifyDefaultLevel(t *testing.T, cfg *Config) {
-	t.Helper()
-	lvl, err := cfg.ParsedLevel()
-	require.NoError(t, err)
-	assert.Equal(t, LevelInfo, lvl)
-
-	slvl, err := cfg.ParsedSlogLevel()
-	require.NoError(t, err)
-	assert.Equal(t, SlogLevelInfo, slvl)
-}
-
-func verifyDefaultOutput(t *testing.T, cfg *Config) {
-	t.Helper()
-	fmtEnum, err := cfg.ParsedFormat()
-	require.NoError(t, err)
-	assert.Equal(t, FormatText, fmtEnum)
-
-	out, err := cfg.ResolveOutput()
-	require.NoError(t, err)
-	assert.Equal(t, os.Stdout, out)
-}
-
-// verifyDefaultConfig asserts default configuration values.
-func verifyDefaultConfig(t *testing.T, cfg *Config) {
-	t.Helper()
-	assert.Equal(t, DefaultOutput, cfg.Output)
-	assert.Equal(t, DefaultLevel, cfg.Level)
-	assert.Equal(t, DefaultFormat, cfg.Format)
-	assert.Equal(t, DefaultAddSource, cfg.AddSource)
-	assert.Equal(t, DefaultDisableTraceCorrelation, cfg.DisableTraceCorrelation)
-	assert.Equal(t, DefaultCloudProvider, cfg.CloudProvider)
-	assert.False(t, cfg.IsGCP())
-	verifyDefaultLevel(t, cfg)
-	verifyDefaultOutput(t, cfg)
-}
-
 func TestDefaultConfig(t *testing.T) {
-	cfg := DefaultConfig()
+	cfg := config.DefaultConfig()
 	require.NotNil(t, cfg)
 	verifyDefaultConfig(t, cfg)
 	assert.NoError(t, cfg.Validate())
 }
 
 func TestSetDefaults(t *testing.T) {
-	cfg := &Config{
+	cfg := &config.Config{
 		Output:                  testStderr,
 		Level:                   "debug",
 		Format:                  testJSON,
 		AddSource:               true,
 		DisableTraceCorrelation: true,
-		CloudProvider:           CloudProviderGCP,
+		CloudProvider:           config.CloudProviderGCP,
 	}
 	cfg.SetDefaults()
 	verifyDefaultConfig(t, cfg)
@@ -67,7 +36,7 @@ func TestSetDefaults(t *testing.T) {
 func TestLoad_Defaults(t *testing.T) {
 	clearEnv(t)
 
-	cfg, err := Load()
+	cfg, err := config.Load()
 	require.NoError(t, err)
 	require.NotNil(t, cfg)
 	verifyDefaultConfig(t, cfg)
@@ -77,37 +46,77 @@ func TestLoad_InvalidFormat(t *testing.T) {
 	clearEnv(t)
 	t.Setenv(testEnvFormat, "xml")
 
-	cfg, err := Load()
+	cfg, err := config.Load()
 	require.Error(t, err)
 	assert.Nil(t, cfg)
-	assert.ErrorIs(t, err, ErrInvalidFormat)
+	assert.ErrorIs(t, err, config.ErrInvalidFormat)
 }
 
 func TestLoad_InvalidLevel(t *testing.T) {
 	clearEnv(t)
 	t.Setenv(testEnvLevel, "invalid_level")
 
-	cfg, err := Load()
+	cfg, err := config.Load()
 	require.Error(t, err)
 	assert.Nil(t, cfg)
-	assert.ErrorIs(t, err, ErrInvalidLevel)
+	assert.ErrorIs(t, err, config.ErrInvalidLevel)
 }
 
 func TestLoad_InvalidOutput(t *testing.T) {
 	clearEnv(t)
 	t.Setenv(testEnvOutput, "invalid_dest_name")
 
-	cfg, err := Load()
+	cfg, err := config.Load()
 	require.Error(t, err)
 	assert.Nil(t, cfg)
-	assert.ErrorIs(t, err, ErrInvalidOutput)
+	assert.ErrorIs(t, err, config.ErrInvalidOutput)
 }
 
 func TestLoad_InvalidTypeConversion(t *testing.T) {
 	clearEnv(t)
 	t.Setenv(testEnvAddSource, "not-a-bool")
 
-	cfg, err := Load()
+	cfg, err := config.Load()
 	require.Error(t, err)
 	assert.Nil(t, cfg)
+}
+
+// verifyDefaultLevel checks both representations of the default level.
+func verifyDefaultLevel(t *testing.T, cfg *config.Config) {
+	t.Helper()
+
+	lvl, err := cfg.ParsedLevel()
+	require.NoError(t, err)
+	assert.Equal(t, config.LevelInfo, lvl)
+
+	slvl, err := cfg.ParsedSlogLevel()
+	require.NoError(t, err)
+	assert.Equal(t, config.SlogLevelInfo, slvl)
+}
+
+// verifyDefaultOutput checks the resolved default output.
+func verifyDefaultOutput(t *testing.T, cfg *config.Config) {
+	t.Helper()
+
+	fmtEnum, err := cfg.ParsedFormat()
+	require.NoError(t, err)
+	assert.Equal(t, config.FormatText, fmtEnum)
+
+	out, err := cfg.ResolveOutput()
+	require.NoError(t, err)
+	assert.Equal(t, os.Stdout, out)
+}
+
+// verifyDefaultConfig asserts default configuration values.
+func verifyDefaultConfig(t *testing.T, cfg *config.Config) {
+	t.Helper()
+	assert.Equal(t, config.DefaultOutput, cfg.Output)
+	assert.Equal(t, config.DefaultLevel, cfg.Level)
+	assert.Equal(t, config.DefaultFormat, cfg.Format)
+	assert.Equal(t, config.DefaultAddSource, cfg.AddSource)
+	assert.Equal(t, config.DefaultDisableTraceCorrelation, cfg.DisableTraceCorrelation)
+	assert.Equal(t, config.DefaultCloudProvider, cfg.CloudProvider)
+	assert.False(t, cfg.IsGCP())
+	verifyDefaultLevel(t, cfg)
+	verifyDefaultOutput(t, cfg)
 }

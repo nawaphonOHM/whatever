@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package ddl
 
 import (
@@ -10,15 +12,21 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-type featureDDLRecord struct {
-	ID    int `db:"id"`
-	Value int `db:"value"`
-}
+type (
+	// featureDDLRecord exercises column, index, constraint, and comment metadata.
+	featureDDLRecord struct {
+		ID    int `db:"id"`
+		Value int `db:"value"`
+	}
+)
 
+// GetTableNameFor supplies a schema-qualified table name for the feature fixture.
 func (*featureDDLRecord) GetTableNameFor(reflect.Type) string { return "main.feature_records" }
 
-func buildFeatureDDLRecord(t testing.TB) *table.Metadata[*featureDDLRecord] {
-	t.Helper()
+// buildFeatureDDLRecord constructs a schema containing the supported DDL features.
+func buildFeatureDDLRecord(tb testing.TB) *table.Metadata[*featureDDLRecord] {
+	tb.Helper()
+
 	metadata, err := table.NewBuilder(&featureDDLRecord{}).
 		PrimaryKey("ID").PrimaryKeyName("feature_pk").Identity("ID", contracts.IdentityAlways).
 		Default("Value", "0").CheckConstraint("valid_value", "value > 0").
@@ -28,10 +36,12 @@ func buildFeatureDDLRecord(t testing.TB) *table.Metadata[*featureDDLRecord] {
 		Comment("feature table").ColumnComment("Value", "value column").
 		ConstraintComment("valid_value", "valid values").ConstraintComment("feature_pk", "primary key").
 		Build()
-	require.NoError(t, err)
+	require.NoError(tb, err)
+
 	return metadata
 }
 
+// matchingFeatureInfo returns catalog metadata matching the feature fixture.
 func matchingFeatureInfo() *catalog.TableInfo {
 	return &catalog.TableInfo{
 		Name: "feature_records", Schema: "main", Comment: "feature table", PrimaryKeyComment: "primary key",

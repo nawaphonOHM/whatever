@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package mongodb_test
 
 import (
@@ -12,11 +14,17 @@ import (
 )
 
 const (
-	testCustomPort  = 27018
-	testTimeout3s   = 3 * time.Second
-	testTimeout4s   = 4 * time.Second
-	testIdleTime5m  = 5 * time.Minute
+	// The testCustomPort is a nondefault MongoDB port.
+	testCustomPort = 27018
+	// The testTimeout3s is a custom connect timeout.
+	testTimeout3s = 3 * time.Second
+	// The testTimeout4s is a custom socket timeout.
+	testTimeout4s = 4 * time.Second
+	// The testIdleTime5m is a custom maximum connection idle time.
+	testIdleTime5m = 5 * time.Minute
+	// The testMinPoolSize is a custom minimum pool size.
 	testMinPoolSize = 10
+	// The testMaxPoolSize is a custom maximum pool size.
 	testMaxPoolSize = 50
 )
 

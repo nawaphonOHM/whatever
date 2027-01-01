@@ -1,3 +1,7 @@
+/*
+This is the text that must appear at the top of source files.
+*/
+
 package logger
 
 import (
@@ -9,66 +13,108 @@ import (
 	"github.com/nawaphonOHM/whatever/v3/internal/logging/core"
 )
 
-func appendContextAttrs(c *gin.Context, base []slog.Attr) []slog.Attr {
+const (
+	// errorsAttrKey identifies errors recorded by the request handler.
+	errorsAttrKey = "errors"
+	// requestIDAttrKey identifies the request correlation ID.
+	requestIDAttrKey = "request_id"
+	// methodAttrKey identifies the HTTP request method.
+	methodAttrKey = "method"
+	// pathAttrKey identifies the URL path.
+	pathAttrKey = "path"
+	// queryAttrKey identifies the raw URL query.
+	queryAttrKey = "query"
+	// statusAttrKey identifies the response status.
+	statusAttrKey = "status"
+	// latencyMSAttrKey identifies latency in milliseconds.
+	latencyMSAttrKey = "latency_ms"
+	// latencyAttrKey identifies the request duration.
+	latencyAttrKey = "latency"
+	// clientIPAttrKey identifies the client IP address.
+	clientIPAttrKey = "client_ip"
+	// userAgentAttrKey identifies the request user agent.
+	userAgentAttrKey = "user_agent"
+	// bytesOutAttrKey identifies the response size.
+	bytesOutAttrKey = "bytes_out"
+	// requestURLAttrKey identifies the request URI.
+	requestURLAttrKey = "request_url"
+	// protocolAttrKey identifies the HTTP protocol.
+	protocolAttrKey = "protocol"
+)
+
+// appendContextAttrs adds trace identifiers and request errors to the base attributes.
+func appendContextAttrs(ginCtx *gin.Context, base []slog.Attr) []slog.Attr {
 	res := append([]slog.Attr(nil), base...)
-	res = append(res, traceAttrs(c)...)
-	if len(c.Errors) > 0 {
-		res = append(res, slog.String("errors", c.Errors.String()))
+
+	res = append(res, traceAttrs(ginCtx)...)
+	if len(ginCtx.Errors) > 0 {
+		res = append(res, slog.String(errorsAttrKey, ginCtx.Errors.String()))
 	}
+
 	return res
 }
 
-func buildStandardBaseAttrs(c *gin.Context, latency time.Duration) []slog.Attr {
+// buildStandardBaseAttrs constructs attributes for the standard logging format.
+func buildStandardBaseAttrs(ginCtx *gin.Context, latency time.Duration) []slog.Attr {
 	return []slog.Attr{
-		slog.String("request_id", GetRequestID(c)),
-		slog.String("method", c.Request.Method),
-		slog.String("path", c.Request.URL.Path),
-		slog.String("query", c.Request.URL.RawQuery),
-		slog.Int("status", c.Writer.Status()),
-		slog.Int64("latency_ms", latency.Milliseconds()),
-		slog.Duration("latency", latency),
-		slog.String("client_ip", c.ClientIP()),
-		slog.String("user_agent", c.Request.UserAgent()),
-		slog.Int("bytes_out", c.Writer.Size()),
+		slog.String(requestIDAttrKey, GetRequestID(ginCtx)),
+		slog.String(methodAttrKey, ginCtx.Request.Method),
+		slog.String(pathAttrKey, ginCtx.Request.URL.Path),
+		slog.String(queryAttrKey, ginCtx.Request.URL.RawQuery),
+		slog.Int(statusAttrKey, ginCtx.Writer.Status()),
+		slog.Int64(latencyMSAttrKey, latency.Milliseconds()),
+		slog.Duration(latencyAttrKey, latency),
+		slog.String(clientIPAttrKey, ginCtx.ClientIP()),
+		slog.String(userAgentAttrKey, ginCtx.Request.UserAgent()),
+		slog.Int(bytesOutAttrKey, ginCtx.Writer.Size()),
 	}
 }
 
+// requestURL returns the request URI when a URL is available.
 func requestURL(req *http.Request) string {
 	if req == nil || req.URL == nil {
 		return ""
 	}
+
 	return req.URL.RequestURI()
 }
 
-func buildGCPBaseAttrs(c *gin.Context, latency time.Duration) []slog.Attr {
+// buildGCPBaseAttrs constructs attributes consumed by the GCP handler.
+func buildGCPBaseAttrs(ginCtx *gin.Context, latency time.Duration) []slog.Attr {
 	attrs := []slog.Attr{
-		slog.String("request_id", GetRequestID(c)),
-		slog.String("method", c.Request.Method),
-		slog.String("request_url", requestURL(c.Request)),
-		slog.Int("status", c.Writer.Status()),
-		slog.Duration("latency", latency),
-		slog.String("client_ip", c.ClientIP()),
-		slog.String("user_agent", c.Request.UserAgent()),
+		slog.String(requestIDAttrKey, GetRequestID(ginCtx)),
+		slog.String(methodAttrKey, ginCtx.Request.Method),
+		slog.String(requestURLAttrKey, requestURL(ginCtx.Request)),
+		slog.Int(statusAttrKey, ginCtx.Writer.Status()),
+		slog.Duration(latencyAttrKey, latency),
+		slog.String(clientIPAttrKey, ginCtx.ClientIP()),
+		slog.String(userAgentAttrKey, ginCtx.Request.UserAgent()),
 	}
-	if c.Writer.Size() >= 0 {
-		attrs = append(attrs, slog.Int("bytes_out", c.Writer.Size()))
+	if ginCtx.Writer.Size() >= 0 {
+		attrs = append(attrs, slog.Int(bytesOutAttrKey, ginCtx.Writer.Size()))
 	}
-	if c.Request.Proto != "" {
-		attrs = append(attrs, slog.String("protocol", c.Request.Proto))
+
+	if ginCtx.Request.Proto != "" {
+		attrs = append(attrs, slog.String(protocolAttrKey, ginCtx.Request.Proto))
 	}
+
 	return attrs
 }
 
-func selectBaseAttrs(c *gin.Context, latency time.Duration, h slog.Handler) []slog.Attr {
+// selectBaseAttrs chooses the attribute layout for the given handler.
+func selectBaseAttrs(ginCtx *gin.Context, latency time.Duration, h slog.Handler) []slog.Attr {
 	if core.IsGCPHandler(h) {
-		return buildGCPBaseAttrs(c, latency)
+		return buildGCPBaseAttrs(ginCtx, latency)
 	}
-	return buildStandardBaseAttrs(c, latency)
+
+	return buildStandardBaseAttrs(ginCtx, latency)
 }
 
-func buildLogAttrsForHandler(c *gin.Context, latency time.Duration, h slog.Handler) []slog.Attr {
-	if c == nil || c.Request == nil {
+// buildLogAttrsForHandler creates request attributes when a request is present.
+func buildLogAttrsForHandler(ginCtx *gin.Context, latency time.Duration, h slog.Handler) []slog.Attr {
+	if ginCtx == nil || ginCtx.Request == nil {
 		return nil
 	}
-	return appendContextAttrs(c, selectBaseAttrs(c, latency, h))
+
+	return appendContextAttrs(ginCtx, selectBaseAttrs(ginCtx, latency, h))
 }

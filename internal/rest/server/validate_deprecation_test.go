@@ -1,9 +1,17 @@
+// This is the text that must appear at the top of source files.
+
 package server
 
-import "github.com/nawaphonOHM/whatever/v3/internal/rest/contracts"
+import (
+	"github.com/nawaphonOHM/whatever/v3/internal/rest/contracts"
+)
 
-const deprecationValidationYear = 2024
+const (
+	// deprecationValidationYear is the year used for the deprecation date fixture.
+	deprecationValidationYear = 2024
+)
 
+// deprecationRegistration wraps a test API in an items registration.
 func deprecationRegistration(api *contracts.ExportableAPI) []*contracts.RRestAPIRegistration {
 	return []*contracts.RRestAPIRegistration{{
 		Prefix: "/items",
@@ -11,6 +19,7 @@ func deprecationRegistration(api *contracts.ExportableAPI) []*contracts.RRestAPI
 	}}
 }
 
+// validDeprecationAPI returns an API with valid default deprecation metadata.
 func validDeprecationAPI() *contracts.ExportableAPI {
 	return &contracts.ExportableAPI{
 		Path:   "/list",

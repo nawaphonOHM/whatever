@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package provider
 
 import (
@@ -12,21 +14,10 @@ import (
 	"github.com/nawaphonOHM/whatever/v3/internal/opentelemetry/config"
 )
 
-const testHalfSampleRate = 0.5
-
-func verifyActiveProvider(t *testing.T, cfg *config.Config) {
-	ctx := context.Background()
-	shutdown, err := InitTracerProvider(ctx, cfg)
-	require.NoError(t, err)
-	require.NotNil(t, shutdown)
-
-	tracer := otel.GetTracerProvider().Tracer("test-tracer")
-	assert.NotNil(t, tracer)
-
-	shutdownCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
-	defer cancel()
-	assert.NoError(t, shutdown(shutdownCtx))
-}
+const (
+	// testHalfSampleRate exercises an active provider with probabilistic sampling.
+	testHalfSampleRate = 0.5
+)
 
 func TestInitTracerProvider_ActiveGRPC(t *testing.T) {
 	cfg := &config.Config{
@@ -62,4 +53,22 @@ func TestInitTracerProvider_ActiveHTTPJSON(t *testing.T) {
 		Insecure:    true,
 	}
 	verifyActiveProvider(t, cfg)
+}
+
+// verifyActiveProvider initializes a provider, obtains a tracer, and shuts it down.
+func verifyActiveProvider(t *testing.T, cfg *config.Config) {
+	t.Helper()
+
+	ctx := t.Context()
+	shutdown, err := InitTracerProvider(ctx, cfg)
+	require.NoError(t, err)
+	require.NotNil(t, shutdown)
+
+	tracer := otel.GetTracerProvider().Tracer("test-tracer")
+	assert.NotNil(t, tracer)
+
+	shutdownCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
+	defer cancel()
+
+	assert.NoError(t, shutdown(shutdownCtx))
 }

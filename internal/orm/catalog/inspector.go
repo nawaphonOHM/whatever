@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package catalog
 
 import (
@@ -6,8 +8,10 @@ import (
 	"github.com/nawaphonOHM/whatever/v3/internal/orm/contracts/qualname"
 )
 
-// Inspector reads the live schema for a named table.
-type Inspector interface {
-	// InspectTable returns (nil, nil) when the table does not exist.
-	InspectTable(context.Context, qualname.Name) (*TableInfo, error)
-}
+type (
+	// Inspector reads the live schema for a named table.
+	Inspector interface {
+		// InspectTable returns (nil, nil) when the table does not exist.
+		InspectTable(ctx context.Context, name qualname.Name) (*TableInfo, error)
+	}
+)

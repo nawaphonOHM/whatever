@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package client
 
 import (
@@ -5,8 +7,12 @@ import (
 	"github.com/nawaphonOHM/whatever/v3/internal/storage/detector"
 )
 
-const gcsGlobalEndpoint = "https://storage.googleapis.com"
+const (
+	// gcsGlobalEndpoint is the normalized endpoint for GCS detection.
+	gcsGlobalEndpoint = "https://storage.googleapis.com"
+)
 
+// detectionCasesNonAWS covers GCS and the S3-compatible fallback.
 func detectionCasesNonAWS() []debugDetectionCase {
 	return []debugDetectionCase{
 		{

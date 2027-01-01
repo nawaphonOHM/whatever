@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package ddl
 
 import (
@@ -8,29 +10,42 @@ import (
 	"github.com/nawaphonOHM/whatever/v3/internal/orm/contracts"
 )
 
-type fakeInspector struct {
-	tables map[string]*catalog.TableInfo
-	err    error
-	calls  []string
-}
+type (
+	// fakeInspector returns configured table metadata and records inspected names.
+	fakeInspector struct {
+		tables map[string]*catalog.TableInfo
+		err    error
+		calls  []string
+	}
+)
 
-func (i *fakeInspector) InspectTable(ctx context.Context, name contracts.QualifiedName) (*catalog.TableInfo, error) {
-	if err := ctx.Err(); err != nil {
+// InspectTable checks the context before looking up a qualified table name.
+func (inspector *fakeInspector) InspectTable(ctx context.Context,
+	name contracts.QualifiedName,
+) (*catalog.TableInfo, error) {
+	err := ctx.Err()
+	if err != nil {
 		return nil, err
 	}
-	return i.inspectNamedTable(name)
+
+	return inspector.inspectNamedTable(name)
 }
 
-func (i *fakeInspector) inspectNamedTable(name contracts.QualifiedName) (*catalog.TableInfo, error) {
-	if i.err != nil {
-		return nil, i.err
+// inspectNamedTable returns the configured error or records and looks up the name.
+func (inspector *fakeInspector) inspectNamedTable(name contracts.QualifiedName) (*catalog.TableInfo, error) {
+	if inspector.err != nil {
+		return nil, inspector.err
 	}
+
 	key := name.Table
 	if name.Schema != "" {
 		key = name.Schema + "." + name.Table
 	}
-	i.calls = append(i.calls, key)
-	return i.tables[key], nil
+
+	inspector.calls = append(inspector.calls, key)
+
+	return inspector.tables[key], nil
 }
 
+// fakeInspectionError constructs the inspection failure used in tests.
 func fakeInspectionError() error { return errors.New("inspection failed") }

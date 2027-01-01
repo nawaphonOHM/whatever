@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package server
 
 import (
@@ -8,15 +10,41 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// allowedAdjacentCase describes a non-conflicting path test scenario.
-type allowedAdjacentCase struct {
-	name     string
-	group    contracts.APIGroup
-	prefix   contracts.Pathz
-	path     contracts.Pathz
-	expected string
+type (
+	// allowedAdjacentCase describes a non-conflicting path test scenario.
+	allowedAdjacentCase struct {
+		name     string
+		group    contracts.APIGroup
+		prefix   contracts.Pathz
+		path     contracts.Pathz
+		expected string
+	}
+)
+
+// TestValidateRegistrations_AllowedProbeAdjacentPaths confirms valid non-conflicting paths are accepted.
+func TestValidateRegistrations_AllowedProbeAdjacentPaths(t *testing.T) {
+	for _, tt := range allowedAdjacentCases() {
+		t.Run(tt.name, func(t *testing.T) {
+			regs := []*contracts.RRestAPIRegistration{{
+				Group:   tt.group,
+				Prefix:  tt.prefix,
+				Version: 1,
+				Apis: []*contracts.ExportableAPI{{
+					Path:    tt.path,
+					Method:  contracts.GET,
+					Handler: dummyHandler,
+				}},
+			}}
+
+			routes, err := validateRegistrations(regs)
+			require.NoError(t, err)
+			require.Len(t, routes, 1)
+			assert.Equal(t, tt.expected, routes[0].Path)
+		})
+	}
 }
 
+// allowedAdjacentCases lists paths that do not conflict with reserved probe routes.
 func allowedAdjacentCases() []*allowedAdjacentCase {
 	return []*allowedAdjacentCase{
 		{
@@ -50,28 +78,5 @@ func allowedAdjacentCases() []*allowedAdjacentCase {
 			path:     testWildcardAny,
 			expected: "/api/v1/*any",
 		},
-	}
-}
-
-// TestValidateRegistrations_AllowedProbeAdjacentPaths confirms valid non-conflicting paths are accepted.
-func TestValidateRegistrations_AllowedProbeAdjacentPaths(t *testing.T) {
-	for _, tt := range allowedAdjacentCases() {
-		t.Run(tt.name, func(t *testing.T) {
-			regs := []*contracts.RRestAPIRegistration{{
-				Group:   tt.group,
-				Prefix:  tt.prefix,
-				Version: 1,
-				Apis: []*contracts.ExportableAPI{{
-					Path:    tt.path,
-					Method:  contracts.GET,
-					Handler: dummyHandler,
-				}},
-			}}
-
-			routes, err := validateRegistrations(regs)
-			require.NoError(t, err)
-			require.Len(t, routes, 1)
-			assert.Equal(t, tt.expected, routes[0].Path)
-		})
 	}
 }

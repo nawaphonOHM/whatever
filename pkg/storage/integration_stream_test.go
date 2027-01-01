@@ -1,10 +1,11 @@
 //go:build testcontainers
 
+// This is the text that must appear at the top of source files.
+
 package storage_test
 
 import (
 	"bytes"
-	"context"
 	"io"
 	"strings"
 	"testing"
@@ -14,7 +15,10 @@ import (
 	"github.com/nawaphonOHM/whatever/v3/pkg/storage"
 )
 
-const multipartStreamSize = 8*1024*1024 + 1
+const (
+	// multipartStreamSize exceeds the multipart upload threshold by one byte.
+	multipartStreamSize = 8*1024*1024 + 1
+)
 
 func TestLocalStackStreamUploads(t *testing.T) {
 	requireSharedLocalStack(t)
@@ -32,13 +36,16 @@ func TestLocalStackStreamUploads(t *testing.T) {
 	})
 }
 
+// uploadAndVerifyLocalStackObject checks a stream upload by downloading its contents.
 func uploadAndVerifyLocalStackObject(t *testing.T, body io.Reader, want []byte) {
 	t.Helper()
+
 	key := localStackObjectKey(t, "stream")
-	_, err := sharedStorage.PutObject(context.Background(), storage.PutObjectInput{Key: key, Body: body})
+	_, err := sharedStorage.PutObject(t.Context(), storage.PutObjectInput{Key: key, Body: body})
 	require.NoError(t, err)
 	cleanupLocalStackObject(t, key)
-	object, err := sharedStorage.GetObject(context.Background(), storage.GetObjectInput{Key: key})
+
+	object, err := sharedStorage.GetObject(t.Context(), storage.GetObjectInput{Key: key})
 	require.NoError(t, err)
 	require.Equal(t, want, readAndCloseLocalStackObjectBody(t, object.Body))
 }

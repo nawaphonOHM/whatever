@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package mongodb_test
 
 import (
@@ -11,7 +13,9 @@ import (
 )
 
 const (
+	// The testFieldKey identifies the BSON field holding a nil value.
 	testFieldKey = "field"
+	// The testScoreVal is the nested numeric value used in the round-trip test.
 	testScoreVal = int32(100)
 )
 
@@ -28,6 +32,7 @@ func TestNestedBSONConstructionAndSerialization(t *testing.T) {
 		assert.Equal(t, driverExpected, encoded)
 
 		var decoded mongodb.M
+
 		err = mongodb.Unmarshal(encoded, &decoded)
 		require.NoError(t, err)
 		assert.Contains(t, decoded, "nested")
@@ -43,6 +48,7 @@ func TestNestedBSONConstructionAndSerialization(t *testing.T) {
 		assert.Equal(t, driverExpected, encoded)
 
 		var decoded mongodb.M
+
 		err = mongodb.Unmarshal(encoded, &decoded)
 		require.NoError(t, err)
 		assert.Contains(t, decoded, "items")
@@ -58,6 +64,7 @@ func TestNestedBSONConstructionAndSerialization(t *testing.T) {
 		assert.Equal(t, driverExpected, encoded)
 
 		var decoded mongodb.M
+
 		err = mongodb.Unmarshal(encoded, &decoded)
 		require.NoError(t, err)
 		assert.Contains(t, decoded, testFieldKey)
@@ -77,16 +84,19 @@ func TestNestedBSONConstructionAndSerialization(t *testing.T) {
 		require.NotEmpty(t, encoded)
 
 		var decodedDoc mongodb.D
+
 		err = mongodb.Unmarshal(encoded, &decodedDoc)
 		require.NoError(t, err)
 		assert.Equal(t, complexDoc, decodedDoc)
 
 		var driverDoc bson.D
+
 		err = bson.Unmarshal(encoded, &driverDoc)
 		require.NoError(t, err)
 		assert.Equal(t, complexDoc, driverDoc)
 
 		var decodedMap mongodb.M
+
 		err = mongodb.Unmarshal(encoded, &decodedMap)
 		require.NoError(t, err)
 		assert.Equal(t, "test-item", decodedMap["name"])

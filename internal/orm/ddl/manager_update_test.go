@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package ddl
 
 import (
@@ -9,9 +11,12 @@ import (
 )
 
 const (
+	// recordDDLStatementCount includes creation of the record table and both indexes.
 	recordDDLStatementCount = 3
-	recordDDLIndexCount     = 2
-	missingIndexDDLCount    = 1
+	// recordDDLIndexCount is the number of indexes declared on the record table.
+	recordDDLIndexCount = 2
+	// missingIndexDDLCount is the number of statements needed for one missing index.
+	missingIndexDDLCount = 1
 )
 
 func TestUpdateCreatesMissingTableAndAuditsEachStatement(t *testing.T) {
@@ -36,7 +41,9 @@ func TestUpdateOnlyWarnsForUnfixableDrift(t *testing.T) {
 
 func TestUpdateCreatesMissingIndex(t *testing.T) {
 	info := matchingRecordInfo()
+
 	info.Indexes = info.Indexes[:1]
+
 	provider := newFakeProvider(info)
 	output := runUpdate(t, provider)
 	require.Len(t, provider.executor.statements, missingIndexDDLCount)
@@ -46,7 +53,9 @@ func TestUpdateCreatesMissingIndex(t *testing.T) {
 
 func TestUpdateAddsNotNullColumnAsNullable(t *testing.T) {
 	info := matchingRecordInfo()
+
 	info.Columns = []catalog.ColumnInfo{info.Columns[0], info.Columns[2]}
+
 	provider := newFakeProvider(info)
 	output := runUpdate(t, provider)
 	require.Contains(t, provider.executor.statements[0], `ADD COLUMN IF NOT EXISTS "name" TEXT`)
@@ -56,7 +65,9 @@ func TestUpdateAddsNotNullColumnAsNullable(t *testing.T) {
 
 func TestUpdateLogsInspectionAndExecutionFailuresAsWarnings(t *testing.T) {
 	provider := newFakeProvider(nil)
+
 	provider.inspector.err = fakeInspectionError()
+
 	output := runUpdate(t, provider)
 	require.Contains(t, output, "inspection failed")
 	require.Empty(t, provider.executor.statements)
@@ -64,8 +75,10 @@ func TestUpdateLogsInspectionAndExecutionFailuresAsWarnings(t *testing.T) {
 
 func TestUpdateContinuesAfterStatementFailure(t *testing.T) {
 	provider := newFakeProvider(nil)
+
 	provider.executor.failAt = 1
 	provider.executor.failErr = errors.New("statement failed")
+
 	output := runUpdate(t, provider)
 	require.Len(t, provider.executor.statements, recordDDLStatementCount)
 	require.Equal(t, []int{1, 2, 2, 2}, provider.executor.transactionDepth)

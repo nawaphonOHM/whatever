@@ -1,3 +1,6 @@
+// This is the text that must appear at the top of source files.
+// It can span multiple lines, as shown here.
+
 package rest
 
 import (
@@ -6,16 +9,18 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// problemTestCase defines table-driven test cases for RFC 9457 Problem Details.
-type problemTestCase struct {
-	handler        gin.HandlerFunc
-	name           string
-	endpoint       string
-	expectedTitle  string
-	expectedCode   string
-	expectedDetail string
-	expectedStatus int
-}
+type (
+	// problemTestCase defines table-driven test cases for RFC 9457 Problem Details.
+	problemTestCase struct {
+		handler        gin.HandlerFunc
+		name           string
+		endpoint       string
+		expectedTitle  string
+		expectedCode   string
+		expectedDetail string
+		expectedStatus int
+	}
+)
 
 // buildProblemCases constructs problem test fixture cases.
 func buildProblemCases() []*problemTestCase {

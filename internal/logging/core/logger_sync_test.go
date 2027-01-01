@@ -1,3 +1,7 @@
+/*
+This is the text that must appear at the top of source files.
+*/
+
 package core_test
 
 import (
@@ -11,20 +15,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
-
-func restoreLoggingState(t *testing.T) {
-	t.Helper()
-	prevWriter := log.Writer()
-	prevFlags := log.Flags()
-
-	t.Cleanup(func() {
-		// Restore stdlib log settings first: ResetDefault then re-binds log to the fresh handler
-		// via slog.SetDefault instead of leaving it pointing at the closed previous logger.
-		log.SetOutput(prevWriter)
-		log.SetFlags(prevFlags)
-		core.ResetDefault()
-	})
-}
 
 func TestRestoreLoggingState_RebindsStdLogToCurrentDefault(t *testing.T) {
 	restoreLoggingState(t)
@@ -41,7 +31,7 @@ func TestRestoreLoggingState_RebindsStdLogToCurrentDefault(t *testing.T) {
 	require.NotEqual(t, stale.Handler(), slog.Default().Handler())
 	log.Print("probe after cleanup")
 	stale.Flush()
-	assert.Empty(t, buf.String(), "stdlib log must not route to the replaced logger")
+	assert.Emptyf(t, buf.String(), "stdlib log must not route to the replaced logger")
 }
 
 func TestSetDefault_SynchronizesSlogDefault(t *testing.T) {
@@ -78,7 +68,24 @@ func TestSetDefault_NilDoesNotOverwrite(t *testing.T) {
 	restoreLoggingState(t)
 
 	current := core.Default()
+
 	core.SetDefault(nil)
 	assert.Equal(t, current, core.Default())
 	assert.Equal(t, current.Handler(), slog.Default().Handler())
+}
+
+// restoreLoggingState registers cleanup for stdlib log settings and the default logger.
+func restoreLoggingState(t *testing.T) {
+	t.Helper()
+
+	prevWriter := log.Writer()
+	prevFlags := log.Flags()
+
+	t.Cleanup(func() {
+		// Restore stdlib log settings first: ResetDefault then re-binds log to the fresh handler
+		// via slog.SetDefault instead of leaving it pointing at the closed previous logger.
+		log.SetOutput(prevWriter)
+		log.SetFlags(prevFlags)
+		core.ResetDefault()
+	})
 }

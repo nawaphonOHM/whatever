@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package mongodb_test
 
 import (
@@ -14,7 +16,9 @@ import (
 )
 
 const (
-	testOverrideDB  = "override_db"
+	// The testOverrideDB names the database passed to the probe mock.
+	testOverrideDB = "override_db"
+	// The testTimeout50ms bounds connection attempts to the unreachable server.
 	testTimeout50ms = 50 * time.Millisecond
 )
 
@@ -29,8 +33,10 @@ func TestSetMockProbe_OverridesAndRestores(t *testing.T) {
 			assert.NotNil(t, ctx)
 			assert.NotNil(t, c)
 			assert.Equal(t, testOverrideDB, db)
+
 			return customErr
 		})
+
 		defer restore()
 
 		client, err := mongodb.Connect(context.Background(), mongodb.WithDatabase(testOverrideDB))
@@ -48,11 +54,14 @@ func TestSetMockProbe_OverridesAndRestores(t *testing.T) {
 		successProbeCalled := false
 		restoreSuccess := mongodb.SetMockProbe(func(ctx context.Context, c *mongodb.Client, db string) error {
 			successProbeCalled = true
+
 			assert.NotNil(t, ctx)
 			assert.NotNil(t, c)
 			assert.Equal(t, testOverrideDB, db)
+
 			return nil
 		})
+
 		defer restoreSuccess()
 
 		client, err := mongodb.Connect(context.Background(), mongodb.WithDatabase(testOverrideDB))

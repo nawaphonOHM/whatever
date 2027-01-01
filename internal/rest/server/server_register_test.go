@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package server
 
 import (
@@ -58,7 +60,9 @@ func TestServer_RegisterRoutes_RejectInvalidRegistrations(t *testing.T) {
 	t.Run("server rejects mixed group blueprint", func(t *testing.T) {
 		srv, err := New(&Config{})
 		require.NoError(t, err)
+
 		mixed := append(rawRegs(), stdRegs()...)
+
 		err = srv.RegisterRoutes(mixed)
 		require.Error(t, err)
 		assert.ErrorIs(t, err, ErrMixedAPIGroups)
@@ -67,6 +71,7 @@ func TestServer_RegisterRoutes_RejectInvalidRegistrations(t *testing.T) {
 	t.Run("server rejects invalid registration group", func(t *testing.T) {
 		srv, err := New(&Config{})
 		require.NoError(t, err)
+
 		invalidReg := []*contracts.RRestAPIRegistration{{
 			Group:  "invalid_mode",
 			Prefix: "/invalid",
@@ -76,6 +81,7 @@ func TestServer_RegisterRoutes_RejectInvalidRegistrations(t *testing.T) {
 				Handler: func(contracts.Context) contracts.Response { return testOK("ok") },
 			}},
 		}}
+
 		err = srv.RegisterRoutes(invalidReg)
 		require.Error(t, err)
 		assert.ErrorIs(t, err, ErrInvalidRegistrationGroup)
@@ -84,6 +90,7 @@ func TestServer_RegisterRoutes_RejectInvalidRegistrations(t *testing.T) {
 	t.Run("server rejects nil registration in slice", func(t *testing.T) {
 		srv, err := New(&Config{})
 		require.NoError(t, err)
+
 		err = srv.RegisterRoutes([]*contracts.RRestAPIRegistration{nil})
 		require.Error(t, err)
 		assert.ErrorIs(t, err, ErrNilRegistration)

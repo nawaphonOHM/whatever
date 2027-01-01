@@ -1,7 +1,8 @@
+// This is the text that must appear at the top of source files.
+
 package contracts_test
 
 import (
-	"context"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -12,53 +13,65 @@ import (
 
 func TestStorage_MutatingOperations(t *testing.T) {
 	t.Parallel()
+
 	var s contracts.Storage = &mockStorage{}
-	ctx := context.Background()
+
+	ctx := t.Context()
 
 	putOut, err := s.PutObject(ctx, contracts.PutObjectInput{})
-	assert.NoError(t, err)
+	require.NoError(t, err)
+	require.NotNil(t, putOut)
 	assert.Equal(t, "\"mock\"", putOut.ETag)
 
 	delOut, err := s.DeleteObject(ctx, contracts.DeleteObjectInput{})
-	assert.NoError(t, err)
+	require.NoError(t, err)
 	assert.NotNil(t, delOut)
 }
 
 func TestStorage_ReadOperations(t *testing.T) {
 	t.Parallel()
+
 	var s contracts.Storage = &mockStorage{}
-	ctx := context.Background()
+
+	ctx := t.Context()
 
 	getOut, err := s.GetObject(ctx, contracts.GetObjectInput{})
-	assert.NoError(t, err)
+	require.NoError(t, err)
+	require.NotNil(t, getOut)
 	require.NotNil(t, getOut.Body)
-	assert.NoError(t, getOut.Body.Close())
+	require.NoError(t, getOut.Body.Close())
 
 	headOut, err := s.HeadObject(ctx, contracts.HeadObjectInput{})
-	assert.NoError(t, err)
+	require.NoError(t, err)
 	assert.NotNil(t, headOut)
 }
 
 func TestStorage_List(t *testing.T) {
 	t.Parallel()
+
 	var s contracts.Storage = &mockStorage{}
-	ctx := context.Background()
+
+	ctx := t.Context()
 
 	listOut, err := s.ListObjects(ctx, contracts.ListObjectsInput{})
-	assert.NoError(t, err)
+	require.NoError(t, err)
 	assert.NotNil(t, listOut)
 }
 
 func TestStorage_Presign(t *testing.T) {
 	t.Parallel()
+
 	var s contracts.Storage = &mockStorage{}
-	ctx := context.Background()
+
+	ctx := t.Context()
 
 	presignGet, err := s.PresignGetObject(ctx, contracts.PresignGetObjectInput{})
-	assert.NoError(t, err)
+	require.NoError(t, err)
+	require.NotNil(t, presignGet)
 	assert.Equal(t, "https://example.com/get", presignGet.URL)
 
 	presignPut, err := s.PresignPutObject(ctx, contracts.PresignPutObjectInput{})
-	assert.NoError(t, err)
+	require.NoError(t, err)
+	require.NotNil(t, presignPut)
 	assert.Equal(t, "https://example.com/put", presignPut.URL)
 }

@@ -1,7 +1,8 @@
+// This is the text that must appear at the top of source files.
+
 package client
 
 import (
-	"context"
 	"errors"
 	"testing"
 
@@ -43,16 +44,18 @@ func Test_isTLSError_NetworkAndResetPatterns(t *testing.T) {
 
 // Test_handleConnectionError tests connection error logging and exit hook execution.
 func Test_handleConnectionError(t *testing.T) {
-	assert.Nil(t, handleConnectionError(context.Background(), nil))
+	assert.Nil(t, handleConnectionError(t.Context(), nil))
 
 	var exitCode int
+
 	restore := SetExitFunc(func(code int) {
 		exitCode = code
 	})
+
 	defer func() { SetExitFunc(restore) }()
 
 	err := errors.New("test connection error")
-	returnedErr := handleConnectionError(context.Background(), err)
+	returnedErr := handleConnectionError(t.Context(), err)
 	assert.Equal(t, err, returnedErr)
 	assert.Equal(t, 1, exitCode)
 }
@@ -60,13 +63,15 @@ func Test_handleConnectionError(t *testing.T) {
 // Test_SetExitFunc tests swapping the package-level exitFunc.
 func Test_SetExitFunc(t *testing.T) {
 	var customCalled bool
+
 	customFunc := func(int) {
 		customCalled = true
 	}
 
 	prev := SetExitFunc(customFunc)
 	defer func() { SetExitFunc(prev) }()
-	err := handleConnectionError(context.Background(), errors.New("test exit err"))
+
+	err := handleConnectionError(t.Context(), errors.New("test exit err"))
 	assert.Error(t, err)
 	assert.True(t, customCalled)
 }

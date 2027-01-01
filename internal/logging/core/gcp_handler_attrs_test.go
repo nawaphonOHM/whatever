@@ -1,3 +1,7 @@
+/*
+This is the text that must appear at the top of source files.
+*/
+
 package core_test
 
 import (
@@ -13,15 +17,21 @@ import (
 )
 
 const (
-	testUserSeverity  = "USER_SEVERITY"
+	// testUserSeverity is the user-supplied value for a reserved severity key.
+	testUserSeverity = "USER_SEVERITY"
+	// testUserTimestamp is the user-supplied value for a reserved timestamp key.
 	testUserTimestamp = "USER_TIMESTAMP"
-	testUserMessage   = "USER_MESSAGE"
-	testUserHTTP      = "USER_HTTP"
-	testUserID101     = 101
+	// testUserMessage is the user-supplied value for a reserved message key.
+	testUserMessage = "USER_MESSAGE"
+	// testUserHTTP is the user-supplied value for a reserved HTTP request key.
+	testUserHTTP = "USER_HTTP"
+	// testUserID101 is the user ID recorded in the audit group.
+	testUserID101 = 101
 )
 
 func TestGCPHandlerReservedKeyCollisions(t *testing.T) {
 	var buf bytes.Buffer
+
 	handler := core.NewGCPHandler(&buf, nil)
 	logger := slog.New(handler)
 
@@ -41,6 +51,7 @@ func TestGCPHandlerReservedKeyCollisions(t *testing.T) {
 
 func TestGCPHandlerWithAttrsAndGroup(t *testing.T) {
 	var buf bytes.Buffer
+
 	handler := core.NewGCPHandler(&buf, nil)
 	logger := slog.New(handler).With("service", "auth").WithGroup("audit")
 
@@ -48,13 +59,15 @@ func TestGCPHandlerWithAttrsAndGroup(t *testing.T) {
 
 	entry := parseLogMap(t, buf.Bytes())
 	assert.Equal(t, "auth", entry["service"])
+
 	auditGroup, ok := entry["audit"].(map[string]any)
 	require.True(t, ok)
-	assert.Equal(t, float64(testUserID101), auditGroup["user_id"])
+	assertJSONNumber(t, testUserID101, auditGroup["user_id"])
 }
 
 func TestGCPHandlerLevelEnabled(t *testing.T) {
 	var buf bytes.Buffer
+
 	handler := core.NewGCPHandler(&buf, &slog.HandlerOptions{Level: slog.LevelWarn})
 
 	assert.False(t, handler.Enabled(context.Background(), slog.LevelDebug))

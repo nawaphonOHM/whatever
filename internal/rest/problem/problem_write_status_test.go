@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package problem
 
 import (
@@ -10,6 +12,9 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+// TestPProblemDetails_WriteExplicitStatuses checks status codes and derived titles in responses.
+// Each case verifies both the HTTP status and the serialized problem fields.
+// Known HTTP statuses should retain their standard reason phrases as titles.
 func TestPProblemDetails_WriteExplicitStatuses(t *testing.T) {
 	testCases := []struct {
 		name          string
@@ -53,10 +58,12 @@ func TestPProblemDetails_WriteExplicitStatuses(t *testing.T) {
 		},
 	}
 
-	for _, tc := range testCases {
+	for i := range testCases {
+		tc := &testCases[i]
 		t.Run(tc.name, func(t *testing.T) {
-			gc, w := newTestContext()
-			gc.Request = httptest.NewRequest(http.MethodGet, "/explicit-status", nil)
+			gc, recorder := newTestContext()
+
+			gc.Request = httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/explicit-status", http.NoBody)
 
 			prob := &PProblemDetails{
 				Status: tc.status,
@@ -64,12 +71,13 @@ func TestPProblemDetails_WriteExplicitStatuses(t *testing.T) {
 			}
 			prob.Write(gc)
 
-			assert.Equal(t, tc.status, w.Code)
-			assert.Equal(t, MediaTypeProblemJSON, w.Header().Get(headerContentType))
+			assert.Equal(t, tc.status, recorder.Code)
+			assert.Equal(t, []string{MediaTypeProblemJSON}, recorder.Header().Values(headerContentType))
 			assert.Equal(t, tc.status, prob.Status)
 
 			var decoded PProblemDetails
-			require.NoError(t, json.Unmarshal(w.Body.Bytes(), &decoded))
+
+			require.NoError(t, json.Unmarshal(recorder.Body.Bytes(), &decoded))
 			assert.Equal(t, tc.status, decoded.Status)
 			assert.Equal(t, tc.expectedTitle, decoded.Title)
 			assert.Equal(t, DefaultProblemType, decoded.Type)

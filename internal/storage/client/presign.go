@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 // Package client provides managed cloud object storage client implementation
 // wrapping the AWS SDK for Go v2.
 package client
@@ -13,11 +15,13 @@ import (
 	"github.com/nawaphonOHM/whatever/v3/internal/storage/contracts"
 )
 
+// mapPresignedURL copies the signed headers so callers can safely retain the result.
 func mapPresignedURL(req *signer.PresignedHTTPRequest, expiry time.Duration) *contracts.PresignedURL {
 	headers := make(map[string][]string, len(req.SignedHeader))
 	for k, v := range req.SignedHeader {
 		headers[k] = append([]string(nil), v...)
 	}
+
 	return &contracts.PresignedURL{
 		Headers:   headers,
 		URL:       req.URL,
@@ -26,14 +30,17 @@ func mapPresignedURL(req *signer.PresignedHTTPRequest, expiry time.Duration) *co
 	}
 }
 
+// buildPresignPutInput includes the content type only when the caller supplied one.
 func buildPresignPutInput(bucket string, input contracts.PresignPutObjectInput) *s3.PutObjectInput {
 	params := &s3.PutObjectInput{
 		Bucket: aws.String(bucket),
 		Key:    aws.String(input.Key),
 	}
+
 	if input.ContentType != "" {
 		params.ContentType = aws.String(input.ContentType)
 	}
+
 	return params
 }
 
@@ -47,14 +54,17 @@ func (c *Client) PresignGetObject(
 	if c.isPresignNil() {
 		return nil, contracts.ErrNilClient
 	}
+
 	expiry, err := c.resolvePresignExpiry(input.ExpiresIn)
 	if err != nil {
 		return nil, err
 	}
+
 	params := &s3.GetObjectInput{
 		Bucket: aws.String(c.resolveBucket(input.Bucket)),
 		Key:    aws.String(input.Key),
 	}
+
 	return c.presign(ctx, expiry, func(reqCtx context.Context) (*signer.PresignedHTTPRequest, error) {
 		return c.presignClient.PresignGetObject(reqCtx, params, s3.WithPresignExpires(expiry))
 	})
@@ -69,16 +79,20 @@ func (c *Client) PresignPutObject(
 	if c.isPresignNil() {
 		return nil, contracts.ErrNilClient
 	}
+
 	expiry, err := c.resolvePresignExpiry(input.ExpiresIn)
 	if err != nil {
 		return nil, err
 	}
+
 	params := buildPresignPutInput(c.resolveBucket(input.Bucket), input)
+
 	return c.presign(ctx, expiry, func(reqCtx context.Context) (*signer.PresignedHTTPRequest, error) {
 		return c.presignClient.PresignPutObject(reqCtx, params, s3.WithPresignExpires(expiry))
 	})
 }
 
+// presign applies the request timeout and maps signing errors to storage errors.
 func (c *Client) presign(
 	ctx context.Context,
 	expiry time.Duration,
@@ -86,9 +100,11 @@ func (c *Client) presign(
 ) (*contracts.PresignedURL, error) {
 	reqCtx, cancel := c.requestContext(ctx)
 	defer cancel()
+
 	req, err := sign(reqCtx)
 	if err != nil {
 		return nil, mapError(err)
 	}
+
 	return mapPresignedURL(req, expiry), nil
 }

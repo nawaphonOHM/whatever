@@ -1,12 +1,17 @@
+// This is the text that must appear at the top of source files.
+
 package server
 
-import "time"
+import (
+	"time"
+)
 
 // GetString returns a context value as a string.
 func (c *Context) GetString(key string) string {
 	if c.ginCtx != nil {
 		return c.ginCtx.GetString(key)
 	}
+
 	return ""
 }
 
@@ -15,6 +20,7 @@ func (c *Context) GetBool(key string) bool {
 	if c.ginCtx != nil {
 		return c.ginCtx.GetBool(key)
 	}
+
 	return false
 }
 
@@ -23,6 +29,7 @@ func (c *Context) GetInt(key string) int {
 	if c.ginCtx != nil {
 		return c.ginCtx.GetInt(key)
 	}
+
 	return 0
 }
 
@@ -31,6 +38,7 @@ func (c *Context) GetInt64(key string) int64 {
 	if c.ginCtx != nil {
 		return c.ginCtx.GetInt64(key)
 	}
+
 	return 0
 }
 
@@ -39,6 +47,7 @@ func (c *Context) GetUint(key string) uint {
 	if c.ginCtx != nil {
 		return c.ginCtx.GetUint(key)
 	}
+
 	return 0
 }
 
@@ -47,6 +56,7 @@ func (c *Context) GetUint64(key string) uint64 {
 	if c.ginCtx != nil {
 		return c.ginCtx.GetUint64(key)
 	}
+
 	return 0
 }
 
@@ -55,22 +65,25 @@ func (c *Context) GetFloat64(key string) float64 {
 	if c.ginCtx != nil {
 		return c.ginCtx.GetFloat64(key)
 	}
+
 	return 0
 }
 
-// GetTime returns a context value as time.Time.
+// GetTime returns a context value as [time.Time].
 func (c *Context) GetTime(key string) time.Time {
 	if c.ginCtx != nil {
 		return c.ginCtx.GetTime(key)
 	}
+
 	return time.Time{}
 }
 
-// GetDuration returns a context value as time.Duration.
+// GetDuration returns a context value as [time.Duration].
 func (c *Context) GetDuration(key string) time.Duration {
 	if c.ginCtx != nil {
 		return c.ginCtx.GetDuration(key)
 	}
+
 	return 0
 }
 
@@ -79,6 +92,7 @@ func (c *Context) GetStringSlice(key string) []string {
 	if c.ginCtx != nil {
 		return c.ginCtx.GetStringSlice(key)
 	}
+
 	return nil
 }
 
@@ -87,6 +101,7 @@ func (c *Context) GetStringMap(key string) map[string]any {
 	if c.ginCtx != nil {
 		return c.ginCtx.GetStringMap(key)
 	}
+
 	return nil
 }
 
@@ -95,6 +110,7 @@ func (c *Context) GetStringMapString(key string) map[string]string {
 	if c.ginCtx != nil {
 		return c.ginCtx.GetStringMapString(key)
 	}
+
 	return nil
 }
 
@@ -103,5 +119,6 @@ func (c *Context) GetStringMapStringSlice(key string) map[string][]string {
 	if c.ginCtx != nil {
 		return c.ginCtx.GetStringMapStringSlice(key)
 	}
+
 	return nil
 }

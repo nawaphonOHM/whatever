@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 // Package middleware provides HTTP middlewares for request tracking,
 // recovery, and CORS.
 package middleware
@@ -8,15 +10,17 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// CORSConfig defines configuration options for CORS middleware.
-type CORSConfig struct {
-	MaxAge           string
-	AllowOrigins     []string
-	AllowMethods     []string
-	AllowHeaders     []string
-	ExposeHeaders    []string
-	AllowCredentials bool
-}
+type (
+	// CORSConfig defines configuration options for CORS middleware.
+	CORSConfig struct {
+		MaxAge           string
+		AllowOrigins     []string
+		AllowMethods     []string
+		AllowHeaders     []string
+		ExposeHeaders    []string
+		AllowCredentials bool
+	}
+)
 
 // DefaultCORSConfig returns a disabled CORS configuration with no allowed origins.
 func DefaultCORSConfig() *CORSConfig {
@@ -25,22 +29,27 @@ func DefaultCORSConfig() *CORSConfig {
 	}
 }
 
+// CORS returns a Cross-Origin Resource Sharing middleware.
+func CORS(cfg *CORSConfig) gin.HandlerFunc {
+	resolved := resolveCORSConfig(cfg)
+
+	return func(ctx *gin.Context) {
+		applied := setCORSHeaders(ctx, resolved)
+		if applied && ctx.Request.Method == http.MethodOptions {
+			ctx.AbortWithStatus(http.StatusNoContent)
+
+			return
+		}
+
+		ctx.Next()
+	}
+}
+
+// resolveCORSConfig supplies the disabled default when no configuration is given.
 func resolveCORSConfig(cfg *CORSConfig) *CORSConfig {
 	if cfg == nil {
 		return DefaultCORSConfig()
 	}
-	return cfg
-}
 
-// CORS returns a Cross-Origin Resource Sharing middleware.
-func CORS(cfg *CORSConfig) gin.HandlerFunc {
-	resolved := resolveCORSConfig(cfg)
-	return func(c *gin.Context) {
-		applied := setCORSHeaders(c, resolved)
-		if applied && c.Request.Method == http.MethodOptions {
-			c.AbortWithStatus(http.StatusNoContent)
-			return
-		}
-		c.Next()
-	}
+	return cfg
 }

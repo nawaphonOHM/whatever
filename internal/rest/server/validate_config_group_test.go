@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package server
 
 import (
@@ -7,20 +9,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
-
-func makeRegWithGroup(group contracts.APIGroup, prefix string) *contracts.RRestAPIRegistration {
-	return &contracts.RRestAPIRegistration{
-		Group:  group,
-		Prefix: contracts.Pathz(prefix),
-		Apis: []*contracts.ExportableAPI{{
-			Path:   "/ping",
-			Method: contracts.GET,
-			Handler: func(contracts.Context) contracts.Response {
-				return testOK("pong")
-			},
-		}},
-	}
-}
 
 // TestValidateRegistrationsWithResult_Success tests valid standard, raw, and default group registrations.
 func TestValidateRegistrationsWithResult_Success(t *testing.T) {
@@ -58,6 +46,7 @@ func TestValidateRegistrationsWithResult_Success(t *testing.T) {
 			require.NoError(t, err)
 			require.NotNil(t, res)
 			assert.Equal(t, tt.expectedGroup, res.group)
+
 			if len(tt.regs) > 0 {
 				require.NotEmpty(t, res.routes)
 				assert.Equal(t, tt.expectedPath, res.routes[0].Path)
@@ -91,4 +80,19 @@ func TestValidateRegistrationsWithResult_Errors(t *testing.T) {
 		require.ErrorIs(t, err, ErrNilRegistration)
 		assert.Nil(t, res)
 	})
+}
+
+// makeRegWithGroup creates a ping registration with the supplied group and prefix.
+func makeRegWithGroup(group contracts.APIGroup, prefix string) *contracts.RRestAPIRegistration {
+	return &contracts.RRestAPIRegistration{
+		Group:  group,
+		Prefix: contracts.Pathz(prefix),
+		Apis: []*contracts.ExportableAPI{{
+			Path:   "/ping",
+			Method: contracts.GET,
+			Handler: func(contracts.Context) contracts.Response {
+				return testOK("pong")
+			},
+		}},
+	}
 }

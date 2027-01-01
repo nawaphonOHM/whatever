@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package mongodb
 
 import (
@@ -11,36 +13,6 @@ import (
 
 	"github.com/nawaphonOHM/whatever/v3/internal/mongodb/client"
 )
-
-func setMockPingWithErr(t *testing.T, attempts *int, initialErr error) {
-	origPing := pingClient
-	origProbe := probeClient
-	t.Cleanup(func() {
-		pingClient = origPing
-		probeClient = origProbe
-	})
-	pingClient = func(context.Context, *mongo.Client) error {
-		*attempts++
-		if *attempts == 1 {
-			return initialErr
-		}
-		return nil
-	}
-	probeClient = func(context.Context, *client.Client, string) error {
-		return nil
-	}
-}
-
-func runTestingFallbackTest(t *testing.T, initialErr error) {
-	attempts := 0
-	setMockPingWithErr(t, &attempts, initialErr)
-
-	ctx := context.Background()
-	tc, err := Connect(ctx, WithTLS(false))
-	require.NoError(t, err)
-	require.NotNil(t, tc)
-	assert.Equal(t, 2, attempts)
-}
 
 func TestConnect_TLSFallback_ConnectionReset(t *testing.T) {
 	runTestingFallbackTest(t, errors.New("read tcp 127.0.0.1:443: read: connection reset by peer"))
@@ -64,6 +36,44 @@ func TestConnectURI_TLSFallback_ConnectionReset(t *testing.T) {
 
 	ctx := context.Background()
 	tc, err := ConnectURI(ctx, "mongodb://localhost:27017", WithTLS(false))
+	require.NoError(t, err)
+	require.NotNil(t, tc)
+	assert.Equal(t, 2, attempts)
+}
+
+// setMockPingWithErr fails the first ping, then succeeds on retry.
+func setMockPingWithErr(t *testing.T, attempts *int, initialErr error) {
+	t.Helper()
+
+	origPing := pingClient
+	origProbe := probeClient
+	t.Cleanup(func() {
+		pingClient = origPing
+		probeClient = origProbe
+	})
+
+	pingClient = func(context.Context, *mongo.Client) error {
+		*attempts++
+		if *attempts == 1 {
+			return initialErr
+		}
+
+		return nil
+	}
+	probeClient = func(context.Context, *client.Client, string) error {
+		return nil
+	}
+}
+
+// runTestingFallbackTest verifies that the initial error leads to a successful retry.
+func runTestingFallbackTest(t *testing.T, initialErr error) {
+	t.Helper()
+
+	attempts := 0
+	setMockPingWithErr(t, &attempts, initialErr)
+
+	ctx := context.Background()
+	tc, err := Connect(ctx, WithTLS(false))
 	require.NoError(t, err)
 	require.NotNil(t, tc)
 	assert.Equal(t, 2, attempts)

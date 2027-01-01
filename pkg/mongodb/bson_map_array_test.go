@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package mongodb_test
 
 import (
@@ -9,22 +11,6 @@ import (
 
 	"github.com/nawaphonOHM/whatever/v3/pkg/mongodb"
 )
-
-func verifyDriverMap(m bson.M) bson.M {
-	return m
-}
-
-func verifyPkgMap(m mongodb.M) mongodb.M {
-	return m
-}
-
-func verifyDriverArr(a bson.A) bson.A {
-	return a
-}
-
-func verifyPkgArr(a mongodb.A) mongodb.A {
-	return a
-}
 
 // TestBSONMapArrayAliasesInteroperability verifies assignment compatibility for M and A.
 func TestBSONMapArrayAliasesInteroperability(t *testing.T) {
@@ -45,14 +31,14 @@ func TestBSONMapArrayAliasesInteroperability(t *testing.T) {
 
 // TestNewM verifies construction and mutability of unordered BSON maps.
 func TestNewM(t *testing.T) {
-	m := mongodb.NewM()
-	require.NotNil(t, m)
-	assert.Empty(t, m)
+	doc := mongodb.NewM()
+	require.NotNil(t, doc)
+	assert.Empty(t, doc)
 
-	m["key1"] = "val1"
-	m["key2"] = 2
-	assert.Equal(t, "val1", m["key1"])
-	assert.Equal(t, 2, m["key2"])
+	doc["key1"] = "val1"
+	doc["key2"] = 2
+	assert.Equal(t, "val1", doc["key1"])
+	assert.Equal(t, 2, doc["key2"])
 }
 
 // TestNewA verifies construction of BSON arrays and element ordering.
@@ -61,7 +47,6 @@ func TestNewA(t *testing.T) {
 		arr := mongodb.NewA()
 		assert.NotNil(t, arr)
 		assert.Empty(t, arr)
-		assert.Len(t, arr, 0)
 	})
 
 	t.Run("elements preserve order", func(t *testing.T) {
@@ -72,4 +57,24 @@ func TestNewA(t *testing.T) {
 		assert.Equal(t, 1, arr[1])
 		assert.Equal(t, subDoc, arr[2])
 	})
+}
+
+// verifyDriverMap accepts the driver's map type to check alias compatibility.
+func verifyDriverMap(m bson.M) bson.M {
+	return m
+}
+
+// verifyPkgMap accepts the public map alias to check driver compatibility.
+func verifyPkgMap(m mongodb.M) mongodb.M {
+	return m
+}
+
+// verifyDriverArr accepts the driver's array type to check alias compatibility.
+func verifyDriverArr(a bson.A) bson.A {
+	return a
+}
+
+// verifyPkgArr accepts the public array alias to check driver compatibility.
+func verifyPkgArr(a mongodb.A) mongodb.A {
+	return a
 }

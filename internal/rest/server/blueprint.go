@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package server
 
 import (
@@ -8,32 +10,6 @@ import (
 	"github.com/nawaphonOHM/whatever/v3/pkg/logging"
 )
 
-func registerBlueprint(
-	srv *Server,
-	cfg *Config,
-	bp *contracts.BluePrint,
-) error {
-	corsCfg := loadCORSConfig(cfg)
-	srv.SetupMiddlewares(corsCfg)
-	return srv.RegisterRoutesWithConfig(bp.Apis(), cfg)
-}
-
-func newServerFromConfig(
-	cfg *Config,
-	bp *contracts.BluePrint,
-) (*Server, error) {
-	srv, err := New(cfg)
-	if err != nil {
-		logging.Error("failed to create REST server", "error", err)
-		return nil, err
-	}
-	if err := registerBlueprint(srv, cfg, bp); err != nil {
-		logging.Error("failed to register REST routes", "error", err)
-		return nil, err
-	}
-	return srv, nil
-}
-
 // NewFromBluePrint loads config and prepares a Server from a BluePrint.
 func NewFromBluePrint(
 	bluePrint *contracts.BluePrint,
@@ -41,15 +17,20 @@ func NewFromBluePrint(
 	decorated := callstack.DecorateFuncErr("server.NewFromBluePrint", func() (*Server, error) {
 		if bluePrint == nil {
 			logging.Error("failed to initialize REST server: blueprint is nil")
+
 			return nil, ErrNilBluePrint
 		}
+
 		logging.Info("initializing REST server from blueprint")
+
 		cfg, err := LoadConfig()
 		if err != nil {
 			return nil, err
 		}
+
 		return newServerFromConfig(cfg, bluePrint)
 	})
+
 	return decorated()
 }
 
@@ -59,9 +40,12 @@ func NewFromRegistrations(
 ) (*Server, error) {
 	decorated := callstack.DecorateFuncErr("server.NewFromRegistrations", func() (*Server, error) {
 		logging.Info("initializing REST server from registrations", "registration_count", len(registrations))
+
 		bp := contracts.NewBluePrint().WithAPIs(registrations...)
+
 		return NewFromBluePrint(bp)
 	})
+
 	return decorated()
 }
 
@@ -73,5 +57,39 @@ func StartREST(bluePrint *contracts.BluePrint) error {
 	if err != nil {
 		return err
 	}
+
 	return srv.Start(context.Background())
+}
+
+// registerBlueprint installs CORS middleware and registers the blueprint routes.
+func registerBlueprint(
+	srv *Server,
+	cfg *Config,
+	bp *contracts.BluePrint,
+) error {
+	corsCfg := loadCORSConfig(cfg)
+	srv.SetupMiddlewares(corsCfg)
+
+	return srv.RegisterRoutesWithConfig(bp.Apis(), cfg)
+}
+
+// newServerFromConfig constructs a server and installs the blueprint routes.
+func newServerFromConfig(
+	cfg *Config,
+	bp *contracts.BluePrint,
+) (*Server, error) {
+	srv, err := New(cfg)
+	if err != nil {
+		logging.Error("failed to create REST server", "error", err)
+
+		return nil, err
+	}
+
+	if registerErr := registerBlueprint(srv, cfg, bp); registerErr != nil {
+		logging.Error("failed to register REST routes", "error", registerErr)
+
+		return nil, registerErr
+	}
+
+	return srv, nil
 }

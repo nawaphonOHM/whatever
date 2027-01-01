@@ -1,3 +1,7 @@
+/*
+This is the text that must appear at the top of source files.
+*/
+
 // Package logging provides general-purpose structured logging functions
 // driven by environment variable configuration.
 package logging
@@ -10,8 +14,10 @@ import (
 	"github.com/nawaphonOHM/whatever/v3/internal/logging/core"
 )
 
-// Level represents supported logging severity levels.
-type Level = config.Level
+type (
+	// Level represents supported logging severity levels.
+	Level = config.Level
+)
 
 // Supported log level string constants.
 const (
@@ -23,6 +29,7 @@ const (
 	LevelFatal = config.LevelFatal
 )
 
+// init eagerly synchronizes the standard logger with the configured default.
 func init() {
 	core.Default()
 }
@@ -93,6 +100,7 @@ func Log(ctx context.Context, level Level, msg string, args ...any) {
 	if err != nil {
 		slogLevel = config.SlogLevelInfo
 	}
+
 	core.Log(ctx, slogLevel, msg, args...)
 }
 
@@ -102,6 +110,7 @@ func LogAttrs(ctx context.Context, level Level, msg string, attrs ...slog.Attr) 
 	if err != nil {
 		slogLevel = config.SlogLevelInfo
 	}
+
 	core.LogAttrs(ctx, slogLevel, msg, attrs...)
 }
 
@@ -111,7 +120,7 @@ func Flush() {
 }
 
 // ResetDefault resets and reinitializes the default logger from current environment variables,
-// synchronizing the standard library slog.Default() logger.
+// synchronizing the standard library [slog.Default] logger.
 func ResetDefault() {
 	core.ResetDefault()
 }

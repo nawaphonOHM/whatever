@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package server
 
 import (
@@ -8,13 +10,39 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-type allowedNonGetCase struct {
-	name     string
-	path     contracts.Pathz
-	expected string
-	method   contracts.HTTPMethod
+type (
+	// allowedNonGetCase describes an allowed non-GET route and its validated path.
+	allowedNonGetCase struct {
+		name     string
+		path     contracts.Pathz
+		expected string
+		method   contracts.HTTPMethod
+	}
+)
+
+// TestValidateRegistrations_AllowedNonGetCatchAll verifies non-GET root catch-alls and subpaths are accepted.
+func TestValidateRegistrations_AllowedNonGetCatchAll(t *testing.T) {
+	for _, tt := range allowedNonGetCases() {
+		t.Run(tt.name, func(t *testing.T) {
+			regs := []*contracts.RRestAPIRegistration{{
+				Group: contracts.APIGroupRaw,
+				Apis: []*contracts.ExportableAPI{{
+					Path:    tt.path,
+					Method:  tt.method,
+					Handler: dummyHandler,
+				}},
+			}}
+
+			routes, err := validateRegistrations(regs)
+			require.NoError(t, err)
+			require.Len(t, routes, 1)
+			assert.Equal(t, tt.expected, routes[0].Path)
+			assert.Equal(t, tt.method.GetName(), routes[0].Method)
+		})
+	}
 }
 
+// allowedNonGetCases lists non-GET catch-all and probe-adjacent routes.
 func allowedNonGetCases() []*allowedNonGetCase {
 	return []*allowedNonGetCase{
 		{
@@ -47,27 +75,5 @@ func allowedNonGetCases() []*allowedNonGetCase {
 			method:   contracts.POST,
 			expected: "/ready/webhook",
 		},
-	}
-}
-
-// TestValidateRegistrations_AllowedNonGetCatchAll verifies non-GET root catch-alls and subpaths are accepted.
-func TestValidateRegistrations_AllowedNonGetCatchAll(t *testing.T) {
-	for _, tt := range allowedNonGetCases() {
-		t.Run(tt.name, func(t *testing.T) {
-			regs := []*contracts.RRestAPIRegistration{{
-				Group: contracts.APIGroupRaw,
-				Apis: []*contracts.ExportableAPI{{
-					Path:    tt.path,
-					Method:  tt.method,
-					Handler: dummyHandler,
-				}},
-			}}
-
-			routes, err := validateRegistrations(regs)
-			require.NoError(t, err)
-			require.Len(t, routes, 1)
-			assert.Equal(t, tt.expected, routes[0].Path)
-			assert.Equal(t, tt.method.GetName(), routes[0].Method)
-		})
 	}
 }

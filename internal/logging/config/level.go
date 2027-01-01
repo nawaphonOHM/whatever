@@ -1,29 +1,43 @@
+/*
+This is the text that must appear at the top of source files.
+*/
+
 package config
 
 import (
 	"log/slog"
 )
 
-// Level represents supported logging severity levels.
-type Level string
-
-// Supported log level string constants.
-const (
-	LevelTrace Level = "TRACE"
-	LevelDebug Level = "DEBUG"
-	LevelInfo  Level = "INFO"
-	LevelWarn  Level = "WARN"
-	LevelError Level = "ERROR"
-	LevelFatal Level = "FATAL"
+type (
+	// Level represents supported logging severity levels.
+	Level string
 )
 
-// Supported custom slog.Level values.
 const (
+	// LevelTrace identifies detailed trace messages.
+	LevelTrace Level = "TRACE"
+	// LevelDebug identifies debugging messages.
+	LevelDebug Level = "DEBUG"
+	// LevelInfo identifies informational messages.
+	LevelInfo Level = "INFO"
+	// LevelWarn identifies warning messages.
+	LevelWarn Level = "WARN"
+	// LevelError identifies error messages.
+	LevelError Level = "ERROR"
+	// LevelFatal identifies fatal messages.
+	LevelFatal Level = "FATAL"
+
+	// SlogLevelTrace is the trace severity below [slog.LevelDebug].
 	SlogLevelTrace slog.Level = -8
-	SlogLevelDebug            = slog.LevelDebug // -4
-	SlogLevelInfo             = slog.LevelInfo  // 0
-	SlogLevelWarn             = slog.LevelWarn  // 4
-	SlogLevelError            = slog.LevelError // 8
+	// SlogLevelDebug is the standard debug severity.
+	SlogLevelDebug = slog.LevelDebug
+	// SlogLevelInfo is the standard informational severity.
+	SlogLevelInfo = slog.LevelInfo
+	// SlogLevelWarn is the standard warning severity.
+	SlogLevelWarn = slog.LevelWarn
+	// SlogLevelError is the standard error severity.
+	SlogLevelError = slog.LevelError
+	// SlogLevelFatal is the fatal severity above [slog.LevelError].
 	SlogLevelFatal slog.Level = 12
 )
 
@@ -32,9 +46,22 @@ func (l Level) String() string {
 	return string(l)
 }
 
-// SlogLevel converts Level to its corresponding slog.Level value.
+// SlogLevel converts Level to its corresponding [slog.Level] value.
 func (l Level) SlogLevel() (slog.Level, error) {
 	return ParseSlogLevel(string(l))
+}
+
+// LevelFromSlog maps any [slog.Level] to its canonical Level representation.
+func LevelFromSlog(level slog.Level) Level {
+	if lvl, ok := mapLowerSlogLevel(level); ok {
+		return lvl
+	}
+
+	if level < SlogLevelWarn {
+		return LevelInfo
+	}
+
+	return mapUpperSlogLevel(level)
 }
 
 // mapLowerSlogLevel maps negative slog levels to TRACE or DEBUG.
@@ -42,9 +69,11 @@ func mapLowerSlogLevel(l slog.Level) (Level, bool) {
 	if l <= SlogLevelTrace {
 		return LevelTrace, true
 	}
+
 	if l < SlogLevelInfo {
 		return LevelDebug, true
 	}
+
 	return "", false
 }
 
@@ -53,19 +82,10 @@ func mapUpperSlogLevel(l slog.Level) Level {
 	if l < SlogLevelError {
 		return LevelWarn
 	}
+
 	if l < SlogLevelFatal {
 		return LevelError
 	}
-	return LevelFatal
-}
 
-// LevelFromSlog maps any slog.Level to its canonical Level representation.
-func LevelFromSlog(l slog.Level) Level {
-	if lvl, ok := mapLowerSlogLevel(l); ok {
-		return lvl
-	}
-	if l < SlogLevelWarn {
-		return LevelInfo
-	}
-	return mapUpperSlogLevel(l)
+	return LevelFatal
 }

@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package table
 
 import (
@@ -8,23 +10,29 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-type noTagRecord struct {
-	Name string
-	ID   int `db:"id"`
-}
+type (
+	// noTagRecord has an exported field without a database tag.
+	noTagRecord struct {
+		Name string
+		ID   int `db:"id"`
+	}
+	// valueRecord implements the table interface without requiring a pointer receiver.
+	valueRecord struct {
+		ID int `db:"id"`
+	}
+	// emptyNameRecord supplies an empty table name for validation tests.
+	emptyNameRecord struct {
+		ID int `db:"id"`
+	}
+)
 
+// GetTableNameFor returns the fixture's table name.
 func (*noTagRecord) GetTableNameFor(reflect.Type) string { return "records" }
 
-type valueRecord struct {
-	ID int `db:"id"`
-}
-
+// GetTableNameFor returns the fixture's table name using a value receiver.
 func (valueRecord) GetTableNameFor(reflect.Type) string { return "records" }
 
-type emptyNameRecord struct {
-	ID int `db:"id"`
-}
-
+// GetTableNameFor returns an invalid empty table name.
 func (*emptyNameRecord) GetTableNameFor(reflect.Type) string { return "" }
 
 func TestBuildRejectsInvalidConfigurations(t *testing.T) {

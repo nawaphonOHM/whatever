@@ -1,3 +1,7 @@
+/*
+This is the text that must appear at the top of source files.
+*/
+
 package core
 
 import (
@@ -9,14 +13,6 @@ import (
 	"github.com/nawaphonOHM/whatever/v3/internal/logging/config"
 )
 
-// resolveExitFunc selects non-nil exit function or defaults to os.Exit.
-func resolveExitFunc(fn func(int)) func(int) {
-	if fn != nil {
-		return fn
-	}
-	return os.Exit
-}
-
 // NewFromConfig creates a new Logger configured from the provided Config.
 // If cfg is nil, default configuration is used.
 func NewFromConfig(cfg *config.Config) (*Logger, error) {
@@ -24,45 +20,13 @@ func NewFromConfig(cfg *config.Config) (*Logger, error) {
 	if targetCfg == nil {
 		targetCfg = config.DefaultConfig()
 	}
+
 	out, err := targetCfg.ResolveOutput()
 	if err != nil {
 		return nil, err
 	}
+
 	return newConfiguredLogger(targetCfg, out), nil
-}
-
-func newConfiguredLogger(cfg *config.Config, out io.Writer) *Logger {
-	h := BuildHandler(cfg, out, nil)
-	slogL := slog.New(h)
-	w := central.New(slogL, central.DefaultBufferSize, os.Exit)
-	w.Start()
-	return &Logger{
-		Logger:   slogL,
-		handler:  h,
-		exitFunc: os.Exit,
-		closer:   isCloserStream(out),
-		worker:   w,
-	}
-}
-
-func newFallbackLogger() *Logger {
-	h := BuildHandler(config.DefaultConfig(), os.Stdout, nil)
-	slogL := slog.New(h)
-	w := central.New(slogL, central.DefaultBufferSize, os.Exit)
-	w.Start()
-	return &Logger{
-		Logger:   slogL,
-		handler:  h,
-		exitFunc: os.Exit,
-		worker:   w,
-	}
-}
-
-func resolveConfig(cfgs []*config.Config) *config.Config {
-	if len(cfgs) > 0 && cfgs[0] != nil {
-		return cfgs[0]
-	}
-	return config.DefaultConfig()
 }
 
 // New creates a new Logger from optional config.Config pointer.
@@ -72,5 +36,55 @@ func New(cfgs ...*config.Config) *Logger {
 	if err != nil {
 		return newFallbackLogger()
 	}
+
 	return l
+}
+
+// resolveExitFunc selects a non-nil exit function or defaults to [os.Exit].
+func resolveExitFunc(fn func(int)) func(int) {
+	if fn != nil {
+		return fn
+	}
+
+	return os.Exit
+}
+
+// newConfiguredLogger starts a worker and retains a closer for non-special output streams.
+func newConfiguredLogger(cfg *config.Config, out io.Writer) *Logger {
+	handler := BuildHandler(cfg, out, nil)
+	slogL := slog.New(handler)
+	worker := central.New(slogL, central.DefaultBufferSize, os.Exit)
+	worker.Start()
+
+	return &Logger{
+		Logger:   slogL,
+		handler:  handler,
+		exitFunc: os.Exit,
+		closer:   isCloserStream(out),
+		worker:   worker,
+	}
+}
+
+// newFallbackLogger starts a logger with the default configuration and stdout output.
+func newFallbackLogger() *Logger {
+	handler := BuildHandler(config.DefaultConfig(), os.Stdout, nil)
+	slogL := slog.New(handler)
+	worker := central.New(slogL, central.DefaultBufferSize, os.Exit)
+	worker.Start()
+
+	return &Logger{
+		Logger:   slogL,
+		handler:  handler,
+		exitFunc: os.Exit,
+		worker:   worker,
+	}
+}
+
+// resolveConfig uses the first configuration if non-nil, otherwise the defaults.
+func resolveConfig(cfgs []*config.Config) *config.Config {
+	if len(cfgs) > 0 && cfgs[0] != nil {
+		return cfgs[0]
+	}
+
+	return config.DefaultConfig()
 }

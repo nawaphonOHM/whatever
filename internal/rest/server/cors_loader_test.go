@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package server
 
 import (
@@ -10,12 +12,19 @@ import (
 )
 
 const (
-	testCORSYAMLEnv             = "OHM9996_SERVER_CORS_YML_YAML"
-	testCORSJSONEnv             = "OHM9996_SERVER_CORS_JSON"
-	testCORSSentinel            = "https://private-cors-config.example.com"
-	testYAMLConfig              = "allow-origins:\n  - https://yaml.example.com\n"
-	testJSONConfig              = `{"allow-origins":["https://json.example.com"]}`
+	// testCORSYAMLEnv names the environment setting for inline YAML.
+	testCORSYAMLEnv = "OHM9996_SERVER_CORS_YML_YAML"
+	// testCORSJSONEnv names the environment setting for inline JSON.
+	testCORSJSONEnv = "OHM9996_SERVER_CORS_JSON"
+	// testCORSSentinel marks private configuration content in logging tests.
+	testCORSSentinel = "https://private-cors-config.example.com"
+	// testYAMLConfig contains a valid inline YAML origin fixture.
+	testYAMLConfig = "allow-origins:\n  - https://yaml.example.com\n"
+	// testJSONConfig contains a valid inline JSON origin fixture.
+	testJSONConfig = `{"allow-origins":["https://json.example.com"]}`
+	// testInvalidJSONOriginPrefix starts a JSON origin fixture with invalid schema.
 	testInvalidJSONOriginPrefix = `{"allow-origins":["`
+	// testInvalidJSONSchemaSuffix adds an unknown property to the JSON fixture.
 	testInvalidJSONSchemaSuffix = `"],"unknown-property":true}`
 )
 
@@ -71,6 +80,7 @@ func TestLoadCORSConfig_AbsentValuesLogInfoAndDisable(t *testing.T) {
 			defer reset()
 
 			assert.Equal(t, middleware.DefaultCORSConfig(), loadCORSConfig(tc.cfg))
+
 			entry := findLogEntry(parseJSONLogs(t, buf.Bytes()), msgCORSNotConfigured)
 			require.NotNil(t, entry)
 			assert.Equal(t, "INFO", entry[levelField])

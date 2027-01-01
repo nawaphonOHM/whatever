@@ -1,25 +1,28 @@
+// This is the text that must appear at the top of source files.
+
 package problem
 
 import (
 	"net/http"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
 )
 
 const (
+	// The testUnknownStatus has no standard HTTP status text.
 	testUnknownStatus = 999
-	testCustomCode    = "CUSTOM_ERR"
-	testValidCode     = "BAD_REQ"
-	testMultiCode     = "VALIDATION_ERROR"
-	testNotFoundCode  = "NOT_FOUND"
+	// The testCustomCode identifies a problem with an unknown status.
+	testCustomCode = "CUSTOM_ERR"
+	// The testValidCode identifies an invalid request.
+	testValidCode = "BAD_REQ"
+	// The testMultiCode identifies a problem with several details.
+	testMultiCode = "VALIDATION_ERROR"
+	// The testNotFoundCode identifies a missing resource.
+	testNotFoundCode = "NOT_FOUND"
 )
 
-func init() {
-	gin.SetMode(gin.TestMode)
-}
-
+// TestNew_SingleDetail checks that a single detail is stored directly.
 func TestNew_SingleDetail(t *testing.T) {
 	prob := New(
 		http.StatusBadRequest,
@@ -35,6 +38,7 @@ func TestNew_SingleDetail(t *testing.T) {
 	assert.Equal(t, "field 'email' is invalid", prob.Details)
 }
 
+// TestNew_MultipleDetails checks that multiple details are stored as a slice.
 func TestNew_MultipleDetails(t *testing.T) {
 	prob := New(
 		http.StatusBadRequest,
@@ -51,6 +55,7 @@ func TestNew_MultipleDetails(t *testing.T) {
 	assert.Equal(t, []any{"issue 1", "issue 2"}, prob.Details)
 }
 
+// TestNew_NoDetails checks the default fields without optional details.
 func TestNew_NoDetails(t *testing.T) {
 	prob := New(http.StatusNotFound, testNotFoundCode, "Item not found")
 	assert.Equal(t, http.StatusNotFound, prob.Status)
@@ -61,8 +66,10 @@ func TestNew_NoDetails(t *testing.T) {
 	assert.Nil(t, prob.Details)
 }
 
+// TestPProblemDetails_StatusCode covers nil, zero, and explicit statuses.
 func TestPProblemDetails_StatusCode(t *testing.T) {
 	var nilProb *PProblemDetails
+
 	assert.Equal(t, http.StatusInternalServerError, nilProb.StatusCode())
 
 	zeroProb := &PProblemDetails{}
@@ -72,9 +79,14 @@ func TestPProblemDetails_StatusCode(t *testing.T) {
 	assert.Equal(t, http.StatusTeapot, customProb.StatusCode())
 }
 
+// TestPProblemDetails_UnknownStatusTitle covers fallback status titles.
 func TestPProblemDetails_UnknownStatusTitle(t *testing.T) {
 	probCustom := New(testUnknownStatus, testCustomCode, "Unknown error status")
 	assert.Equal(t, "Error", probCustom.Title)
+
+	missingTitle := &PProblemDetails{Status: testUnknownStatus}
+	missingTitle.ensureTitle()
+	assert.Equal(t, "Error", missingTitle.Title)
 
 	probZero := &PProblemDetails{}
 	probZero.ensureTitle()

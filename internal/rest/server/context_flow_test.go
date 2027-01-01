@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package server
 
 import (
@@ -19,8 +21,9 @@ func TestContext_AbortWithResponse(t *testing.T) {
 			problem.New(http.StatusBadRequest, "INVALID", "bad input"),
 		)
 	}, func(*gin.Context) { t.Fatal("handler ran after abort") })
+
 	w := httptest.NewRecorder()
-	r.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/abort", nil))
+	r.ServeHTTP(w, newBackgroundTestRequest(http.MethodGet, "/abort", nil))
 	assert.Equal(t, testBadStatus, w.Code)
 	assert.Equal(
 		t,
@@ -35,8 +38,9 @@ func TestContext_AbortWithProblem(t *testing.T) {
 		prob := problem.New(http.StatusUnauthorized, "UNAUTH", "denied")
 		newContext(gc).AbortWithProblem(prob)
 	})
+
 	w := httptest.NewRecorder()
-	r.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/problem", nil))
+	r.ServeHTTP(w, newBackgroundTestRequest(http.MethodGet, "/problem", nil))
 	assert.Equal(t, testUnauthorized, w.Code)
 }
 
@@ -47,6 +51,7 @@ func TestContext_AbortStatusAndNext(t *testing.T) {
 		c := newContext(gc)
 		assert.False(t, c.IsAborted())
 		c.Next()
+
 		called = true
 	})
 	r.GET("/status", func(gc *gin.Context) {
@@ -54,8 +59,9 @@ func TestContext_AbortStatusAndNext(t *testing.T) {
 		c.AbortWithStatus(testBadStatus)
 		assert.True(t, c.IsAborted())
 	})
+
 	w := httptest.NewRecorder()
-	r.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/status", nil))
+	r.ServeHTTP(w, newBackgroundTestRequest(http.MethodGet, "/status", nil))
 	assert.Equal(t, testBadStatus, w.Code)
 	assert.True(t, called)
 }

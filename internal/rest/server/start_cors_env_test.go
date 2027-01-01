@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package server
 
 import (
@@ -33,6 +35,7 @@ func TestNewFromBluePrint_DefaultCORS(t *testing.T) {
 // TestNewFromBluePrint_EnvironmentYAML verifies inline YAML configuration.
 func TestNewFromBluePrint_EnvironmentYAML(t *testing.T) {
 	t.Setenv(envGinMode, gin.TestMode)
+
 	jsonPath := filepath.Join(testCORSFixtureDir, "valid_cors.json")
 	setCORSConfigurationEnv(t, readCORSFixture(t, "valid_cors.yaml"), "", jsonPath)
 
@@ -54,6 +57,7 @@ func TestNewFromBluePrint_EnvironmentYAML(t *testing.T) {
 // TestNewFromBluePrint_LegacyPathEnvironmentIsIgnored verifies legacy paths do not configure startup.
 func TestNewFromBluePrint_LegacyPathEnvironmentIsIgnored(t *testing.T) {
 	t.Setenv(envGinMode, gin.TestMode)
+
 	legacyEnvPath := filepath.Join(testCORSFixtureDir, "valid_cors.yaml")
 	setCORSConfigurationEnv(t, "", "", legacyEnvPath)
 
@@ -69,8 +73,10 @@ func TestNewFromBluePrint_LegacyPathEnvironmentIsIgnored(t *testing.T) {
 	assertDefaultCORSDisabledGET(t, srv)
 }
 
+// assertDefaultCORSDisabledGET checks that a successful GET has no CORS headers.
 func assertDefaultCORSDisabledGET(t *testing.T, srv *Server) {
 	t.Helper()
+
 	getResp := executeGET(srv, testPingPath, testAppOrigin)
 	assert.Equal(t, http.StatusOK, getResp.Code)
 	assertNoCORSHeaders(t, getResp)

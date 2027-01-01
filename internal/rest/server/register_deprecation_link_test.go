@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package server
 
 import (
@@ -13,8 +15,11 @@ import (
 )
 
 const (
+	// deprecationTestExistingLink is the link installed before the route executes.
 	deprecationTestExistingLink = `<https://example.com/previous>; rel="previous"`
-	deprecationTestLink         = "https://example.com/deprecation"
+	// deprecationTestLink is the route's deprecation documentation URL.
+	deprecationTestLink = "https://example.com/deprecation"
+	// deprecationTestExpectedLink is the expected formatted deprecation link header.
 	deprecationTestExpectedLink = `<https://example.com/deprecation>; rel="deprecation"`
 )
 
@@ -40,26 +45,49 @@ func TestRegisterRoutes_DeprecationLinkHeader(t *testing.T) {
 	}
 }
 
+func TestRegisterRoutes_UnsafeDeprecationLinkDoesNotMountRoutes(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+
+	engine := gin.New()
+	api := deprecationTestAPI(deprecationTestRoute, contracts.GET, func(contracts.Context) contracts.Response {
+		return testNoContent()
+	})
+
+	api.DeprecationLink = "https://example.com/path>\nLink: <https://attacker.example>"
+
+	err := RegisterRoutesWithVersion(engine, deprecationTestRegistration(api), "")
+	require.ErrorIs(t, err, ErrInvalidDeprecation)
+	assert.Empty(t, engine.Routes())
+}
+
+// serveDeprecationLinkResponse serves a request against the link-header fixture.
 func serveDeprecationLinkResponse(t *testing.T, date *time.Time) *httptest.ResponseRecorder {
 	t.Helper()
+
 	engine := buildDeprecationLinkEngine(t, date)
 	w := httptest.NewRecorder()
-	engine.ServeHTTP(w, httptest.NewRequest(http.MethodGet, deprecationTestPath, nil))
+	engine.ServeHTTP(w, newBackgroundTestRequest(http.MethodGet, deprecationTestPath, nil))
+
 	return w
 }
 
+// buildDeprecationLinkEngine registers the test route with a preexisting link header.
 func buildDeprecationLinkEngine(t *testing.T, date *time.Time) *gin.Engine {
 	t.Helper()
 	gin.SetMode(gin.TestMode)
+
 	engine := gin.New()
 	engine.Use(func(c *gin.Context) {
 		c.Writer.Header().Add(headerLink, deprecationTestExistingLink)
 	})
+
 	api := deprecationLinkTestAPI(date)
 	require.NoError(t, RegisterRoutesWithVersion(engine, deprecationTestRegistration(api), ""))
+
 	return engine
 }
 
+// deprecationLinkTestAPI builds an API with a link and optional deprecation date.
 func deprecationLinkTestAPI(date *time.Time) *contracts.ExportableAPI {
 	api := deprecationTestAPI(deprecationTestRoute, contracts.GET, func(contracts.Context) contracts.Response {
 		return testNoContent()
@@ -68,18 +96,8 @@ func deprecationLinkTestAPI(date *time.Time) *contracts.ExportableAPI {
 		api.IsDeprecated = true
 		api.DeprecationDate = date
 	}
-	api.DeprecationLink = deprecationTestLink
-	return api
-}
 
-func TestRegisterRoutes_UnsafeDeprecationLinkDoesNotMountRoutes(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
-	api := deprecationTestAPI(deprecationTestRoute, contracts.GET, func(contracts.Context) contracts.Response {
-		return testNoContent()
-	})
-	api.DeprecationLink = "https://example.com/path>\nLink: <https://attacker.example>"
-	err := RegisterRoutesWithVersion(engine, deprecationTestRegistration(api), "")
-	require.ErrorIs(t, err, ErrInvalidDeprecation)
-	assert.Empty(t, engine.Routes())
+	api.DeprecationLink = deprecationTestLink
+
+	return api
 }

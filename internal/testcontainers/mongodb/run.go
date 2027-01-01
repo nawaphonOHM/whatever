@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package mongodb
 
 import (
@@ -11,9 +13,11 @@ import (
 func Run(ctx context.Context, opts ...Option) (*Container, error) {
 	options := NewOptions(opts...)
 	customizers := buildCustomizers(options)
+
 	raw, err := tcmongodb.Run(ctx, options.Image, customizers...)
 	if err != nil {
 		return nil, fmt.Errorf("failed to start mongodb container: %w", err)
 	}
+
 	return NewContainer(raw, options), nil
 }

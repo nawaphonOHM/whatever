@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package mongodb_test
 
 import (
@@ -5,24 +7,6 @@ import (
 
 	"github.com/nawaphonOHM/whatever/v3/pkg/testcontainers/mongodb"
 )
-
-func verifyOptionCredentials(t *testing.T, o *mongodb.Options) {
-	if o.Username != "admin" || o.Password != "secret" {
-		t.Error("username or password mismatch")
-	}
-}
-
-func verifyOptionImageAndDb(t *testing.T, o *mongodb.Options) {
-	if o.Image != "mongo:7" || o.Database != "app" {
-		t.Error("image or database mismatch")
-	}
-}
-
-func verifyOptionReplicaAndEnv(t *testing.T, o *mongodb.Options) {
-	if o.ReplicaSet != "rs0" || o.Env["K1"] != "V1" {
-		t.Error("replica set or env mismatch")
-	}
-}
 
 func TestOptionsBuilders(t *testing.T) {
 	opts := mongodb.NewOptions(
@@ -45,7 +29,35 @@ func TestDefaultOptions(t *testing.T) {
 	if def.Image != mongodb.DefaultImage {
 		t.Errorf("unexpected image: %s", def.Image)
 	}
+
 	if def.Env == nil {
 		t.Error("expected non-nil Env map")
+	}
+}
+
+// verifyOptionCredentials checks the configured credentials.
+func verifyOptionCredentials(t *testing.T, o *mongodb.Options) {
+	t.Helper()
+
+	if o.Username != "admin" || o.Password != "secret" {
+		t.Error("username or password mismatch")
+	}
+}
+
+// verifyOptionImageAndDb checks the configured image and database.
+func verifyOptionImageAndDb(t *testing.T, o *mongodb.Options) {
+	t.Helper()
+
+	if o.Image != "mongo:7" || o.Database != "app" {
+		t.Error("image or database mismatch")
+	}
+}
+
+// verifyOptionReplicaAndEnv checks the configured replica set and environment.
+func verifyOptionReplicaAndEnv(t *testing.T, o *mongodb.Options) {
+	t.Helper()
+
+	if o.ReplicaSet != "rs0" || o.Env["K1"] != "V1" {
+		t.Error("replica set or env mismatch")
 	}
 }

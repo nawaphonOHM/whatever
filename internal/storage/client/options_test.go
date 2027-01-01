@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package client_test
 
 import (
@@ -16,6 +18,7 @@ func TestBuildS3Options_Providers(t *testing.T) {
 
 	t.Run("aws default endpoint", func(t *testing.T) {
 		t.Parallel()
+
 		cfg := &config.Config{
 			Bucket: "test-b",
 			Region: "us-west-2",
@@ -30,6 +33,7 @@ func TestBuildS3Options_Providers(t *testing.T) {
 
 	t.Run("gcs default endpoint", func(t *testing.T) {
 		t.Parallel()
+
 		cfg := &config.Config{Bucket: "test-b"}
 		opts, err := client.BuildS3Options(cfg, contracts.ProviderGCS, nil)
 		require.NoError(t, err)
@@ -41,6 +45,7 @@ func TestBuildS3Options_Providers(t *testing.T) {
 
 	t.Run("s3 compatible custom endpoint and port", func(t *testing.T) {
 		t.Parallel()
+
 		cfg := &config.Config{
 			Bucket:   "test-b",
 			Endpoint: "localhost",

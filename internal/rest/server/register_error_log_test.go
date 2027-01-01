@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package server
 
 import (
@@ -11,50 +13,18 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-const testExecutionErrText = "downstream failure"
-
-type executionFailureCase struct {
-	name string
-	msg  string
-}
-
-func executionFailureCases() []executionFailureCase {
-	return []executionFailureCase{
-		{name: "middleware", msg: msgMiddlewareFailed},
-		{name: "handler", msg: msgHandlerFailed},
+type (
+	// executionFailureCase pairs an execution stage with its expected log message.
+	executionFailureCase struct {
+		name string
+		msg  string
 	}
-}
+)
 
-func captureJSONExecutionFailure(t *testing.T, msg string) map[string]any {
-	t.Helper()
-	var buf bytes.Buffer
-	reset := core.CaptureLogs(&buf)
-	logExecutionFailure(context.Background(), msg, errors.New(testExecutionErrText))
-	reset()
-	entry := findLogEntry(parseJSONLogs(t, buf.Bytes()), msg)
-	require.NotNil(t, entry, "expected %q log entry", msg)
-	return entry
-}
-
-func captureGCPExecutionFailure(t *testing.T, msg string) map[string]any {
-	t.Helper()
-	var buf bytes.Buffer
-	reset := core.SetTestLogger(core.NewWithHandler(core.NewGCPHandler(&buf, nil)))
-	logExecutionFailure(context.Background(), msg, errors.New(testExecutionErrText))
-	reset()
-	entry := findGCPLogEntry(parseJSONLogs(t, buf.Bytes()), msg)
-	require.NotNil(t, entry, "expected %q GCP log entry", msg)
-	return entry
-}
-
-func findGCPLogEntry(entries []map[string]any, msg string) map[string]any {
-	for _, entry := range entries {
-		if entry["message"] == msg {
-			return entry
-		}
-	}
-	return nil
-}
+const (
+	// testExecutionErrText is the error message logged by execution failure tests.
+	testExecutionErrText = "downstream failure"
+)
 
 func TestExecutionFailureLog_JSONHandler(t *testing.T) {
 	for _, tc := range executionFailureCases() {
@@ -77,4 +47,57 @@ func TestExecutionFailureLog_GCPHandler(t *testing.T) {
 			assert.NotContains(t, entry, "err")
 		})
 	}
+}
+
+// executionFailureCases returns middleware and handler failure log cases.
+func executionFailureCases() []executionFailureCase {
+	return []executionFailureCase{
+		{name: "middleware", msg: msgMiddlewareFailed},
+		{name: "handler", msg: msgHandlerFailed},
+	}
+}
+
+// captureJSONExecutionFailure logs a test error and returns its JSON entry.
+func captureJSONExecutionFailure(t *testing.T, msg string) map[string]any {
+	t.Helper()
+
+	var buf bytes.Buffer
+
+	reset := core.CaptureLogs(&buf)
+
+	logExecutionFailure(context.Background(), msg, errors.New(testExecutionErrText))
+	reset()
+
+	entry := findLogEntry(parseJSONLogs(t, buf.Bytes()), msg)
+	require.NotNil(t, entry, "expected %q log entry", msg)
+
+	return entry
+}
+
+// captureGCPExecutionFailure logs a test error and returns its GCP entry.
+func captureGCPExecutionFailure(t *testing.T, msg string) map[string]any {
+	t.Helper()
+
+	var buf bytes.Buffer
+
+	reset := core.SetTestLogger(core.NewWithHandler(core.NewGCPHandler(&buf, nil)))
+
+	logExecutionFailure(context.Background(), msg, errors.New(testExecutionErrText))
+	reset()
+
+	entry := findGCPLogEntry(parseJSONLogs(t, buf.Bytes()), msg)
+	require.NotNil(t, entry, "expected %q GCP log entry", msg)
+
+	return entry
+}
+
+// findGCPLogEntry returns the first GCP log entry with the supplied message.
+func findGCPLogEntry(entries []map[string]any, msg string) map[string]any {
+	for _, entry := range entries {
+		if entry["message"] == msg {
+			return entry
+		}
+	}
+
+	return nil
 }

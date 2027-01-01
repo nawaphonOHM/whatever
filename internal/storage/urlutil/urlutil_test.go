@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package urlutil
 
 import (
@@ -7,9 +9,12 @@ import (
 )
 
 const (
+	// testLocalhost9000 is a sample schemeless endpoint.
 	testLocalhost9000 = "localhost:9000"
-	testGCSURL        = "https://storage.googleapis.com"
-	testUnparseable   = "<unparseable>"
+	// testGCSURL is a sample absolute storage URL.
+	testGCSURL = "https://storage.googleapis.com"
+	// testUnparseable is the expected placeholder for unsafe URLs.
+	testUnparseable = "<unparseable>"
 )
 
 func TestSanitizeURL_Standard(t *testing.T) {

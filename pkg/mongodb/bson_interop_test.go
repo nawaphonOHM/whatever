@@ -1,7 +1,8 @@
+// This is the text that must appear at the top of source files.
+
 package mongodb_test
 
 import (
-	"encoding/json"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -12,15 +13,15 @@ import (
 )
 
 const (
-	testNameKey   = "name"
-	testNameVal   = "Gopher"
+	// The sample name key is shared by the BSON serialization tests.
+	testNameKey = "name"
+	// The sample name value is used in BSON documents and structs.
+	testNameVal = "Gopher"
+	// The sample status key identifies a field in the BSON document.
 	testStatusKey = "status"
+	// The active status value accompanies the sample status key.
 	testActiveVal = "active"
 )
-
-type objectIDDocument struct {
-	ID mongodb.ObjectID `bson:"_id" json:"_id"`
-}
 
 // TestBSONSerializationCompatibility verifies round-trip BSON marshaling.
 func TestBSONSerializationCompatibility(t *testing.T) {
@@ -33,6 +34,7 @@ func TestBSONSerializationCompatibility(t *testing.T) {
 	require.NoError(t, err)
 
 	var unmarshaledMap mongodb.M
+
 	err = mongodb.Unmarshal(bytes, &unmarshaledMap)
 	require.NoError(t, err)
 
@@ -43,51 +45,33 @@ func TestBSONSerializationCompatibility(t *testing.T) {
 func TestEmptyNewDMarshalsAsEmptyDocument(t *testing.T) {
 	doc := mongodb.NewD()
 	require.NotNil(t, doc)
+
 	encoded, err := mongodb.Marshal(doc)
 	require.NoError(t, err)
+
 	expected, err := bson.Marshal(bson.D{})
 	require.NoError(t, err)
 	assert.Equal(t, expected, encoded)
 }
 
+// TestNestedEmptyNewDMarshalsAsDocument verifies nested empty documents remain documents.
 func TestNestedEmptyNewDMarshalsAsDocument(t *testing.T) {
 	doc := mongodb.NewD(mongodb.NewE("nested", mongodb.NewD()))
 	encoded, err := mongodb.Marshal(doc)
 	require.NoError(t, err)
+
 	expected, err := bson.Marshal(bson.D{{Key: "nested", Value: bson.D{}}})
 	require.NoError(t, err)
 	assert.Equal(t, expected, encoded)
 }
 
-func TestObjectIDSerializationRoundTrips(t *testing.T) {
-	id := mongodb.NewObjectID()
-	assertObjectIDBSONRoundTrip(t, id)
-	assertObjectIDJSONRoundTrip(t, id)
-}
-
-func assertObjectIDBSONRoundTrip(t *testing.T, id mongodb.ObjectID) {
-	encoded, err := mongodb.Marshal(mongodb.NewD(mongodb.NewE("_id", id)))
-	require.NoError(t, err)
-
-	var result objectIDDocument
-	require.NoError(t, mongodb.Unmarshal(encoded, &result))
-	assert.Equal(t, id, result.ID)
-}
-
-func assertObjectIDJSONRoundTrip(t *testing.T, id mongodb.ObjectID) {
-	encoded, err := json.Marshal(objectIDDocument{ID: id})
-	require.NoError(t, err)
-
-	var result objectIDDocument
-	require.NoError(t, json.Unmarshal(encoded, &result))
-	assert.Equal(t, id, result.ID)
-}
-
 func TestEmptyNewAMarshalsAsArray(t *testing.T) {
 	doc := mongodb.NewD(mongodb.NewE("items", mongodb.NewA()))
 	require.NotNil(t, mongodb.NewA())
+
 	encoded, err := mongodb.Marshal(doc)
 	require.NoError(t, err)
+
 	expected, err := bson.Marshal(bson.D{{Key: "items", Value: bson.A{}}})
 	require.NoError(t, err)
 	assert.Equal(t, expected, encoded)

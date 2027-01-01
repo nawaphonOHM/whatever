@@ -1,6 +1,10 @@
+// This is the text that must appear at the top of source files.
+
 package firestore
 
-import "errors"
+import (
+	"errors"
+)
 
 var (
 	// ErrNilContainer is returned when an operation is performed on a nil Container.

@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package client
 
 import (
@@ -25,25 +27,26 @@ func TestClient_Disconnect(t *testing.T) {
 	client := NewClient(rawClient, testDefaultDB)
 	require.NotNil(t, client)
 
-	ctx := context.Background()
+	ctx := t.Context()
 	assert.NoError(t, client.Disconnect(ctx))
 
 	// Second disconnect returns an error because client is disconnected
 	err = client.Disconnect(ctx)
 	require.Error(t, err)
-	assert.Contains(t, err.Error(), "disconnected")
+	assert.ErrorContains(t, err, "disconnected")
 }
 
 // TestClient_Ping_CanceledContext tests ping with a canceled context.
 func TestClient_Ping_CanceledContext(t *testing.T) {
 	rawClient, err := mongo.Connect(options.Client().ApplyURI(testMongoURI))
 	require.NoError(t, err)
+
 	defer func() {
 		assert.NoError(t, rawClient.Disconnect(context.Background()))
 	}()
 
 	client := NewClient(rawClient, testDefaultDB)
-	ctx, cancel := context.WithCancel(context.Background())
+	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
 
 	assert.ErrorIs(t, client.Ping(ctx), context.Canceled)
@@ -58,12 +61,14 @@ func TestClient_Ping_Unreachable(t *testing.T) {
 			SetTimeout(testShortDur),
 	)
 	require.NoError(t, err)
+
 	defer func() {
 		assert.NoError(t, rawClient.Disconnect(context.Background()))
 	}()
 
 	client := NewClient(rawClient, testDefaultDB)
-	ctx, cancel := context.WithTimeout(context.Background(), testContextDur)
+	ctx, cancel := context.WithTimeout(t.Context(), testContextDur)
+
 	defer cancel()
 
 	assert.Error(t, client.Ping(ctx))
@@ -73,12 +78,13 @@ func TestClient_Ping_Unreachable(t *testing.T) {
 func TestClient_Ping_Firestore_CanceledContext(t *testing.T) {
 	rawClient, err := mongo.Connect(options.Client().ApplyURI(testMongoURI))
 	require.NoError(t, err)
+
 	defer func() {
 		assert.NoError(t, rawClient.Disconnect(context.Background()))
 	}()
 
 	client := NewClient(rawClient, testDefaultDB, true)
-	ctx, cancel := context.WithCancel(context.Background())
+	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
 
 	assert.ErrorIs(t, client.Ping(ctx), context.Canceled)
@@ -93,12 +99,14 @@ func TestClient_Ping_Firestore_Unreachable(t *testing.T) {
 			SetTimeout(testShortDur),
 	)
 	require.NoError(t, err)
+
 	defer func() {
 		assert.NoError(t, rawClient.Disconnect(context.Background()))
 	}()
 
 	client := NewClient(rawClient, testDefaultDB, true)
-	ctx, cancel := context.WithTimeout(context.Background(), testContextDur)
+	ctx, cancel := context.WithTimeout(t.Context(), testContextDur)
+
 	defer cancel()
 
 	assert.Error(t, client.Ping(ctx))

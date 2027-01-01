@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package config
 
 import (
@@ -6,30 +8,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
-
-// setupCustomEnv sets custom values for OpenTelemetry environment variables.
-func setupCustomEnv(t *testing.T) {
-	t.Setenv(testEnvEnabled, "true")
-	t.Setenv(testEnvServiceName, testCustomServiceName)
-	t.Setenv(testEnvEndpoint, testCustomEndpoint)
-	t.Setenv(testEnvProtocol, ProtocolHTTPProtobuf)
-	t.Setenv(testEnvInsecure, "false")
-	t.Setenv(testEnvSampleRate, "0.75")
-	t.Setenv(testEnvSkipPaths, "/health,/ready,/metrics")
-}
-
-// verifyLoadedEnvConfig verifies fields of custom env loaded configuration.
-func verifyLoadedEnvConfig(t *testing.T, cfg *Config) {
-	assert.True(t, cfg.Enabled)
-	assert.Equal(t, testCustomServiceName, cfg.ServiceName)
-	assert.Equal(t, testCustomEndpoint, cfg.Endpoint)
-	assert.Equal(t, ProtocolHTTPProtobuf, cfg.Protocol)
-	assert.False(t, cfg.Insecure)
-	assert.Equal(t, testSampleRateHigh, cfg.SampleRate)
-	assert.Equal(t, []string{testHealthPath, testReadyPath, testMetricsPath}, cfg.SkipPaths)
-	assert.False(t, cfg.IsGRPC())
-	assert.True(t, cfg.IsHTTP())
-}
 
 // TestLoad_Defaults verifies Load parses defaults when env vars are unset or empty.
 func TestLoad_Defaults(t *testing.T) {
@@ -67,6 +45,7 @@ func TestLoad_Disabled(t *testing.T) {
 func TestLoad_InvalidTypeConversion(t *testing.T) {
 	clearEnv(t)
 	t.Setenv(testEnvSampleRate, "not-a-number")
+
 	cfg, err := Load()
 	require.Error(t, err)
 	assert.Nil(t, cfg)
@@ -76,7 +55,34 @@ func TestLoad_InvalidTypeConversion(t *testing.T) {
 func TestLoad_InvalidValidation(t *testing.T) {
 	clearEnv(t)
 	t.Setenv(testEnvProtocol, "invalid-proto")
+
 	cfg, err := Load()
 	require.Error(t, err)
 	assert.Nil(t, cfg)
+}
+
+// setupCustomEnv sets custom values for OpenTelemetry environment variables.
+func setupCustomEnv(t *testing.T) {
+	t.Helper()
+	t.Setenv(testEnvEnabled, "true")
+	t.Setenv(testEnvServiceName, testCustomServiceName)
+	t.Setenv(testEnvEndpoint, testCustomEndpoint)
+	t.Setenv(testEnvProtocol, ProtocolHTTPProtobuf)
+	t.Setenv(testEnvInsecure, "false")
+	t.Setenv(testEnvSampleRate, "0.75")
+	t.Setenv(testEnvSkipPaths, "/health,/ready,/metrics")
+}
+
+// verifyLoadedEnvConfig verifies fields of custom env loaded configuration.
+func verifyLoadedEnvConfig(t *testing.T, cfg *Config) {
+	t.Helper()
+	assert.True(t, cfg.Enabled)
+	assert.Equal(t, testCustomServiceName, cfg.ServiceName)
+	assert.Equal(t, testCustomEndpoint, cfg.Endpoint)
+	assert.Equal(t, ProtocolHTTPProtobuf, cfg.Protocol)
+	assert.False(t, cfg.Insecure)
+	assert.Equal(t, testSampleRateHigh, cfg.SampleRate)
+	assert.Equal(t, []string{testHealthPath, testReadyPath, testMetricsPath}, cfg.SkipPaths)
+	assert.False(t, cfg.IsGRPC())
+	assert.True(t, cfg.IsHTTP())
 }

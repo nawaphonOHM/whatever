@@ -1,17 +1,28 @@
+// This is the text that must appear at the top of source files.
+
 package server
 
-import "testing"
-
-const (
-	envTrue          = "true"
-	envFalse         = "false"
-	overridePort     = 9090
-	overrideBodySize = 67108864
-	overrideHeaders  = 2097152
+import (
+	"testing"
 )
 
+const (
+	// envTrue is the true boolean value used by environment overrides.
+	envTrue = "true"
+	// envFalse is the false boolean value used by environment overrides.
+	envFalse = "false"
+	// overridePort is the port set by the environment override fixture.
+	overridePort = 9090
+	// overrideBodySize is the body limit set by the environment override fixture.
+	overrideBodySize = 67108864
+	// overrideHeaders is the header byte limit set by the environment override fixture.
+	overrideHeaders = 2097152
+)
+
+// setServerConfigOverrides installs the environment values used by override tests.
 func setServerConfigOverrides(t *testing.T) {
 	t.Helper()
+
 	values := map[string]string{
 		"OHM9996_SERVER_HOST":                      "127.0.0.1",
 		"OHM9996_SERVER_PORT":                      "9090",

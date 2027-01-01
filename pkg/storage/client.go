@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 // Package storage provides the public entrypoint and abstract contract
 // for cloud object storage operations across AWS S3 and S3-compatible providers.
 package storage
@@ -12,17 +14,19 @@ import (
 	"github.com/nawaphonOHM/whatever/v3/internal/storage/config"
 )
 
-// Client wraps the official AWS S3 client and provides unified cloud object storage operations.
-type Client = client.Client
+type (
+	// Client wraps the official AWS S3 client and provides unified cloud object storage operations.
+	Client = client.Client
+	// Option defines a functional option for customizing storage client options.
+	Option = client.Option
+	// Config encapsulates object storage configuration parameters.
+	Config = config.Config
+)
 
-// Compile-time assertion that Client implements Storage.
-var _ Storage = (*Client)(nil)
-
-// Option defines a functional option for customizing storage client options.
-type Option = client.Option
-
-// Config encapsulates object storage configuration parameters.
-type Config = config.Config
+var (
+	// Compile-time assertion that Client implements Storage.
+	_ Storage = (*Client)(nil)
+)
 
 // DefaultConfig returns storage configuration populated with standard defaults.
 func DefaultConfig() *Config {

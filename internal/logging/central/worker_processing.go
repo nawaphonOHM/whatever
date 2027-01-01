@@ -1,3 +1,5 @@
+/* This is the text that must appear at the top of source files. */
+
 package central
 
 import (
@@ -6,81 +8,101 @@ import (
 )
 
 // processEvent formats and dispatches a single LogEvent to slog.
-func (w *Worker) processEvent(event *LogEvent) {
+func (wk *Worker) processEvent(event *LogEvent) {
 	if event == nil {
 		return
 	}
+
 	if event.flushCh != nil {
 		close(event.flushCh)
+
 		return
 	}
+
 	ctx := eventContext(event.Ctx)
 	attrs := eventAttrs(event)
-	targetLogger := w.eventLogger(event.Logger)
+	targetLogger := wk.eventLogger(event.Logger)
 	targetLogger.LogAttrs(ctx, event.Level, event.Message, attrs...)
-	w.handleExitEvent(ctx, event, targetLogger)
+	wk.handleExitEvent(ctx, event, targetLogger)
 }
 
-func (w *Worker) handleExitEvent(ctx context.Context, event *LogEvent, logger *slog.Logger) {
+// handleExitEvent ignores nil events and dispatches exit requests.
+func (wk *Worker) handleExitEvent(ctx context.Context, event *LogEvent, logger *slog.Logger) {
 	if event == nil {
 		return
 	}
-	w.dispatchExit(ctx, event, logger)
+
+	wk.dispatchExit(ctx, event, logger)
 }
 
-func (w *Worker) dispatchExit(ctx context.Context, event *LogEvent, logger *slog.Logger) {
+// dispatchExit selects the appropriate exit procedure for an event.
+func (wk *Worker) dispatchExit(ctx context.Context, event *LogEvent, logger *slog.Logger) {
 	if event.ExitFlag == ExitAbnormal {
-		w.handleAbnormalExit(ctx, event, logger)
+		wk.handleAbnormalExit(ctx, event, logger)
+
 		return
 	}
+
 	if event.ExitFlag == ExitGraceful {
-		w.handleGracefulExit()
+		wk.handleGracefulExit()
 	}
 }
 
-func (w *Worker) handleAbnormalExit(ctx context.Context, event *LogEvent, logger *slog.Logger) {
+// handleAbnormalExit logs the stack and drains the queue before invoking exit.
+func (wk *Worker) handleAbnormalExit(ctx context.Context, event *LogEvent, logger *slog.Logger) {
 	logAbnormalStack(ctx, event, logger)
-	flushes := w.drainChannel()
-	w.invokeExit(1)
+
+	flushes := wk.drainChannel()
+	wk.invokeExit(1)
 	closeFlushChannels(flushes)
 }
 
-func (w *Worker) handleGracefulExit() {
-	flushes := w.drainChannel()
-	w.invokeExit(0)
+// handleGracefulExit drains the queue before invoking exit.
+func (wk *Worker) handleGracefulExit() {
+	flushes := wk.drainChannel()
+	wk.invokeExit(0)
 	closeFlushChannels(flushes)
 }
 
-func (w *Worker) drainChannel() []chan struct{} {
+// drainChannel processes queued events and collects pending flush signals.
+func (wk *Worker) drainChannel() []chan struct{} {
 	var flushes []chan struct{}
+
 	for {
-		ev, ok := w.nextQueuedEvent()
+		ev, ok := wk.nextQueuedEvent()
 		if !ok {
 			return flushes
 		}
-		flushes = w.appendFlush(flushes, ev)
+
+		flushes = wk.appendFlush(flushes, ev)
 	}
 }
 
-func (w *Worker) appendFlush(flushes []chan struct{}, event *LogEvent) []chan struct{} {
+// appendFlush collects a flush signal or processes a regular event.
+func (wk *Worker) appendFlush(flushes []chan struct{}, event *LogEvent) []chan struct{} {
 	if event == nil {
 		return flushes
 	}
+
 	if event.flushCh != nil {
 		return append(flushes, event.flushCh)
 	}
-	w.processEvent(event)
+
+	wk.processEvent(event)
+
 	return flushes
 }
 
+// closeFlushChannels releases callers waiting for drained flush events.
 func closeFlushChannels(flushes []chan struct{}) {
 	for _, flushCh := range flushes {
 		close(flushCh)
 	}
 }
 
-func (w *Worker) invokeExit(code int) {
-	if exitFunc := w.ExitFunc(); exitFunc != nil {
+// invokeExit invokes the currently configured exit function.
+func (wk *Worker) invokeExit(code int) {
+	if exitFunc := wk.ExitFunc(); exitFunc != nil {
 		exitFunc(code)
 	}
 }

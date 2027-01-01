@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package mongodb
 
 import (
@@ -7,8 +9,10 @@ import (
 	"go.mongodb.org/mongo-driver/v2/bson"
 )
 
-// systemCollectionPrefix defines the prefix identifying internal system collections.
-const systemCollectionPrefix = "system."
+const (
+	// The systemCollectionPrefix identifies internal system collections.
+	systemCollectionPrefix = "system."
+)
 
 // isSystemCollection reports whether a collection name indicates an internal system collection.
 func isSystemCollection(name string) bool {
@@ -23,6 +27,7 @@ func filterNonSystemCollections(names []string) []string {
 			result = append(result, name)
 		}
 	}
+
 	return result
 }
 
@@ -31,6 +36,7 @@ func (c *TestClient) DropDatabase(ctx context.Context, name ...string) error {
 	if c.isNil() {
 		return ErrNilClient
 	}
+
 	return c.Database(name...).Drop(ctx)
 }
 
@@ -39,6 +45,7 @@ func (c *TestClient) DropCollection(ctx context.Context, collection string, dbNa
 	if c.isNil() {
 		return ErrNilClient
 	}
+
 	return c.Collection(collection, dbName...).Drop(ctx)
 }
 
@@ -53,10 +60,12 @@ func (c *TestClient) ListCollectionNames(ctx context.Context, dbName ...string) 
 	if c.isNil() {
 		return nil, ErrNilClient
 	}
+
 	rawNames, err := c.rawCollectionNames(ctx, dbName...)
 	if err != nil {
 		return nil, err
 	}
+
 	return filterNonSystemCollections(rawNames), nil
 }
 
@@ -65,11 +74,14 @@ func (c *TestClient) truncateNamed(ctx context.Context, name string) error {
 	if name == "" {
 		return nil
 	}
+
 	coll := c.Collection(name)
 	if coll == nil {
 		return ErrNilClient
 	}
+
 	_, err := coll.DeleteMany(ctx, bson.D{})
+
 	return err
 }
 
@@ -78,6 +90,7 @@ func (c *TestClient) resolveTruncateTargets(ctx context.Context, collections []s
 	if len(collections) > 0 {
 		return collections, nil
 	}
+
 	return c.ListCollectionNames(ctx)
 }
 
@@ -88,6 +101,7 @@ func (c *TestClient) truncateAll(ctx context.Context, targets []string) error {
 			return err
 		}
 	}
+
 	return nil
 }
 
@@ -97,9 +111,11 @@ func (c *TestClient) TruncateCollections(ctx context.Context, collections ...str
 	if c.isNil() {
 		return ErrNilClient
 	}
+
 	targets, err := c.resolveTruncateTargets(ctx, collections)
 	if err != nil {
 		return err
 	}
+
 	return c.truncateAll(ctx, targets)
 }

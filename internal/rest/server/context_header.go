@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package server
 
 import (
@@ -9,6 +11,7 @@ func (c *Context) GetHeader(key string) string {
 	if c.ginCtx != nil {
 		return c.ginCtx.GetHeader(key)
 	}
+
 	return ""
 }
 
@@ -29,14 +32,16 @@ func (c *Context) Cookie(name string) (string, error) {
 	if c.ginCtx != nil {
 		return c.ginCtx.Cookie(name)
 	}
+
 	return "", http.ErrNoCookie
 }
 
-// SetCookie adds a Set-Cookie header from an http.Cookie.
+// SetCookie adds a Set-Cookie header from an [http.Cookie].
 func (c *Context) SetCookie(cookie *http.Cookie) {
 	if c.ginCtx == nil || cookie == nil {
 		return
 	}
+
 	http.SetCookie(c.ginCtx.Writer, cookie)
 }
 
@@ -52,6 +57,7 @@ func (c *Context) Param(key string) string {
 	if c.ginCtx != nil {
 		return c.ginCtx.Param(key)
 	}
+
 	return ""
 }
 
@@ -60,6 +66,7 @@ func (c *Context) Query(key string) string {
 	if c.ginCtx != nil {
 		return c.ginCtx.Query(key)
 	}
+
 	return ""
 }
 
@@ -68,6 +75,7 @@ func (c *Context) DefaultQuery(key, defaultValue string) string {
 	if c.ginCtx != nil {
 		return c.ginCtx.DefaultQuery(key, defaultValue)
 	}
+
 	return defaultValue
 }
 
@@ -76,6 +84,7 @@ func (c *Context) QueryArray(key string) []string {
 	if c.ginCtx != nil {
 		return c.ginCtx.QueryArray(key)
 	}
+
 	return nil
 }
 
@@ -84,5 +93,6 @@ func (c *Context) QueryMap(key string) map[string]string {
 	if c.ginCtx != nil {
 		return c.ginCtx.QueryMap(key)
 	}
+
 	return nil
 }

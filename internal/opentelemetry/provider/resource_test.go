@@ -1,9 +1,9 @@
+// This is the text that must appear at the top of source files.
+
 package provider
 
 import (
-	"context"
 	"errors"
-	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -13,35 +13,21 @@ import (
 )
 
 const (
-	sampleRateNegative  = -0.5
+	// sampleRateNegative tests sampling below the lower bound.
+	sampleRateNegative = -0.5
+	// sampleRateExcessive tests sampling above the upper bound.
 	sampleRateExcessive = 1.5
-	sampleRateHalf      = 0.5
+	// sampleRateHalf exercises the ratio-based sampler.
+	sampleRateHalf = 0.5
 )
 
-func assertServiceAttributes(t *testing.T, res *resource.Resource, serviceName string) {
-	attrs := res.Set()
-	serviceNameVal, exists := attrs.Value(semconv.ServiceNameKey)
-	require.True(t, exists)
-	assert.Equal(t, serviceName, serviceNameVal.AsString())
-
-	serviceVersionVal, exists := attrs.Value(semconv.ServiceVersionKey)
-	require.True(t, exists)
-	assert.Equal(t, DefaultServiceVersion, serviceVersionVal.AsString())
-}
-
-func assertTelemetryAttributes(t *testing.T, res *resource.Resource) {
-	attrs := res.Set()
-	telemetrySDKVal, exists := attrs.Value(semconv.TelemetrySDKNameKey)
-	require.True(t, exists)
-	assert.Equal(t, "opentelemetry", telemetrySDKVal.AsString())
-
-	telemetryLangVal, exists := attrs.Value(semconv.TelemetrySDKLanguageKey)
-	require.True(t, exists)
-	assert.Equal(t, "go", telemetryLangVal.AsString())
-}
+var (
+	// errGenericResource is an unrelated error used to exercise fatal resource failures.
+	errGenericResource = errors.New("generic error")
+)
 
 func TestNewResource_Attributes(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	serviceName := "test-resource-service"
 
 	res, err := newResource(ctx, serviceName)
@@ -55,7 +41,7 @@ func TestNewResource_Attributes(t *testing.T) {
 func TestIsFatalResourceError(t *testing.T) {
 	assert.False(t, isFatalResourceError(nil))
 	assert.False(t, isFatalResourceError(resource.ErrPartialResource))
-	assert.True(t, isFatalResourceError(errors.New("generic error")))
+	assert.True(t, isFatalResourceError(errGenericResource))
 }
 
 func TestBuildSampler(t *testing.T) {
@@ -91,13 +77,43 @@ func TestBuildSampler(t *testing.T) {
 		},
 	}
 
-	for _, tt := range tests {
+	for index := range tests {
+		tt := &tests[index]
 		t.Run(tt.name, func(t *testing.T) {
 			sampler := buildSampler(tt.rate)
 			assert.NotNil(t, sampler)
+
 			desc := sampler.Description()
-			assert.True(t, strings.Contains(desc, tt.containsStr), "expected %q in %q", tt.containsStr, desc)
-			assert.True(t, strings.Contains(desc, "ParentBased"), "expected ParentBased in %q", desc)
+			assert.Contains(t, desc, tt.containsStr)
+			assert.Contains(t, desc, "ParentBased")
 		})
 	}
+}
+
+// assertServiceAttributes checks the service name and fallback version resource attributes.
+func assertServiceAttributes(t *testing.T, res *resource.Resource, serviceName string) {
+	t.Helper()
+
+	attrs := res.Set()
+	serviceNameVal, exists := attrs.Value(semconv.ServiceNameKey)
+	require.True(t, exists)
+	assert.Equal(t, serviceName, serviceNameVal.AsString())
+
+	serviceVersionVal, exists := attrs.Value(semconv.ServiceVersionKey)
+	require.True(t, exists)
+	assert.Equal(t, DefaultServiceVersion, serviceVersionVal.AsString())
+}
+
+// assertTelemetryAttributes checks the SDK name and language resource attributes.
+func assertTelemetryAttributes(t *testing.T, res *resource.Resource) {
+	t.Helper()
+
+	attrs := res.Set()
+	telemetrySDKVal, exists := attrs.Value(semconv.TelemetrySDKNameKey)
+	require.True(t, exists)
+	assert.Equal(t, "opentelemetry", telemetrySDKVal.AsString())
+
+	telemetryLangVal, exists := attrs.Value(semconv.TelemetrySDKLanguageKey)
+	require.True(t, exists)
+	assert.Equal(t, "go", telemetryLangVal.AsString())
 }

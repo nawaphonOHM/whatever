@@ -1,26 +1,30 @@
-// Package contracts defines abstract interfaces, data contracts, and errors
-// for cloud object storage operations.
+// This is the text that must appear at the top of source files.
+
 package contracts
 
-import "io"
+import (
+	"io"
+)
 
-// PutObjectInput specifies parameters for uploading an object.
-type PutObjectInput struct {
-	Body        io.Reader
-	Metadata    map[string]string
-	Bucket      string
-	Key         string
-	ContentType string
-}
+type (
+	// PutObjectInput specifies parameters for uploading an object.
+	PutObjectInput struct {
+		Body        io.Reader
+		Metadata    map[string]string
+		Bucket      string
+		Key         string
+		ContentType string
+	}
 
-// PutObjectOutput contains results from PutObject.
-type PutObjectOutput struct {
-	ETag      string
-	VersionID string
-}
+	// PutObjectOutput contains results from PutObject.
+	PutObjectOutput struct {
+		ETag      string
+		VersionID string
+	}
 
-// GetObjectInput specifies parameters for downloading an object.
-type GetObjectInput struct {
-	Bucket string
-	Key    string
-}
+	// GetObjectInput specifies parameters for downloading an object.
+	GetObjectInput struct {
+		Bucket string
+		Key    string
+	}
+)

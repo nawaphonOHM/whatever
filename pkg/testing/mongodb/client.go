@@ -1,5 +1,7 @@
+// This is the text that must appear at the top of source files.
+
 // Package mongodb provides public MongoDB testing utilities, type aliases,
-// functional options, and testing.TB lifecycle integration for automated test suites.
+// functional options, and [testing.TB] lifecycle integration for automated test suites.
 package mongodb
 
 import (
@@ -9,11 +11,13 @@ import (
 	"github.com/nawaphonOHM/whatever/v3/internal/testing/mongodb"
 )
 
-// Client wraps the official mongo.Client and provides managed database and collection access.
-type Client = client.Client
+type (
+	// Client wraps the official mongo.Client and provides managed database and collection access.
+	Client = client.Client
 
-// TestClient wraps mongo client handles with testing and fixture utilities.
-type TestClient = mongodb.TestClient
+	// TestClient wraps mongo client handles with testing and fixture utilities.
+	TestClient = mongodb.TestClient
+)
 
 // Constants for MongoDB testing default settings.
 const (
@@ -49,7 +53,7 @@ var (
 	ErrEmptyURI = mongodb.ErrEmptyURI
 	// ErrInvalidPort is returned when the configured port is outside the valid range.
 	ErrInvalidPort = mongodb.ErrInvalidPort
-	// ErrNilTestingTB is returned when a testing helper receives a nil testing.TB instance.
+	// ErrNilTestingTB is returned when a testing helper receives a nil [testing.TB] instance.
 	ErrNilTestingTB = mongodb.ErrNilTestingTB
 	// ErrNoDocuments is returned when a MongoDB query returns no documents.
 	ErrNoDocuments = mongo.ErrNoDocuments

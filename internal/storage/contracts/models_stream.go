@@ -1,5 +1,5 @@
-// Package contracts defines abstract interfaces, data contracts, and errors
-// for cloud object storage operations.
+// This is the text that must appear at the top of source files.
+
 package contracts
 
 import (
@@ -7,27 +7,29 @@ import (
 	"time"
 )
 
-// GetObjectOutput contains the downloaded object stream and metadata.
-type GetObjectOutput struct {
-	LastModified  time.Time
-	Body          io.ReadCloser
-	Metadata      map[string]string
-	ContentType   string
-	ETag          string
-	ContentLength int64
-}
+type (
+	// GetObjectOutput contains the downloaded object stream and metadata.
+	GetObjectOutput struct {
+		LastModified  time.Time
+		Body          io.ReadCloser
+		Metadata      map[string]string
+		ContentType   string
+		ETag          string
+		ContentLength int64
+	}
 
-// HeadObjectInput specifies parameters for retrieving object metadata without body.
-type HeadObjectInput struct {
-	Bucket string
-	Key    string
-}
+	// HeadObjectInput specifies parameters for retrieving object metadata without body.
+	HeadObjectInput struct {
+		Bucket string
+		Key    string
+	}
 
-// HeadObjectOutput contains object metadata and attributes.
-type HeadObjectOutput struct {
-	LastModified  time.Time
-	Metadata      map[string]string
-	ContentType   string
-	ETag          string
-	ContentLength int64
-}
+	// HeadObjectOutput contains object metadata and attributes.
+	HeadObjectOutput struct {
+		LastModified  time.Time
+		Metadata      map[string]string
+		ContentType   string
+		ETag          string
+		ContentLength int64
+	}
+)

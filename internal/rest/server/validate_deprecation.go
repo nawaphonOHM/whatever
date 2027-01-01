@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package server
 
 import (
@@ -9,8 +11,11 @@ import (
 	"github.com/nawaphonOHM/whatever/v3/internal/rest/contracts"
 )
 
-const deprecationLinkURIReferenceCharacters = "abcdefghijklmnopqrstuvwxyz" +
-	"ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._~!$&'()*+,;=:@/?#%[]"
+const (
+	// deprecationLinkURIReferenceCharacters lists characters permitted in a Link target.
+	deprecationLinkURIReferenceCharacters = "abcdefghijklmnopqrstuvwxyz" +
+		"ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._~!$&'()*+,;=:@/?#%[]"
+)
 
 // errInvalidDeprecationAt formats an invalid deprecation metadata error.
 func errInvalidDeprecationAt(apiIdx int, prefix contracts.Pathz, reason string) error {
@@ -28,15 +33,18 @@ func isSafeDeprecationLink(link string) bool {
 	return hasOnlyURIReferenceCharacters(link) && isValidURIReference(link)
 }
 
+// hasOnlyURIReferenceCharacters rejects characters outside the Link target allowlist.
 func hasOnlyURIReferenceCharacters(link string) bool {
-	for i := 0; i < len(link); i++ {
+	for i := range len(link) {
 		if !strings.ContainsRune(deprecationLinkURIReferenceCharacters, rune(link[i])) {
 			return false
 		}
 	}
+
 	return true
 }
 
+// isValidURIReference reports whether the link parses as a URI reference.
 func isValidURIReference(link string) bool {
 	_, err := url.Parse(link)
 	return err == nil
@@ -46,6 +54,7 @@ func isValidURIReference(link string) bool {
 func isStructuredDateInRange(date time.Time) bool {
 	minimum := time.Unix(minStructuredDateUnixSeconds, 0)
 	maximum := time.Unix(maxStructuredDateUnixSeconds, maxStructuredDateNanoseconds)
+
 	return !date.Before(minimum) && !date.After(maximum)
 }
 
@@ -62,6 +71,7 @@ func validateDeprecationMetadata(
 	)
 }
 
+// validateDeprecationDateFlag requires the deprecation flag and date together.
 func validateDeprecationDateFlag(
 	api *contracts.ExportableAPI,
 	apiIdx int,
@@ -74,9 +84,11 @@ func validateDeprecationDateFlag(
 			"IsDeprecated and DeprecationDate must be configured together",
 		)
 	}
+
 	return nil
 }
 
+// validateDeprecationDateRange rejects dates outside the structured-date range.
 func validateDeprecationDateRange(
 	api *contracts.ExportableAPI,
 	apiIdx int,
@@ -85,9 +97,11 @@ func validateDeprecationDateRange(
 	if api.DeprecationDate != nil && !isStructuredDateInRange(*api.DeprecationDate) {
 		return errInvalidDeprecationAt(apiIdx, prefix, "DeprecationDate is outside the structured date integer range")
 	}
+
 	return nil
 }
 
+// validateDeprecationDocumentationLink rejects unsafe nonempty links.
 func validateDeprecationDocumentationLink(
 	api *contracts.ExportableAPI,
 	apiIdx int,
@@ -96,22 +110,28 @@ func validateDeprecationDocumentationLink(
 	if api.DeprecationLink != "" && !isSafeDeprecationLink(api.DeprecationLink) {
 		return errInvalidDeprecationAt(apiIdx, prefix, "DeprecationLink must be a safe URI reference")
 	}
+
 	return nil
 }
 
+// firstValidationError returns the first non-nil validation error, if any.
 func firstValidationError(validationErrors ...error) error {
 	for _, err := range validationErrors {
 		if err != nil {
 			return err
 		}
 	}
+
 	return nil
 }
 
+// snapshotDeprecationDate copies the optional date to isolate it from later changes.
 func snapshotDeprecationDate(date *time.Time) *time.Time {
 	if date == nil {
 		return nil
 	}
+
 	dateCopy := *date
+
 	return &dateCopy
 }

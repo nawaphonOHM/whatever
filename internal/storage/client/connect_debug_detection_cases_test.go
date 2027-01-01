@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package client
 
 import (
@@ -5,8 +7,12 @@ import (
 	"github.com/nawaphonOHM/whatever/v3/internal/storage/detector"
 )
 
-const providerAWSName = "aws"
+const (
+	// providerAWSName is the provider label emitted for AWS detection.
+	providerAWSName = "aws"
+)
 
+// detectionCasesAWS exercises default, hostname, virtual-hosted, and VPC endpoint detection.
 func detectionCasesAWS() []debugDetectionCase {
 	return []debugDetectionCase{
 		{

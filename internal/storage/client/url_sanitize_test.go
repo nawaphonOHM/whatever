@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package client
 
 import (
@@ -99,6 +101,7 @@ func TestSanitizeLoggedURL_RedactsCredentialsAndQueries(t *testing.T) {
 
 func TestFormatLoggedEndpoint(t *testing.T) {
 	assert.Empty(t, formatLoggedEndpoint(nil))
+
 	ep := aws.String("https://user:pass@s3.amazonaws.com?secret=val")
 	assert.Equal(t, "https://s3.amazonaws.com", formatLoggedEndpoint(ep))
 }

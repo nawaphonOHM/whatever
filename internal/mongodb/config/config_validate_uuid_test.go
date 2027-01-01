@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package config
 
 import (
@@ -8,6 +10,7 @@ import (
 )
 
 // TestConfig_Validate_UUIDRepresentation tests valid and invalid UUID representation values.
+// Legacy driver encodings remain accepted alongside the standard representation.
 func TestConfig_Validate_UUIDRepresentation(t *testing.T) {
 	validReps := []string{
 		UUIDRepresentationUnspecified,
@@ -19,6 +22,7 @@ func TestConfig_Validate_UUIDRepresentation(t *testing.T) {
 
 	for _, rep := range validReps {
 		cfg := validTestConfig()
+
 		cfg.UUIDRepresentation = rep
 		t.Run("valid uuid representation "+rep, func(t *testing.T) {
 			assert.NoError(t, cfg.Validate())
@@ -26,10 +30,10 @@ func TestConfig_Validate_UUIDRepresentation(t *testing.T) {
 	}
 
 	invalidCfg := validTestConfig()
+
 	invalidCfg.UUIDRepresentation = "invalidRep"
 	t.Run("invalid uuid representation", func(t *testing.T) {
 		err := invalidCfg.Validate()
-		require.Error(t, err)
-		assert.Contains(t, err.Error(), "invalid mongodb uuid representation: invalidRep")
+		require.EqualError(t, err, "invalid mongodb uuid representation: invalidRep")
 	})
 }

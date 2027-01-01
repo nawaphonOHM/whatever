@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package problem
 
 import (
@@ -11,28 +13,17 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-const headerContentType = "Content-Type"
+const (
+	// The headerContentType names the response media type header.
+	headerContentType = "Content-Type"
+)
 
-func newTestContext() (*gin.Context, *httptest.ResponseRecorder) {
-	w := httptest.NewRecorder()
-	c, _ := gin.CreateTestContext(w)
-	return c, w
-}
-
-func assertDecodedFields(t *testing.T, body []byte) {
-	t.Helper()
-	var decoded PProblemDetails
-	require.NoError(t, json.Unmarshal(body, &decoded))
-	assert.Equal(t, http.StatusNotFound, decoded.Status)
-	assert.Equal(t, DefaultProblemType, decoded.Type)
-	assert.Equal(t, "Not Found", decoded.Title)
-	assert.Equal(t, "Resource was not located", decoded.Detail)
-	assert.Equal(t, "/test/path", decoded.Instance)
-}
-
+// TestPProblemDetails_WriteDefaults checks serialized default fields.
+// The instance defaults to the request path and the media type identifies problem JSON.
 func TestPProblemDetails_WriteDefaults(t *testing.T) {
-	gc, w := newTestContext()
-	gc.Request = httptest.NewRequest(http.MethodGet, "/test/path", nil)
+	gc, recorder := newTestContext()
+
+	gc.Request = httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/test/path", http.NoBody)
 
 	prob := &PProblemDetails{
 		Status: http.StatusNotFound,
@@ -40,14 +31,16 @@ func TestPProblemDetails_WriteDefaults(t *testing.T) {
 	}
 	prob.Write(gc)
 
-	assert.Equal(t, http.StatusNotFound, w.Code)
-	assert.Equal(t, MediaTypeProblemJSON, w.Header().Get(headerContentType))
-	assertDecodedFields(t, w.Body.Bytes())
+	assert.Equal(t, http.StatusNotFound, recorder.Code)
+	assert.Equal(t, []string{MediaTypeProblemJSON}, recorder.Header().Values(headerContentType))
+	assertDecodedFields(t, recorder.Body.Bytes())
 }
 
+// TestPProblemDetails_WriteCustomFields checks that explicitly set fields survive writing.
 func TestPProblemDetails_WriteCustomFields(t *testing.T) {
-	gc, w := newTestContext()
-	gc.Request = httptest.NewRequest(http.MethodGet, "/orig", nil)
+	gc, recorder := newTestContext()
+
+	gc.Request = httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/orig", http.NoBody)
 
 	prob := &PProblemDetails{
 		Type:     "https://example.com/err",
@@ -59,22 +52,48 @@ func TestPProblemDetails_WriteCustomFields(t *testing.T) {
 	}
 	prob.Write(gc)
 
-	assert.Equal(t, http.StatusUnprocessableEntity, w.Code)
+	assert.Equal(t, http.StatusUnprocessableEntity, recorder.Code)
 	assert.Equal(t, "https://example.com/err", prob.Type)
 	assert.Equal(t, "Custom Title", prob.Title)
 	assert.Equal(t, "/custom/instance", prob.Instance)
 }
 
+// TestPProblemDetails_WriteNilChecks exercises nil receivers, contexts, and requests.
 func TestPProblemDetails_WriteNilChecks(t *testing.T) {
 	gc, _ := newTestContext()
+
 	var nilProb *PProblemDetails
+
 	nilProb.Write(gc)
 
 	prob := &PProblemDetails{Status: http.StatusBadRequest}
 	prob.Write(nil)
 
 	gcNilReq, _ := newTestContext()
+
 	gcNilReq.Request = nil
 	prob.Write(gcNilReq)
 	assert.Empty(t, prob.Instance)
+}
+
+// newTestContext creates a Gin context with a recorder for the response.
+func newTestContext() (*gin.Context, *httptest.ResponseRecorder) {
+	w := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(w)
+
+	return c, w
+}
+
+// assertDecodedFields verifies the default fields in a serialized problem.
+func assertDecodedFields(t *testing.T, body []byte) {
+	t.Helper()
+
+	var decoded PProblemDetails
+
+	require.NoError(t, json.Unmarshal(body, &decoded))
+	assert.Equal(t, http.StatusNotFound, decoded.Status)
+	assert.Equal(t, DefaultProblemType, decoded.Type)
+	assert.Equal(t, "Not Found", decoded.Title)
+	assert.Equal(t, "Resource was not located", decoded.Detail)
+	assert.Equal(t, "/test/path", decoded.Instance)
 }

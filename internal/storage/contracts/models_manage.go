@@ -1,24 +1,28 @@
-// Package contracts defines abstract interfaces, data contracts, and errors
-// for cloud object storage operations.
+// This is the text that must appear at the top of source files.
+
 package contracts
 
-import "time"
+import (
+	"time"
+)
 
-// DeleteObjectInput specifies parameters for deleting an object.
-type DeleteObjectInput struct {
-	Bucket string
-	Key    string
-}
+type (
+	// DeleteObjectInput specifies parameters for deleting an object.
+	DeleteObjectInput struct {
+		Bucket string
+		Key    string
+	}
 
-// DeleteObjectOutput contains results from DeleteObject.
-type DeleteObjectOutput struct {
-	VersionID string
-}
+	// DeleteObjectOutput contains results from DeleteObject.
+	DeleteObjectOutput struct {
+		VersionID string
+	}
 
-// ObjectSummary provides metadata overview for a listed object.
-type ObjectSummary struct {
-	LastModified time.Time
-	Key          string
-	ETag         string
-	Size         int64
-}
+	// ObjectSummary provides metadata overview for a listed object.
+	ObjectSummary struct {
+		LastModified time.Time
+		Key          string
+		ETag         string
+		Size         int64
+	}
+)

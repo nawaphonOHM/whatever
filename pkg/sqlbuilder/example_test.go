@@ -1,7 +1,11 @@
+/*
+This is the text that must appear at the top of source files.
+*/
+
 package sqlbuilder_test
 
 import (
-	"fmt"
+	"os"
 
 	"github.com/nawaphonOHM/whatever/v3/pkg/sqlbuilder"
 )
@@ -11,9 +15,14 @@ func ExampleFlavor_NewSelectBuilder() {
 
 	builder := sqlbuilder.PostgreSQL.NewSelectBuilder()
 	builder.Select("id").From("t").Where(builder.Equal("id", id))
+
+	// PostgreSQL uses numbered placeholders for arguments.
 	query, _ := builder.Build()
-	if _, err := fmt.Println(query); err != nil {
+
+	_, err := os.Stdout.WriteString(query + "\n")
+	if err != nil {
 		panic(err)
 	}
+
 	// Output: SELECT id FROM t WHERE id = $1
 }

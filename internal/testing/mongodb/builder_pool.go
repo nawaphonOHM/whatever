@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package mongodb
 
 import (
@@ -39,6 +41,7 @@ func applyPoolAndDirect(opts *options.ClientOptions, o *Options) {
 	if o == nil {
 		return
 	}
+
 	applyMaxPoolSize(opts, o.MaxPoolSize)
 	applyMinPoolSize(opts, o.MinPoolSize)
 	applyIdleTime(opts, o.MaxConnIdleTime)

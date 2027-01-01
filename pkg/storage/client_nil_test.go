@@ -1,7 +1,8 @@
+// This is the text that must appear at the top of source files.
+
 package storage_test
 
 import (
-	"context"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -13,7 +14,7 @@ import (
 func TestPublicStorage_ConnectWithConfig_NilConfig(t *testing.T) {
 	t.Parallel()
 
-	c, err := storage.ConnectWithConfig(context.Background(), nil)
+	c, err := storage.ConnectWithConfig(t.Context(), nil)
 	require.Error(t, err)
 	assert.Nil(t, c)
 	assert.ErrorIs(t, err, storage.ErrNilConfig)
@@ -22,32 +23,34 @@ func TestPublicStorage_ConnectWithConfig_NilConfig(t *testing.T) {
 func TestPublicStorage_NilClient_CRUD(t *testing.T) {
 	t.Parallel()
 
-	var c *storage.Client
-	ctx := context.Background()
+	var client *storage.Client
 
-	_, errPut := c.PutObject(ctx, storage.PutObjectInput{})
+	ctx := t.Context()
+
+	_, errPut := client.PutObject(ctx, storage.PutObjectInput{})
 	assert.ErrorIs(t, errPut, storage.ErrNilClient)
 
-	_, errGet := c.GetObject(ctx, storage.GetObjectInput{})
+	_, errGet := client.GetObject(ctx, storage.GetObjectInput{})
 	assert.ErrorIs(t, errGet, storage.ErrNilClient)
 
-	_, errDel := c.DeleteObject(ctx, storage.DeleteObjectInput{})
+	_, errDel := client.DeleteObject(ctx, storage.DeleteObjectInput{})
 	assert.ErrorIs(t, errDel, storage.ErrNilClient)
 }
 
 func TestPublicStorage_NilClient_Inspection(t *testing.T) {
 	t.Parallel()
 
-	var c *storage.Client
-	ctx := context.Background()
+	var client *storage.Client
 
-	_, errHead := c.HeadObject(ctx, storage.HeadObjectInput{})
+	ctx := t.Context()
+
+	_, errHead := client.HeadObject(ctx, storage.HeadObjectInput{})
 	assert.ErrorIs(t, errHead, storage.ErrNilClient)
 
-	_, errList := c.ListObjects(ctx, storage.ListObjectsInput{})
+	_, errList := client.ListObjects(ctx, storage.ListObjectsInput{})
 	assert.ErrorIs(t, errList, storage.ErrNilClient)
 
-	exists, errExists := c.Exists(ctx, testBucket, testKey)
+	exists, errExists := client.Exists(ctx, testBucket, testKey)
 	assert.False(t, exists)
 	assert.ErrorIs(t, errExists, storage.ErrNilClient)
 }
@@ -56,7 +59,8 @@ func TestPublicStorage_NilClient_Presign(t *testing.T) {
 	t.Parallel()
 
 	var c *storage.Client
-	ctx := context.Background()
+
+	ctx := t.Context()
 
 	_, errPresignGet := c.PresignGetObject(ctx, storage.PresignGetObjectInput{})
 	assert.ErrorIs(t, errPresignGet, storage.ErrNilClient)
@@ -69,9 +73,10 @@ func TestPublicStorage_NilClient_Accessors(t *testing.T) {
 	t.Parallel()
 
 	var c *storage.Client
-	assert.ErrorIs(t, c.Ping(context.Background()), storage.ErrNilClient)
+
+	assert.ErrorIs(t, c.Ping(t.Context()), storage.ErrNilClient)
 	assert.Equal(t, storage.Provider(""), c.Provider())
-	assert.Equal(t, "", c.DefaultBucket())
+	assert.Empty(t, c.DefaultBucket())
 	assert.Nil(t, c.RawClient())
 	assert.Nil(t, c.PresignClient())
 }

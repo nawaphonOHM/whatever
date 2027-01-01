@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package mongodb
 
 import (
@@ -11,25 +13,6 @@ import (
 
 	"github.com/nawaphonOHM/whatever/v3/internal/mongodb/client"
 )
-
-func setMockTLSPing(t *testing.T, attempts *int) {
-	origPing := pingClient
-	origProbe := probeClient
-	t.Cleanup(func() {
-		pingClient = origPing
-		probeClient = origProbe
-	})
-	pingClient = func(context.Context, *mongo.Client) error {
-		*attempts++
-		if *attempts == 1 {
-			return errors.New("server requires TLS")
-		}
-		return nil
-	}
-	probeClient = func(context.Context, *client.Client, string) error {
-		return nil
-	}
-}
 
 func TestIsTLSError(t *testing.T) {
 	assert.False(t, isTLSError(nil))
@@ -71,4 +54,28 @@ func TestConnectURI_TLSFallbackSuccess(t *testing.T) {
 	require.NoError(t, err)
 	require.NotNil(t, tc)
 	assert.Equal(t, 2, attempts)
+}
+
+// setMockTLSPing simulates a TLS-required failure followed by a successful ping.
+func setMockTLSPing(t *testing.T, attempts *int) {
+	t.Helper()
+
+	origPing := pingClient
+	origProbe := probeClient
+	t.Cleanup(func() {
+		pingClient = origPing
+		probeClient = origProbe
+	})
+
+	pingClient = func(context.Context, *mongo.Client) error {
+		*attempts++
+		if *attempts == 1 {
+			return errors.New("server requires TLS")
+		}
+
+		return nil
+	}
+	probeClient = func(context.Context, *client.Client, string) error {
+		return nil
+	}
 }

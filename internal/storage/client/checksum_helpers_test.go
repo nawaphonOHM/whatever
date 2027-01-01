@@ -1,7 +1,8 @@
+// This is the text that must appear at the top of source files.
+
 package client_test
 
 import (
-	"context"
 	"net/http"
 	"testing"
 
@@ -14,6 +15,7 @@ import (
 	"github.com/nawaphonOHM/whatever/v3/internal/storage/config"
 )
 
+// assertWhenRequiredChecksum checks that checksum handling is required-only.
 func assertWhenRequiredChecksum(t *testing.T, opts s3.Options) {
 	t.Helper()
 	assert.Equal(t, aws.RequestChecksumCalculationWhenRequired, opts.RequestChecksumCalculation)
@@ -21,6 +23,7 @@ func assertWhenRequiredChecksum(t *testing.T, opts s3.Options) {
 	assert.True(t, opts.DisableLogOutputChecksumValidationSkipped)
 }
 
+// assertWhenSupportedChecksum checks that checksum handling is enabled when supported.
 func assertWhenSupportedChecksum(t *testing.T, opts s3.Options) {
 	t.Helper()
 	assert.Equal(t, aws.RequestChecksumCalculationWhenSupported, opts.RequestChecksumCalculation)
@@ -28,27 +31,33 @@ func assertWhenSupportedChecksum(t *testing.T, opts s3.Options) {
 	assert.True(t, opts.DisableLogOutputChecksumValidationSkipped)
 }
 
+// connectForChecksum constructs a client without a network probe for option checks.
 func connectForChecksum(t *testing.T, cfg *config.Config) *client.Client {
 	t.Helper()
+
 	httpClient := newMockHTTPClient(func(*http.Request) (*http.Response, error) {
 		return newHTTPResponse(http.StatusOK, "", nil), nil
 	})
 	c, err := client.ConnectWithConfig(
-		context.Background(),
+		t.Context(),
 		cfg,
 		client.WithHTTPClient(httpClient),
 		client.WithSkipProbe(true),
 	)
 	require.NoError(t, err)
+
 	return c
 }
 
+// assertConnectChecksumWhenRequired checks the effective options after connecting.
 func assertConnectChecksumWhenRequired(t *testing.T, cfg *config.Config) {
 	t.Helper()
+
 	c := connectForChecksum(t, cfg)
 	assertWhenRequiredChecksum(t, c.RawClient().Options())
 }
 
+// setOpposingChecksumEnv configures SDK defaults opposite to the required-only mode.
 func setOpposingChecksumEnv(t *testing.T) {
 	t.Helper()
 	isolateAWSEnv(t)

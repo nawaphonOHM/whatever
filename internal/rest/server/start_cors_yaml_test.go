@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package server
 
 import (
@@ -9,10 +11,20 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+type (
+	// serverFailureCase names invalid inline CORS fixtures used in startup tests.
+	serverFailureCase struct {
+		name        string
+		yamlFixture string
+		jsonFixture string
+	}
+)
+
 // TestNewFromBluePrint_ValidYAMLFixture verifies server initialization from YAML fixture.
 func TestNewFromBluePrint_ValidYAMLFixture(t *testing.T) {
 	t.Setenv(envGinMode, gin.TestMode)
 	setCORSConfigurationEnv(t, readCORSFixture(t, "valid_cors.yaml"), "", "")
+
 	srv, err := NewFromBluePrint(createTestBlueprintWithRoute())
 	require.NoError(t, err)
 
@@ -40,6 +52,7 @@ func TestNewFromBluePrint_ValidYAMLFixture(t *testing.T) {
 func TestNewFromBluePrint_ValidYAMLWithRequestsFixture(t *testing.T) {
 	t.Setenv(envGinMode, gin.TestMode)
 	setCORSConfigurationEnv(t, readCORSFixture(t, "valid_cors_with_requests.yaml"), "", "")
+
 	srv, err := NewFromBluePrint(createTestBlueprintWithRoute())
 	require.NoError(t, err)
 
@@ -56,12 +69,20 @@ func TestNewFromBluePrint_ValidYAMLWithRequestsFixture(t *testing.T) {
 	})
 }
 
-type serverFailureCase struct {
-	name        string
-	yamlFixture string
-	jsonFixture string
+// TestNewFromBluePrint_StartupFailures verifies invalid CORS does not block server startup.
+func TestNewFromBluePrint_StartupFailures(t *testing.T) {
+	t.Setenv(envGinMode, gin.TestMode)
+
+	for _, tc := range getStartupFailureCases() {
+		t.Run(tc.name, func(t *testing.T) {
+			yamlConfig, jsonConfig := readStartupCORSConfig(t, tc)
+			setCORSConfigurationEnv(t, yamlConfig, jsonConfig, "")
+			assertInvalidCORSDoesNotStopServer(t)
+		})
+	}
 }
 
+// getStartupFailureCases returns invalid CORS syntax and schema fixtures.
 func getStartupFailureCases() []serverFailureCase {
 	return []serverFailureCase{
 		{name: "invalid JSON syntax", jsonFixture: "invalid_syntax.json"},
@@ -78,18 +99,5 @@ func getStartupFailureCases() []serverFailureCase {
 			yamlFixture: "valid_cors.yaml",
 			jsonFixture: "invalid_unknown_property.json",
 		},
-	}
-}
-
-// TestNewFromBluePrint_StartupFailures verifies invalid CORS does not block server startup.
-func TestNewFromBluePrint_StartupFailures(t *testing.T) {
-	t.Setenv(envGinMode, gin.TestMode)
-
-	for _, tc := range getStartupFailureCases() {
-		t.Run(tc.name, func(t *testing.T) {
-			yamlConfig, jsonConfig := readStartupCORSConfig(t, tc)
-			setCORSConfigurationEnv(t, yamlConfig, jsonConfig, "")
-			assertInvalidCORSDoesNotStopServer(t)
-		})
 	}
 }

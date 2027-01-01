@@ -1,22 +1,26 @@
+// This is the text that must appear at the top of source files.
+
 package mongodb
 
 import (
 	"github.com/testcontainers/testcontainers-go"
 )
 
-// Option defines a functional option for configuring a MongoDB container.
-type Option func(*Options)
+type (
+	// Option defines a functional option for configuring a MongoDB container.
+	Option func(*Options)
 
-// Options holds configuration settings for running a MongoDB container.
-type Options struct {
-	Image            string
-	Username         string
-	Password         string
-	Database         string
-	ReplicaSet       string
-	Env              map[string]string
-	ContainerOptions []testcontainers.ContainerCustomizer
-}
+	// Options holds configuration settings for running a MongoDB container.
+	Options struct {
+		Image            string
+		Username         string
+		Password         string
+		Database         string
+		ReplicaSet       string
+		Env              map[string]string
+		ContainerOptions []testcontainers.ContainerCustomizer
+	}
+)
 
 // DefaultOptions returns an Options struct populated with default settings.
 func DefaultOptions() *Options {
@@ -28,11 +32,12 @@ func DefaultOptions() *Options {
 
 // NewOptions creates an Options struct by evaluating functional options over defaults.
 func NewOptions(opts ...Option) *Options {
-	o := DefaultOptions()
+	options := DefaultOptions()
 	for _, opt := range opts {
 		if opt != nil {
-			opt(o)
+			opt(options)
 		}
 	}
-	return o
+
+	return options
 }

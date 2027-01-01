@@ -1,8 +1,9 @@
+// This is the text that must appear at the top of source files.
+
 package client
 
 import (
 	"bytes"
-	"context"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -11,6 +12,45 @@ import (
 	"github.com/nawaphonOHM/whatever/v3/internal/storage/config"
 )
 
+func TestConnect_LegitimateEndpoints_AcceptedWithoutLeakingUserinfo(t *testing.T) {
+	// Valid IPv6 and proxy paths should survive parsing without leaking secrets.
+	cases := legitimateEndpointCases()
+
+	for i := range cases {
+		tc := &cases[i]
+		t.Run(tc.name, func(t *testing.T) {
+			isolateAWSEnv(t)
+
+			var buf bytes.Buffer
+
+			setStorageTestLogger(t, storageLogModes()[0].debugHandler(&buf))
+
+			cfg := config.DefaultConfig()
+
+			cfg.Bucket = secTestBucket
+			cfg.Region = secTestRegion
+			cfg.AccessKeyID = secTestAccessKey
+			cfg.SecretAccessKey = secSecretKey
+			cfg.SessionToken = secSessionToken
+			cfg.Endpoint = tc.endpoint
+
+			require.NoError(t, cfg.Validate())
+
+			_, err := ConnectWithConfig(t.Context(), cfg, WithSkipProbe(true))
+			require.NoError(t, err)
+
+			// Acceptance must not come at the expense of log redaction.
+			assertNoSensitiveDataInOutput(t, buf.String())
+
+			detectLog := findStorageLog(parseStorageLogs(t, buf.Bytes()), secLogEvalDetect)
+			require.NotNil(t, detectLog)
+			assert.Equal(t, tc.expectHost, detectLog[secLogInspectHost])
+			assert.Equal(t, secProviderS3, detectLog[secLogDetectProv])
+		})
+	}
+}
+
+// legitimateEndpointCases covers IPv6 and path userinfo delimiters in accepted URLs.
 func legitimateEndpointCases() []struct {
 	name       string
 	endpoint   string
@@ -56,34 +96,5 @@ func legitimateEndpointCases() []struct {
 			endpoint:   "https://proxy.example.com/s3/a@b/",
 			expectHost: "proxy.example.com",
 		},
-	}
-}
-
-func TestConnect_LegitimateEndpoints_AcceptedWithoutLeakingUserinfo(t *testing.T) {
-	for _, tc := range legitimateEndpointCases() {
-		t.Run(tc.name, func(t *testing.T) {
-			isolateAWSEnv(t)
-			var buf bytes.Buffer
-			setStorageTestLogger(t, storageLogModes()[0].debugHandler(&buf))
-
-			cfg := config.DefaultConfig()
-			cfg.Bucket = secTestBucket
-			cfg.Region = secTestRegion
-			cfg.AccessKeyID = secTestAccessKey
-			cfg.SecretAccessKey = secSecretKey
-			cfg.SessionToken = secSessionToken
-			cfg.Endpoint = tc.endpoint
-
-			require.NoError(t, cfg.Validate())
-			_, err := ConnectWithConfig(context.Background(), cfg, WithSkipProbe(true))
-			require.NoError(t, err)
-
-			assertNoSensitiveDataInOutput(t, buf.String())
-
-			detectLog := findStorageLog(parseStorageLogs(t, buf.Bytes()), secLogEvalDetect)
-			require.NotNil(t, detectLog)
-			assert.Equal(t, tc.expectHost, detectLog[secLogInspectHost])
-			assert.Equal(t, secProviderS3, detectLog[secLogDetectProv])
-		})
 	}
 }

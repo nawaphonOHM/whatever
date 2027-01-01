@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package table
 
 import (
@@ -31,16 +33,19 @@ func (m *Metadata[T]) IdentityPrimaryKey() bool {
 	return m.ColumnSpec(m.PrimaryKeyIndex()).Identity != 0
 }
 
+// fieldIndexes resolves each field's index in the mapping, preserving field order.
 func fieldIndexes(mapping interface {
 	FieldIndex(reflect.StructField) (int, error)
 }, fields []reflect.StructField) ([]int, error) {
 	indexes := make([]int, 0, len(fields))
-	for _, field := range fields {
-		index, err := mapping.FieldIndex(field)
+	for fieldIndex := range fields {
+		index, err := mapping.FieldIndex(fields[fieldIndex])
 		if err != nil {
 			return nil, err
 		}
+
 		indexes = append(indexes, index)
 	}
+
 	return indexes, nil
 }

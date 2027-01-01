@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package mongodb
 
 import (
@@ -12,48 +14,10 @@ import (
 	"github.com/nawaphonOHM/whatever/v3/internal/mongodb/client"
 )
 
-const testInvalidPort = 99999
-
-func setMockPingError(t *testing.T, expectedErr error) {
-	origPing := pingClient
-	t.Cleanup(func() { pingClient = origPing })
-	pingClient = func(context.Context, *mongo.Client) error {
-		return expectedErr
-	}
-}
-
-func setMockPingSuccess(t *testing.T, pingCalled *bool) {
-	origPing := pingClient
-	origProbe := probeClient
-	t.Cleanup(func() {
-		pingClient = origPing
-		probeClient = origProbe
-	})
-	pingClient = func(context.Context, *mongo.Client) error {
-		if pingCalled != nil {
-			*pingCalled = true
-		}
-		return nil
-	}
-	probeClient = func(context.Context, *client.Client, string) error {
-		return nil
-	}
-}
-
-func setMockProbeError(t *testing.T, expectedErr error) {
-	origPing := pingClient
-	origProbe := probeClient
-	t.Cleanup(func() {
-		pingClient = origPing
-		probeClient = origProbe
-	})
-	pingClient = func(context.Context, *mongo.Client) error {
-		return nil
-	}
-	probeClient = func(context.Context, *client.Client, string) error {
-		return expectedErr
-	}
-}
+const (
+	// The testInvalidPort is outside the valid TCP port range.
+	testInvalidPort = 99999
+)
 
 func TestConnect_InvalidPort(t *testing.T) {
 	ctx := context.Background()
@@ -94,4 +58,58 @@ func TestConnect_PingSuccess(t *testing.T) {
 	require.NotNil(t, tc)
 	assert.True(t, pingCalled)
 	assert.Equal(t, "ping_db", tc.Database().Name())
+}
+
+// setMockPingError replaces ping with a failure and restores it after the test.
+func setMockPingError(t *testing.T, expectedErr error) {
+	t.Helper()
+
+	origPing := pingClient
+	t.Cleanup(func() { pingClient = origPing })
+
+	pingClient = func(context.Context, *mongo.Client) error {
+		return expectedErr
+	}
+}
+
+// setMockPingSuccess installs successful ping and probe mocks for the test.
+func setMockPingSuccess(t *testing.T, pingCalled *bool) {
+	t.Helper()
+
+	origPing := pingClient
+	origProbe := probeClient
+	t.Cleanup(func() {
+		pingClient = origPing
+		probeClient = origProbe
+	})
+
+	pingClient = func(context.Context, *mongo.Client) error {
+		if pingCalled != nil {
+			*pingCalled = true
+		}
+
+		return nil
+	}
+	probeClient = func(context.Context, *client.Client, string) error {
+		return nil
+	}
+}
+
+// setMockProbeError installs a successful ping and a failing probe for the test.
+func setMockProbeError(t *testing.T, expectedErr error) {
+	t.Helper()
+
+	origPing := pingClient
+	origProbe := probeClient
+	t.Cleanup(func() {
+		pingClient = origPing
+		probeClient = origProbe
+	})
+
+	pingClient = func(context.Context, *mongo.Client) error {
+		return nil
+	}
+	probeClient = func(context.Context, *client.Client, string) error {
+		return expectedErr
+	}
 }

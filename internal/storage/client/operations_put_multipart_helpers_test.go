@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package client_test
 
 import (
@@ -11,66 +13,13 @@ import (
 	"github.com/nawaphonOHM/whatever/v3/internal/storage/contracts"
 )
 
-// zeroReader is a non-seekable stream of n zero bytes.
-type zeroReader struct{ left int64 }
+type (
+	// zeroReader is a non-seekable stream of zero bytes.
+	zeroReader struct{ left int64 }
 
-func (z *zeroReader) Read(p []byte) (int, error) {
-	if z.left <= 0 {
-		return 0, io.EOF
-	}
-	n := int(min(int64(len(p)), z.left))
-	clear(p[:n])
-	z.left -= int64(n)
-	return n, nil
-}
-
-func multipartResponder(failPart string) func(recordedRequest) *http.Response {
-	return func(rec recordedRequest) *http.Response {
-		if rec.Method == http.MethodPut {
-			return partReply(rec, failPart)
-		}
-		return controlReply(rec)
-	}
-}
-
-func partReply(rec recordedRequest, failPart string) *http.Response {
-	if rec.Query.Get(partNumberParam) == failPart {
-		return newHTTPResponse(http.StatusInternalServerError, "", nil)
-	}
-	return newHTTPResponse(http.StatusOK, "", map[string]string{"ETag": `"part-etag"`})
-}
-
-func controlReply(rec recordedRequest) *http.Response {
-	if rec.Method != http.MethodPost {
-		return newHTTPResponse(http.StatusNoContent, "", nil)
-	}
-	if rec.Query.Has("uploads") {
-		return newHTTPResponse(http.StatusOK, initiateXML, nil)
-	}
-	return newHTTPResponse(http.StatusOK, completeXMLBody, nil)
-}
-
-type errReader struct{ err error }
-
-func (e *errReader) Read([]byte) (int, error) { return 0, e.err }
-
-func isInitiate(rec recordedRequest) bool {
-	return rec.Method == http.MethodPost && rec.Query.Has("uploads")
-}
-
-func isComplete(rec recordedRequest) bool {
-	return rec.Method == http.MethodPost && !rec.Query.Has("uploads")
-}
-
-func failingControl(shouldFail func(recordedRequest) bool) func(recordedRequest) *http.Response {
-	ok := multipartResponder("0")
-	return func(rec recordedRequest) *http.Response {
-		if shouldFail(rec) {
-			return xmlError(http.StatusForbidden, "AccessDenied")(rec)
-		}
-		return ok(rec)
-	}
-}
+	// errReader returns the configured error without producing data.
+	errReader struct{ err error }
+)
 
 func TestPutObject_MultipartInitiateFailureNeedsNoAbort(t *testing.T) {
 	t.Parallel()
@@ -87,6 +36,81 @@ func TestPutObject_MultipartCompleteFailureAborts(t *testing.T) {
 	rec := &recorder{respond: failingControl(isComplete)}
 	_, err := putZeros(t, rec, partSize+1)
 	require.ErrorIs(t, err, contracts.ErrAccessDenied)
+
 	reqs := rec.all()
+	require.NotEmpty(t, reqs)
 	assert.Equal(t, http.MethodDelete, reqs[len(reqs)-1].Method)
+}
+
+// Read fills the buffer with zeros until the configured length is exhausted.
+func (z *zeroReader) Read(p []byte) (int, error) {
+	if z.left <= 0 {
+		return 0, io.EOF
+	}
+
+	n := int(min(int64(len(p)), z.left))
+	clear(p[:n])
+
+	z.left -= int64(n)
+
+	return n, nil
+}
+
+// multipartResponder returns multipart responses, optionally failing one numbered part.
+func multipartResponder(failPart string) func(recordedRequest) *http.Response {
+	return func(rec recordedRequest) *http.Response {
+		if rec.Method == http.MethodPut {
+			return partReply(rec, failPart)
+		}
+
+		return controlReply(rec)
+	}
+}
+
+// partReply responds to a part upload, failing the selected part if requested.
+func partReply(rec recordedRequest, failPart string) *http.Response {
+	if rec.Query.Get(partNumberParam) == failPart {
+		return newHTTPResponse(http.StatusInternalServerError, "", nil)
+	}
+
+	return newHTTPResponse(http.StatusOK, "", map[string]string{"ETag": `"part-etag"`})
+}
+
+// controlReply responds to multipart initiation, completion, or abort.
+func controlReply(rec recordedRequest) *http.Response {
+	if rec.Method != http.MethodPost {
+		return newHTTPResponse(http.StatusNoContent, "", nil)
+	}
+
+	if rec.Query.Has("uploads") {
+		return newHTTPResponse(http.StatusOK, initiateXML, nil)
+	}
+
+	return newHTTPResponse(http.StatusOK, completeXMLBody, nil)
+}
+
+// Read returns the configured error.
+func (e *errReader) Read([]byte) (int, error) { return 0, e.err }
+
+// isInitiate identifies an initiation request.
+func isInitiate(rec recordedRequest) bool {
+	return rec.Method == http.MethodPost && rec.Query.Has("uploads")
+}
+
+// isComplete identifies a completion request.
+func isComplete(rec recordedRequest) bool {
+	return rec.Method == http.MethodPost && !rec.Query.Has("uploads")
+}
+
+// failingControl rejects selected control requests and handles the others normally.
+func failingControl(shouldFail func(recordedRequest) bool) func(recordedRequest) *http.Response {
+	ok := multipartResponder("0")
+
+	return func(rec recordedRequest) *http.Response {
+		if shouldFail(rec) {
+			return xmlError(http.StatusForbidden, "AccessDenied")(rec)
+		}
+
+		return ok(rec)
+	}
 }

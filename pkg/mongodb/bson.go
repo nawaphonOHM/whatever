@@ -1,21 +1,27 @@
+// This is the text that must appear at the top of source files.
+
 package mongodb
 
-import "go.mongodb.org/mongo-driver/v2/bson"
+import (
+	"go.mongodb.org/mongo-driver/v2/bson"
+)
 
-// D represents an ordered BSON document.
-type D = bson.D
+type (
+	// D represents an ordered BSON document.
+	D = bson.D
 
-// E represents a single BSON element in a D document.
-type E = bson.E
+	// E represents a single BSON element in a D document.
+	E = bson.E
 
-// M represents an unordered BSON document.
-type M = bson.M
+	// M represents an unordered BSON document.
+	M = bson.M
 
-// A represents a BSON array.
-type A = bson.A
+	// A represents a BSON array.
+	A = bson.A
 
-// ObjectID is a MongoDB object identifier.
-type ObjectID = bson.ObjectID
+	// ObjectID is a MongoDB object identifier.
+	ObjectID = bson.ObjectID
+)
 
 // NewD constructs an ordered BSON document from elements. With no elements, it
 // returns a non-nil empty document.

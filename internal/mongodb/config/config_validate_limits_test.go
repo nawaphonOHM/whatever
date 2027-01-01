@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package config
 
 import (
@@ -6,26 +8,54 @@ import (
 )
 
 const (
-	testPortZero        = 0
-	testPortNegative    = -1
-	testPortMin         = 1
-	testPortStandard    = 27017
-	testPortMax         = 65535
-	testPortOverflow    = 65536
-	testPortLarge       = 70000
-	testLimitMaxPool    = 10
-	testLimitMinPool    = 20
+	// testPortZero is invalid for a standard MongoDB URI.
+	testPortZero = 0
+	// testPortNegative exercises rejection of a negative port.
+	testPortNegative = -1
+	// testPortMin is the lowest accepted explicit port.
+	testPortMin = 1
+	// testPortStandard is the standard MongoDB port.
+	testPortStandard = 27017
+	// testPortMax is the highest accepted port.
+	testPortMax = 65535
+	// testPortOverflow is the first port above the accepted range.
+	testPortOverflow = 65536
+	// testPortLarge exercises rejection of a port well above the limit.
+	testPortLarge = 70000
+	// testLimitMaxPool is the maximum in the inverted pool bounds case.
+	testLimitMaxPool = 10
+	// testLimitMinPool exceeds the maximum in the inverted pool bounds case.
+	testLimitMinPool = 20
+	// errPortRangeMessage is the expected error for invalid port values.
 	errPortRangeMessage = "mongodb port must be between 1 and 65535"
 )
 
+// TestConfig_Validate_Limits tests port boundary, timeout, and pool limit validation rules.
+// An omitted port is valid only for SRV discovery; timeout values may be zero.
+// Negative timeouts and invalid pool bounds are rejected independently.
+func TestConfig_Validate_Limits(t *testing.T) {
+	runValidateCases(t, buildInvalidPortCases())
+	runValidateCases(t, buildValidPortCases())
+	runValidateCases(t, buildInvalidTimeoutCases())
+	runValidateCases(t, buildInvalidPoolCases())
+}
+
+// buildInvalidPortCases covers ports outside the permitted range.
 func buildInvalidPortCases() []*configValidateCase {
 	c0 := validTestConfig()
+
 	c0.Port = testPortZero
+
 	cNeg := validTestConfig()
+
 	cNeg.Port = testPortNegative
+
 	cOver := validTestConfig()
+
 	cOver.Port = testPortOverflow
+
 	cLarge := validTestConfig()
+
 	cLarge.Port = testPortLarge
 
 	return []*configValidateCase{
@@ -36,15 +66,22 @@ func buildInvalidPortCases() []*configValidateCase {
 	}
 }
 
+// buildValidPortCases covers port boundaries and omitted SRV ports.
 func buildValidPortCases() []*configValidateCase {
 	cMin := validTestConfig()
+
 	cMin.Port = testPortMin
+
 	cMax := validTestConfig()
+
 	cMax.Port = testPortMax
+
 	cStd := validTestConfig()
+
 	cStd.Port = testPortStandard
 
 	cSrvZero := validTestConfig()
+
 	cSrvZero.Protocol = ProtocolMongoDBSrv
 	cSrvZero.Port = 0
 
@@ -56,14 +93,22 @@ func buildValidPortCases() []*configValidateCase {
 	}
 }
 
+// buildInvalidTimeoutCases covers each negative timeout setting.
 func buildInvalidTimeoutCases() []*configValidateCase {
 	cNegConn := validTestConfig()
+
 	cNegConn.ConnectTimeout = -1 * time.Second
+
 	cNegServer := validTestConfig()
+
 	cNegServer.ServerSelectionTimeout = -1 * time.Second
+
 	cNegSocket := validTestConfig()
+
 	cNegSocket.SocketTimeout = -1 * time.Second
+
 	cNegIdle := validTestConfig()
+
 	cNegIdle.MaxConnIdleTime = -1 * time.Second
 
 	return []*configValidateCase{
@@ -82,11 +127,14 @@ func buildInvalidTimeoutCases() []*configValidateCase {
 	}
 }
 
+// buildInvalidPoolCases covers zero maximum and inverted pool bounds.
 func buildInvalidPoolCases() []*configValidateCase {
 	cZeroMaxPool := validTestConfig()
+
 	cZeroMaxPool.MaxPoolSize = 0
 
 	cMinExceedsMax := validTestConfig()
+
 	cMinExceedsMax.MaxPoolSize = testLimitMaxPool
 	cMinExceedsMax.MinPoolSize = testLimitMinPool
 
@@ -102,12 +150,4 @@ func buildInvalidPoolCases() []*configValidateCase {
 			expectedErr: "mongodb min pool size cannot exceed max pool size",
 		},
 	}
-}
-
-// TestConfig_Validate_Limits tests port boundary, timeout, and pool limit validation rules.
-func TestConfig_Validate_Limits(t *testing.T) {
-	runValidateCases(t, buildInvalidPortCases())
-	runValidateCases(t, buildValidPortCases())
-	runValidateCases(t, buildInvalidTimeoutCases())
-	runValidateCases(t, buildInvalidPoolCases())
 }

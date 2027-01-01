@@ -1,3 +1,5 @@
+/* This is the text that must appear at the top of source files. */
+
 package core_test
 
 import (
@@ -12,31 +14,21 @@ import (
 )
 
 const (
+	// The testFloatLatency15_5 exercises fractional millisecond conversion.
 	testFloatLatency15_5 = 15.5
+	// The testFloatLatency0_33 exercises sub-millisecond conversion to nanosecond precision.
 	testFloatLatency0_33 = 0.3333
-	testLatency15MsNum   = 15
-	testLatency15MsStr   = "0.015s"
-	testLatency50MsNum   = 50
-	testNanosAlmostSec   = 999999999
-	testKeyLatencyCamel  = "latencyMs"
+	// The testLatency15MsNum is a whole-millisecond input also used for duration fixtures.
+	testLatency15MsNum = 15
+	// The testLatency15MsStr is the normalized seconds representation of 15 milliseconds.
+	testLatency15MsStr = "0.015s"
+	// The testLatency50MsNum exercises the camel-case millisecond key.
+	testLatency50MsNum = 50
+	// The testNanosAlmostSec exercises a fractional second with all nine digits populated.
+	testNanosAlmostSec = 999999999
+	// The testKeyLatencyCamel is the camel-case millisecond latency alias.
+	testKeyLatencyCamel = "latencyMs"
 )
-
-func verifyLatencyAttr(t *testing.T, key string, rawVal any, expectedLatency string) {
-	t.Helper()
-	var buf bytes.Buffer
-	logger := slog.New(core.NewGCPHandler(&buf, nil))
-	logger.Info("HTTP Request", "method", "GET", "path", "/", key, rawVal)
-
-	entry := parseLogMap(t, buf.Bytes())
-	httpReq, ok := entry[testKeyHTTPRequest].(map[string]any)
-	assert.True(t, ok)
-	assert.Equal(t, expectedLatency, httpReq[testKeyReqLatency])
-}
-
-func verifyLatency(t *testing.T, rawVal any, expectedLatency string) {
-	t.Helper()
-	verifyLatencyAttr(t, testKeyLatency, rawVal, expectedLatency)
-}
 
 func TestGCPHandler_LatencyFormats(t *testing.T) {
 	verifyLatency(t, "15ms", testLatency15MsStr)
@@ -65,4 +57,29 @@ func TestGCPHandler_LatencyDurationPrecision(t *testing.T) {
 	verifyLatency(t, testNanosAlmostSec*time.Nanosecond, "0.999999999s")
 	verifyLatency(t, testLatency15MsNum*time.Millisecond, testLatency15MsStr)
 	verifyLatency(t, testLatency15MsNum*time.Second, "15s")
+}
+
+// verifyLatencyAttr logs a value under the given key and checks its normalized latency.
+func verifyLatencyAttr(t *testing.T, key string, rawVal any, expectedLatency string) {
+	t.Helper()
+
+	var buf bytes.Buffer
+
+	logger := slog.New(core.NewGCPHandler(&buf, nil))
+	logger.Info("HTTP Request",
+		"method", "GET",
+		"path", "/",
+		key, rawVal,
+	)
+
+	entry := parseLogMap(t, buf.Bytes())
+	httpReq, ok := entry[testKeyHTTPRequest].(map[string]any)
+	assert.True(t, ok)
+	assert.Equal(t, expectedLatency, httpReq[testKeyReqLatency])
+}
+
+// verifyLatency checks normalization through the generic latency key.
+func verifyLatency(t *testing.T, rawVal any, expectedLatency string) {
+	t.Helper()
+	verifyLatencyAttr(t, testKeyLatency, rawVal, expectedLatency)
 }

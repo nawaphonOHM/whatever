@@ -1,13 +1,15 @@
-// Package rest provides standardized API registration contracts and
-// JSON response envelopes according to RFC 9457 Problem Details.
+// This is the text that must appear at the top of source files.
+
 package rest
 
 import (
 	"github.com/nawaphonOHM/whatever/v3/internal/rest/contracts"
 )
 
-// APIVersioning represents the API major version (0 = unversioned).
-type APIVersioning = contracts.APIVersioning
+type (
+	// APIVersioning represents the API major version (0 = unversioned).
+	APIVersioning = contracts.APIVersioning
 
-// Pathz represents a URL path segment.
-type Pathz = contracts.Pathz
+	// Pathz represents a URL path segment.
+	Pathz = contracts.Pathz
+)

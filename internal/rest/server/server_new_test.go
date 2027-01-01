@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package server
 
 import (
@@ -25,30 +27,12 @@ func TestNew_WithNilConfig(t *testing.T) {
 	assertDefaultServerWiring(t, srv.httpServer)
 }
 
-func assertDefaultEngineWiring(t *testing.T, engine *gin.Engine) {
-	assert.True(t, engine.RedirectTrailingSlash)
-	assert.False(t, engine.RedirectFixedPath)
-	assert.True(t, engine.HandleMethodNotAllowed)
-	assert.False(t, engine.UseRawPath)
-	assert.True(t, engine.UnescapePathValues)
-	assert.False(t, engine.RemoveExtraSlash)
-	assert.True(t, engine.ForwardedByClientIP)
-	assert.Equal(t, []string{"X-Forwarded-For", "X-Real-IP"}, engine.RemoteIPHeaders)
-	assert.Equal(t, int64(defaultMaxBodySize), engine.MaxMultipartMemory)
-}
-
-func assertDefaultServerWiring(t *testing.T, hs *http.Server) {
-	assert.Equal(t, defaultReadHeaderSec*time.Second, hs.ReadHeaderTimeout)
-	assert.Equal(t, defaultMaxHeaderBytes, hs.MaxHeaderBytes)
-	assert.Equal(t, defaultTimeoutSec*time.Second, hs.ReadTimeout)
-	assert.Equal(t, defaultTimeoutSec*time.Second, hs.WriteTimeout)
-	assert.Equal(t, defaultIdleTimeoutSec*time.Second, hs.IdleTimeout)
-}
-
 // TestNew_InvalidTrustedProxies fails when proxies format is invalid.
 func TestNew_InvalidTrustedProxies(t *testing.T) {
 	cfg := DefaultConfig()
+
 	cfg.TrustedProxies = []string{"invalid-cidr-or-ip"}
+
 	srv, err := New(cfg)
 	require.Error(t, err)
 	assert.Nil(t, srv)
@@ -81,4 +65,30 @@ func TestNewFromRegistrations(t *testing.T) {
 	code, body := getJSON(t, srv.Engine, itemsPath)
 	assert.Equal(t, http.StatusOK, code)
 	assertItemsOK(t, body)
+}
+
+// assertDefaultEngineWiring checks default routing, proxy and body settings on Gin.
+func assertDefaultEngineWiring(t *testing.T, engine *gin.Engine) {
+	t.Helper()
+
+	assert.True(t, engine.RedirectTrailingSlash)
+	assert.False(t, engine.RedirectFixedPath)
+	assert.True(t, engine.HandleMethodNotAllowed)
+	assert.False(t, engine.UseRawPath)
+	assert.True(t, engine.UnescapePathValues)
+	assert.False(t, engine.RemoveExtraSlash)
+	assert.True(t, engine.ForwardedByClientIP)
+	assert.Equal(t, []string{"X-Forwarded-For", "X-Real-IP"}, engine.RemoteIPHeaders)
+	assert.Equal(t, int64(defaultMaxBodySize), engine.MaxMultipartMemory)
+}
+
+// assertDefaultServerWiring checks default timeout and header settings on the HTTP server.
+func assertDefaultServerWiring(t *testing.T, hs *http.Server) {
+	t.Helper()
+
+	assert.Equal(t, defaultReadHeaderSec*time.Second, hs.ReadHeaderTimeout)
+	assert.Equal(t, defaultMaxHeaderBytes, hs.MaxHeaderBytes)
+	assert.Equal(t, defaultTimeoutSec*time.Second, hs.ReadTimeout)
+	assert.Equal(t, defaultTimeoutSec*time.Second, hs.WriteTimeout)
+	assert.Equal(t, defaultIdleTimeoutSec*time.Second, hs.IdleTimeout)
 }

@@ -1,13 +1,21 @@
-// Package rest provides standardized API registration contracts and
-// JSON response envelopes according to RFC 9457 Problem Details.
+// This is the text that must appear at the top of source files.
+
 package rest
 
 import (
 	"github.com/nawaphonOHM/whatever/v3/internal/rest/contracts"
 )
 
-// APIGroup represents the API registration group mode.
-type APIGroup = contracts.APIGroup
+type (
+	// APIGroup represents the API registration group mode.
+	APIGroup = contracts.APIGroup
+
+	// ExportableAPI defines a single API route endpoint.
+	ExportableAPI = contracts.ExportableAPI
+
+	// RRestAPIRegistration groups APIs under a common prefix and version.
+	RRestAPIRegistration = contracts.RRestAPIRegistration
+)
 
 const (
 	// APIGroupStandard prefixes routes with /api and version segments (/api/v[N]).
@@ -15,9 +23,3 @@ const (
 	// APIGroupRaw registers routes directly with prefix and path without /api or version segments.
 	APIGroupRaw = contracts.APIGroupRaw
 )
-
-// ExportableAPI defines a single API route endpoint.
-type ExportableAPI = contracts.ExportableAPI
-
-// RRestAPIRegistration groups APIs under a common prefix and version.
-type RRestAPIRegistration = contracts.RRestAPIRegistration

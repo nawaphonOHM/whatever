@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package mongodb_test
 
 import (
@@ -12,8 +14,11 @@ import (
 )
 
 const (
-	testInvalidPort     = 70000
+	// The testInvalidPort is outside the valid TCP port range.
+	testInvalidPort = 70000
+	// The testUnreachablePort is used with a canceled connection context.
 	testUnreachablePort = 59999
+	// The testTimeoutDuration bounds the connection context in cancellation tests.
 	testTimeoutDuration = 100 * time.Millisecond
 )
 
@@ -27,6 +32,7 @@ func TestConnect_InvalidPort(t *testing.T) {
 
 func TestConnect_MandatoryPing(t *testing.T) {
 	setMockConnectionSuccess(t)
+
 	ctx := context.Background()
 	client, err := mongodb.Connect(ctx, mongodb.WithDatabase("test_db"))
 	require.NoError(t, err)
@@ -40,6 +46,7 @@ func TestConnect_MandatoryPing(t *testing.T) {
 func TestConnect_CanceledContext(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), testTimeoutDuration)
 	cancel()
+
 	client, err := mongodb.Connect(ctx, mongodb.WithPort(testUnreachablePort))
 	assert.Nil(t, client)
 	require.Error(t, err)
@@ -58,6 +65,7 @@ func TestConnectURI_Empty(t *testing.T) {
 
 func TestConnectURI_MandatoryPing(t *testing.T) {
 	setMockConnectionSuccess(t)
+
 	ctx := context.Background()
 	client, err := mongodb.ConnectURI(ctx, "mongodb://localhost:27017/custom_db")
 	require.NoError(t, err)

@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package mongodb
 
 import (
@@ -8,11 +10,13 @@ import (
 	"github.com/nawaphonOHM/whatever/v3/internal/testing/mongodb"
 )
 
-// Option defines a functional option for configuring MongoDB test connections.
-type Option = mongodb.Option
+type (
+	// Option defines a functional option for configuring MongoDB test connections.
+	Option = mongodb.Option
 
-// Options holds configuration settings for test MongoDB connections.
-type Options = mongodb.Options
+	// Options holds configuration settings for test MongoDB connections.
+	Options = mongodb.Options
+)
 
 // DefaultOptions returns an Options struct populated with recommended test defaults.
 func DefaultOptions() *Options {

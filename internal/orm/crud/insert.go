@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package crud
 
 import (
@@ -6,49 +8,64 @@ import (
 	"github.com/nawaphonOHM/whatever/v3/internal/orm/contracts"
 )
 
-type insertData struct {
-	query   string
-	args    []any
-	returns bool
-}
+type (
+	// insertData holds a compiled insert and whether its result must be scanned.
+	insertData struct {
+		query   string
+		args    []any
+		returns bool
+	}
+)
 
-func (r *Repository[T]) Insert(ctx context.Context, instance T) error {
-	data, err := buildInsert(r.metadata, r.dialect, instance)
+// Insert writes instance in a transaction and scans any returned generated fields into it.
+func (repo *Repository[T]) Insert(ctx context.Context, instance T) error {
+	data, err := buildInsert(repo.metadata, repo.dialect, instance)
 	if err != nil {
 		return err
 	}
-	return r.write(ctx, func(txCtx context.Context) error {
-		return r.executeInsert(txCtx, instance, data)
+
+	return repo.write(ctx, func(txCtx context.Context) error {
+		return repo.executeInsert(txCtx, instance, data)
 	})
 }
 
-func (r *Repository[T]) executeInsert(ctx context.Context, instance T, data insertData) error {
+// executeInsert executes the insert, scanning returned fields when requested.
+func (repo *Repository[T]) executeInsert(ctx context.Context, instance T, data insertData) error {
 	if data.returns {
-		return r.insertReturning(ctx, instance, data)
+		return repo.insertReturning(ctx, instance, data)
 	}
-	_, err := r.executor.Exec(ctx, data.query, data.args...)
+
+	_, err := repo.executor.Exec(ctx, data.query, data.args...)
+
 	return err
 }
 
-func (r *Repository[T]) insertReturning(ctx context.Context, instance T, data insertData) error {
+// insertReturning scans returned rows into instance and requires at least one row.
+func (repo *Repository[T]) insertReturning(ctx context.Context, instance T, data insertData) error {
 	found := false
-	err := r.executor.Query(ctx, data.query, data.args, func(row contracts.Row) error {
-		return r.scanReturnedID(instance, row, &found)
+
+	err := repo.executor.Query(ctx, data.query, data.args, func(row contracts.Row) error {
+		return repo.scanReturnedID(instance, row, &found)
 	})
 	if err != nil {
 		return err
 	}
+
 	if !found {
 		return contracts.ErrNoRows
 	}
+
 	return nil
 }
 
-func (r *Repository[T]) scanReturnedID(instance T, row contracts.Row, found *bool) error {
-	_, err := r.scanIntoRecord(instance, row)
+// scanReturnedID scans a returned row into instance and marks it as found.
+func (repo *Repository[T]) scanReturnedID(instance T, row contracts.Row, found *bool) error {
+	_, err := repo.scanIntoRecord(instance, row)
 	if err != nil {
 		return err
 	}
+
 	*found = true
+
 	return nil
 }

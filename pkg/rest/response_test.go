@@ -1,3 +1,6 @@
+// This is the text that must appear at the top of source files.
+// It can span multiple lines, as shown here.
+
 package rest
 
 import (
@@ -25,39 +28,6 @@ func init() {
 	gin.SetMode(gin.TestMode)
 }
 
-// setupTestRouter creates a new gin engine for test cases.
-func setupTestRouter() *gin.Engine {
-	return gin.New()
-}
-
-// executeGet executes a test GET request against the router.
-// Returns the response recorder for subsequent assertions.
-func executeGet(
-	t *testing.T,
-	r *gin.Engine,
-	path string,
-) *httptest.ResponseRecorder {
-	w := httptest.NewRecorder()
-	req, err := http.NewRequest(http.MethodGet, path, nil)
-	require.NoError(t, err)
-	r.ServeHTTP(w, req)
-	return w
-}
-
-// executePost executes a test POST request against the router.
-// Returns the response recorder for subsequent assertions.
-func executePost(
-	t *testing.T,
-	r *gin.Engine,
-	path string,
-) *httptest.ResponseRecorder {
-	w := httptest.NewRecorder()
-	req, err := http.NewRequest(http.MethodPost, path, nil)
-	require.NoError(t, err)
-	r.ServeHTTP(w, req)
-	return w
-}
-
 // TestOK tests standard 200 OK responses with generic payload.
 func TestOK(t *testing.T) {
 	r := setupTestRouter()
@@ -69,6 +39,7 @@ func TestOK(t *testing.T) {
 	assert.Equal(t, http.StatusOK, w.Code)
 
 	var resp SuccessResponse[map[string]string]
+
 	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &resp))
 	assert.True(t, resp.Success)
 	assert.Equal(t, testItemVal, resp.Data[testItemKey])
@@ -85,7 +56,9 @@ func TestOK_WithMessage(t *testing.T) {
 	assert.Equal(t, http.StatusOK, w.Code)
 
 	var resp map[string]any
+
 	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &resp))
+
 	val, ok := resp["success"].(bool)
 	require.True(t, ok)
 	assert.True(t, val)
@@ -103,6 +76,7 @@ func TestCreated(t *testing.T) {
 	assert.Equal(t, http.StatusCreated, w.Code)
 
 	var resp SuccessResponse[map[string]int]
+
 	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &resp))
 	assert.True(t, resp.Success)
 	assert.Equal(t, testCreatedID, resp.Data["id"])
@@ -116,7 +90,7 @@ func TestNoContent(t *testing.T) {
 	})
 
 	w := httptest.NewRecorder()
-	req, err := http.NewRequest(http.MethodDelete, "/test-no-content", nil)
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodDelete, "/test-no-content", http.NoBody)
 	require.NoError(t, err)
 	r.ServeHTTP(w, req)
 
@@ -124,4 +98,43 @@ func TestNoContent(t *testing.T) {
 	assert.Empty(t, w.Body.String())
 	assert.Equal(t, http.StatusNoContent, NoContent().StatusCode())
 	NoContent().Write(nil)
+}
+
+// setupTestRouter creates a new gin engine for test cases.
+func setupTestRouter() *gin.Engine {
+	return gin.New()
+}
+
+// executeGet executes a test GET request against the router.
+// Returns the response recorder for subsequent assertions.
+func executeGet(
+	t *testing.T,
+	r *gin.Engine,
+	path string,
+) *httptest.ResponseRecorder {
+	t.Helper()
+
+	w := httptest.NewRecorder()
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, path, http.NoBody)
+	require.NoError(t, err)
+	r.ServeHTTP(w, req)
+
+	return w
+}
+
+// executePost executes a test POST request against the router.
+// Returns the response recorder for subsequent assertions.
+func executePost(
+	t *testing.T,
+	r *gin.Engine,
+	path string,
+) *httptest.ResponseRecorder {
+	t.Helper()
+
+	w := httptest.NewRecorder()
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodPost, path, http.NoBody)
+	require.NoError(t, err)
+	r.ServeHTTP(w, req)
+
+	return w
 }

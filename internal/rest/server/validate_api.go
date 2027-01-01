@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package server
 
 import (
@@ -31,9 +33,11 @@ func checkAPINonNil(api *contracts.ExportableAPI, apiIdx int, prefix contracts.P
 	if api == nil {
 		return errNilAPIAt(apiIdx, prefix)
 	}
+
 	if api.Handler == nil {
 		return errNilHandlerAt(apiIdx, prefix)
 	}
+
 	return nil
 }
 
@@ -42,9 +46,11 @@ func validateAPIEntry(api *contracts.ExportableAPI, apiIdx int, prefix contracts
 	if err := checkAPINonNil(api, apiIdx, prefix); err != nil {
 		return err
 	}
+
 	if !api.Method.IsValid() {
 		return errInvalidMethodAt(apiIdx, api.Method)
 	}
+
 	return validateDeprecationMetadata(api, apiIdx, prefix)
 }
 
@@ -54,6 +60,7 @@ func checkDuplicate(seen map[string]bool, key string) error {
 		seen[key] = true
 		return nil
 	}
+
 	return fmt.Errorf("%w: %s is registered more than once", ErrDuplicateRoute, key)
 }
 
@@ -68,10 +75,12 @@ func buildValidatedRoute(
 	if err := checkReservedPath(methodStr, fullPath); err != nil {
 		return nil, err
 	}
+
 	key := routeKey(methodStr, fullPath)
 	if err := checkDuplicate(seen, key); err != nil {
 		return nil, err
 	}
+
 	return &validatedRoute{
 		Method:          methodStr,
 		Path:            fullPath,

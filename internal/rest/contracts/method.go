@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 // Package contracts provides core REST types and abstractions.
 package contracts
 
@@ -6,8 +8,10 @@ import (
 	"net/http"
 )
 
-// HTTPMethod represents supported HTTP request methods.
-type HTTPMethod int
+type (
+	// HTTPMethod represents supported HTTP request methods.
+	HTTPMethod int
+)
 
 // Supported HTTP method constants.
 const (
@@ -22,37 +26,38 @@ const (
 	TRACE
 )
 
-var httpMethodNames = map[HTTPMethod]string{
-	GET:     http.MethodGet,
-	HEAD:    http.MethodHead,
-	POST:    http.MethodPost,
-	PUT:     http.MethodPut,
-	PATCH:   http.MethodPatch,
-	DELETE:  http.MethodDelete,
-	OPTIONS: http.MethodOptions,
-	CONNECT: http.MethodConnect,
-	TRACE:   http.MethodTrace,
-}
-
 // GetName returns the standard uppercase HTTP method string.
 // Panics if the method is unrecognized.
-func (m HTTPMethod) GetName() string {
-	name, ok := httpMethodNames[m]
-	if !ok {
-		panic(fmt.Sprintf("unknown HTTP method: %d", m))
+func (hm HTTPMethod) GetName() string {
+	if !hm.IsValid() {
+		panic(fmt.Sprintf("unknown HTTP method: %d", hm))
 	}
-	return name
+
+	names := [...]string{
+		GET:     http.MethodGet,
+		HEAD:    http.MethodHead,
+		POST:    http.MethodPost,
+		PUT:     http.MethodPut,
+		PATCH:   http.MethodPatch,
+		DELETE:  http.MethodDelete,
+		OPTIONS: http.MethodOptions,
+		CONNECT: http.MethodConnect,
+		TRACE:   http.MethodTrace,
+	}
+
+	return names[hm]
 }
 
-// String implements fmt.Stringer for HTTPMethod.
-func (m HTTPMethod) String() string {
-	if m.IsValid() {
-		return m.GetName()
+// String implements [fmt.Stringer] for HTTPMethod.
+func (hm HTTPMethod) String() string {
+	if hm.IsValid() {
+		return hm.GetName()
 	}
-	return fmt.Sprintf("UNKNOWN(%d)", m)
+
+	return fmt.Sprintf("UNKNOWN(%d)", hm)
 }
 
 // IsValid returns true if the HTTPMethod is recognized.
-func (m HTTPMethod) IsValid() bool {
-	return m >= GET && m <= TRACE
+func (hm HTTPMethod) IsValid() bool {
+	return hm >= GET && hm <= TRACE
 }

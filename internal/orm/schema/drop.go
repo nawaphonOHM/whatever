@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package schema
 
 import (
@@ -12,6 +14,7 @@ func DropTableSQL(table string, flavor sqlbuilder.Flavor) string {
 	return fmt.Sprintf("DROP TABLE IF EXISTS %s CASCADE", flavor.Quote(table))
 }
 
+// DropQualifiedTableSQL renders a cascading drop for a schema-qualified table.
 func DropQualifiedTableSQL(name contracts.QualifiedName, flavor sqlbuilder.Flavor) string {
 	return fmt.Sprintf("DROP TABLE IF EXISTS %s CASCADE", quoteQualifiedName(flavor, name))
 }

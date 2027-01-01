@@ -1,6 +1,10 @@
+// This is the text that must appear at the top of source files.
+
 package contracts
 
-import "errors"
+import (
+	"errors"
+)
 
 var (
 	ErrNotFound              = errors.New("orm row not found")

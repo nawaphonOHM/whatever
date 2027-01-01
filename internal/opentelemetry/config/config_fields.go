@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package config
 
 import (
@@ -5,19 +7,37 @@ import (
 	"strings"
 )
 
-// Supported OpenTelemetry protocol constants.
-const (
-	ProtocolGRPC         = "grpc"
-	ProtocolHTTP         = "http"
-	ProtocolHTTPProtobuf = "http/protobuf"
-	ProtocolHTTPJSON     = "http/json"
+type (
+	// Config defines the configuration options for OpenTelemetry distributed tracing.
+	// All environment variable keys use the OHM9996_OTEL_ prefix.
+	Config struct {
+		ServiceName string   `env:"OHM9996_OTEL_SERVICE_NAME" envDefault:"whatever-service"`
+		Endpoint    string   `env:"OHM9996_OTEL_EXPORTER_OTLP_ENDPOINT" envDefault:"localhost:4317"`
+		Protocol    string   `env:"OHM9996_OTEL_EXPORTER_OTLP_PROTOCOL" envDefault:"grpc"`
+		SkipPaths   []string `env:"OHM9996_OTEL_SKIP_PATHS" envSeparator:","`
+		SampleRate  float64  `env:"OHM9996_OTEL_SAMPLE_RATE" envDefault:"1.0"`
+		Enabled     bool     `env:"OHM9996_OTEL_ENABLED" envDefault:"true"`
+		Insecure    bool     `env:"OHM9996_OTEL_INSECURE" envDefault:"true"`
+	}
 )
 
-// Boundary constants for port and sample rate.
 const (
-	MinPort       = 1
-	MaxPort       = 65535
+	// ProtocolGRPC selects OTLP over gRPC.
+	ProtocolGRPC = "grpc"
+	// ProtocolHTTP selects OTLP over HTTP using the default protobuf encoding.
+	ProtocolHTTP = "http"
+	// ProtocolHTTPProtobuf selects OTLP over HTTP with protobuf encoding.
+	ProtocolHTTPProtobuf = "http/protobuf"
+	// ProtocolHTTPJSON selects OTLP over HTTP with JSON encoding.
+	ProtocolHTTPJSON = "http/json"
+
+	// MinPort is the lowest accepted endpoint port.
+	MinPort = 1
+	// MaxPort is the highest accepted endpoint port.
+	MaxPort = 65535
+	// MinSampleRate is the lowest accepted trace sampling rate.
 	MinSampleRate = 0.0
+	// MaxSampleRate is the highest accepted trace sampling rate.
 	MaxSampleRate = 1.0
 )
 
@@ -42,23 +62,12 @@ var (
 	ErrInvalidEndpoint = errors.New("invalid endpoint")
 )
 
-// Config defines the configuration options for OpenTelemetry distributed tracing.
-// All environment variable keys use the OHM9996_OTEL_ prefix.
-type Config struct {
-	ServiceName string   `env:"OHM9996_OTEL_SERVICE_NAME" envDefault:"whatever-service"`
-	Endpoint    string   `env:"OHM9996_OTEL_EXPORTER_OTLP_ENDPOINT" envDefault:"localhost:4317"`
-	Protocol    string   `env:"OHM9996_OTEL_EXPORTER_OTLP_PROTOCOL" envDefault:"grpc"`
-	SkipPaths   []string `env:"OHM9996_OTEL_SKIP_PATHS" envSeparator:","`
-	SampleRate  float64  `env:"OHM9996_OTEL_SAMPLE_RATE" envDefault:"1.0"`
-	Enabled     bool     `env:"OHM9996_OTEL_ENABLED" envDefault:"true"`
-	Insecure    bool     `env:"OHM9996_OTEL_INSECURE" envDefault:"true"`
-}
-
 // IsGRPC returns true if the configured protocol is gRPC.
 func (c *Config) IsGRPC() bool {
 	if c == nil {
 		return false
 	}
+
 	return strings.EqualFold(strings.TrimSpace(c.Protocol), ProtocolGRPC)
 }
 
@@ -72,6 +81,7 @@ func (c *Config) IsHTTP() bool {
 	if c == nil {
 		return false
 	}
+
 	return isHTTPProtocol(strings.ToLower(strings.TrimSpace(c.Protocol)))
 }
 
@@ -80,6 +90,7 @@ func isNonEmptyMatch(skip, path string) bool {
 	if skip == "" {
 		return false
 	}
+
 	return skip == path
 }
 
@@ -90,6 +101,7 @@ func matchPath(skipPaths []string, path string) bool {
 			return true
 		}
 	}
+
 	return false
 }
 
@@ -98,5 +110,6 @@ func (c *Config) ShouldSkip(path string) bool {
 	if c == nil {
 		return false
 	}
+
 	return matchPath(c.SkipPaths, path)
 }

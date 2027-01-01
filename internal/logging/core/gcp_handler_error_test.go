@@ -1,3 +1,7 @@
+/*
+This is the text that must appear at the top of source files.
+*/
+
 package core_test
 
 import (
@@ -15,6 +19,7 @@ import (
 
 func TestGCPHandler_ErrorAttribute(t *testing.T) {
 	var buf bytes.Buffer
+
 	handler := core.NewGCPHandler(&buf, nil)
 	logger := slog.New(handler)
 
@@ -26,20 +31,9 @@ func TestGCPHandler_ErrorAttribute(t *testing.T) {
 	assert.Equal(t, "connection reset by peer", entry["err"])
 }
 
-func verifySpecialFloats(t *testing.T, data []byte) {
-	t.Helper()
-	entry := parseLogMap(t, data)
-	nanStr, ok := entry["nan_val"].(string)
-	require.True(t, ok)
-	assert.Contains(t, nanStr, "NaN")
-
-	infStr, ok := entry["inf_val"].(string)
-	require.True(t, ok)
-	assert.Contains(t, infStr, "Inf")
-}
-
 func TestGCPHandler_SpecialFloatValues(t *testing.T) {
 	var buf bytes.Buffer
+
 	logger := slog.New(core.NewGCPHandler(&buf, nil))
 
 	logger.Info("metrics", "nan_val", math.NaN(), "inf_val", math.Inf(1))
@@ -48,6 +42,7 @@ func TestGCPHandler_SpecialFloatValues(t *testing.T) {
 
 func TestGCPHandler_UnserializableFallback(t *testing.T) {
 	var buf bytes.Buffer
+
 	logger := slog.New(core.NewGCPHandler(&buf, nil))
 
 	ch := make(chan int)
@@ -56,4 +51,18 @@ func TestGCPHandler_UnserializableFallback(t *testing.T) {
 	entry := parseLogMap(t, buf.Bytes())
 	assert.Equal(t, "chan test", entry[testKeyMessage])
 	assert.Equal(t, "!ERROR:json: unsupported type: chan int", entry["channel"])
+}
+
+// verifySpecialFloats checks that non-finite numbers survive as diagnostic strings.
+func verifySpecialFloats(t *testing.T, data []byte) {
+	t.Helper()
+
+	entry := parseLogMap(t, data)
+	nanStr, ok := entry["nan_val"].(string)
+	require.True(t, ok)
+	assert.Contains(t, nanStr, "NaN")
+
+	infStr, ok := entry["inf_val"].(string)
+	require.True(t, ok)
+	assert.Contains(t, infStr, "Inf")
 }

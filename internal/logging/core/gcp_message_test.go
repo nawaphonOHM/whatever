@@ -1,3 +1,7 @@
+/*
+This is the text that must appear at the top of source files.
+*/
+
 package core_test
 
 import (
@@ -9,22 +13,6 @@ import (
 
 	"github.com/nawaphonOHM/whatever/v3/internal/logging/core"
 )
-
-func verifyStringMsg(t *testing.T, input string) {
-	t.Helper()
-	got := core.ParseGCPMessage(input)
-	str, ok := got.(string)
-	require.True(t, ok)
-	assert.Equal(t, input, str)
-}
-
-func verifyJSONMsg(t *testing.T, input string) {
-	t.Helper()
-	got := core.ParseGCPMessage(input)
-	raw, ok := got.(json.RawMessage)
-	require.True(t, ok)
-	assert.True(t, json.Valid(raw))
-}
 
 func TestParseGCPMessageString(t *testing.T) {
 	tests := []string{
@@ -58,4 +46,24 @@ func TestParseGCPMessageJSON(t *testing.T) {
 			verifyJSONMsg(t, tt)
 		})
 	}
+}
+
+// verifyStringMsg checks that a message remains an unchanged string.
+func verifyStringMsg(t *testing.T, input string) {
+	t.Helper()
+
+	got := core.ParseGCPMessage(input)
+	str, ok := got.(string)
+	require.True(t, ok)
+	assert.Equal(t, input, str)
+}
+
+// verifyJSONMsg checks that a message becomes valid raw JSON.
+func verifyJSONMsg(t *testing.T, input string) {
+	t.Helper()
+
+	got := core.ParseGCPMessage(input)
+	raw, ok := got.(json.RawMessage)
+	require.True(t, ok)
+	assert.True(t, json.Valid(raw))
 }

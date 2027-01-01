@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package server
 
 import (
@@ -12,10 +14,13 @@ import (
 
 func TestContext_LifecycleAndReentrancy(t *testing.T) {
 	gin.SetMode(gin.TestMode)
+
 	w := httptest.NewRecorder()
 	gc, _ := gin.CreateTestContext(w)
-	req := httptest.NewRequest(http.MethodGet, "/test", nil)
+	req := newBackgroundTestRequest(http.MethodGet, "/test", nil)
+
 	gc.Request = req
+
 	c1 := newContext(gc)
 	c2 := newContext(gc)
 	assert.Same(t, c1, c2)
@@ -30,18 +35,23 @@ func TestContext_NilContext(t *testing.T) {
 
 func TestContext_MetadataAndRequest(t *testing.T) {
 	r := gin.New()
+
 	var got *http.Request
+
 	r.POST("/meta/:id", func(gc *gin.Context) {
 		c := newContext(gc)
 		assert.NotEmpty(t, c.ClientIP())
 		assert.Equal(t, "application/json", c.ContentType())
 		assert.Equal(t, "/meta/:id", c.FullPath())
+
 		got = gc.Request.WithContext(context.Background())
 		c.SetRequest(got)
 		c.Status(testStatus)
 	})
-	req := httptest.NewRequest(http.MethodPost, "/meta/123", nil)
+
+	req := newBackgroundTestRequest(http.MethodPost, "/meta/123", nil)
 	req.Header.Set("Content-Type", "application/json")
+
 	w := httptest.NewRecorder()
 	r.ServeHTTP(w, req)
 	assert.Equal(t, testStatus, w.Code)

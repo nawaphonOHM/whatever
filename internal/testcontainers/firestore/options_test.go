@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package firestore
 
 import (
@@ -8,12 +10,17 @@ import (
 	"github.com/testcontainers/testcontainers-go"
 )
 
-type dummyCustomizer struct{}
+type (
+	// This customizer exercises raw container options.
+	dummyCustomizer struct{}
+)
 
+// Customize implements testcontainers.ContainerCustomizer.
 func (*dummyCustomizer) Customize(*testcontainers.GenericContainerRequest) error {
 	return nil
 }
 
+// TestDefaultOptions checks the default image, project, and empty options.
 func TestDefaultOptions(t *testing.T) {
 	opts := DefaultOptions()
 	require.NotNil(t, opts)
@@ -24,8 +31,11 @@ func TestDefaultOptions(t *testing.T) {
 	assert.Empty(t, opts.ContainerOptions)
 }
 
+// TestNewOptions_DefaultsAndNil checks that nil functional options are ignored.
 func TestNewOptions_DefaultsAndNil(t *testing.T) {
-	opts := NewOptions(nil, nil)
+	var nilOption Option
+
+	opts := NewOptions(nil, nilOption)
 	require.NotNil(t, opts)
 	assert.Equal(t, DefaultImage, opts.Image)
 	assert.Equal(t, DefaultProjectID, opts.ProjectID)
@@ -43,6 +53,7 @@ func TestWithProjectID(t *testing.T) {
 	assert.Equal(t, "my-project", opts.ProjectID)
 }
 
+// TestWithDatastoreMode covers the implicit, enabled, and disabled settings.
 func TestWithDatastoreMode(t *testing.T) {
 	opts1 := NewOptions(WithDatastoreMode())
 	assert.True(t, opts1.DatastoreMode)
@@ -60,6 +71,7 @@ func TestWithEnv(t *testing.T) {
 	assert.Equal(t, "QUX", opts.Env["BAZ"])
 }
 
+// TestWithEnv_NilEnv checks that an uninitialized environment is allocated.
 func TestWithEnv_NilEnv(t *testing.T) {
 	opts := &Options{}
 	opt := WithEnv("KEY", "VAL")
@@ -67,6 +79,7 @@ func TestWithEnv_NilEnv(t *testing.T) {
 	assert.Equal(t, "VAL", opts.Env["KEY"])
 }
 
+// TestWithContainerOptions checks raw customizers and ignored nil entries.
 func TestWithContainerOptions(t *testing.T) {
 	c1 := &dummyCustomizer{}
 	opts := NewOptions(WithContainerOptions(c1, nil))

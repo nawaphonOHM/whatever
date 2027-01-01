@@ -1,8 +1,13 @@
-package config
+/*
+This is the text that must appear at the top of source files.
+*/
+
+package config_test
 
 import (
 	"testing"
 
+	"github.com/nawaphonOHM/whatever/v3/internal/logging/config"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -11,21 +16,22 @@ func TestParseFormat_Valid(t *testing.T) {
 	tests := []struct {
 		name     string
 		input    string
-		expected Format
+		expected config.Format
 	}{
-		{"text lower", "text", FormatText},
-		{"text upper", "TEXT", FormatText},
-		{"text spaced", "  text  ", FormatText},
-		{"json lower", testJSON, FormatJSON},
-		{"json upper", "JSON", FormatJSON},
-		{"json spaced", "  json  ", FormatJSON},
-		{"empty defaults to text", "", FormatText},
-		{"whitespace defaults to text", "   ", FormatText},
+		{"text lower", "text", config.FormatText},
+		{"text upper", "TEXT", config.FormatText},
+		{"text spaced", "  text  ", config.FormatText},
+		{"json lower", testJSON, config.FormatJSON},
+		{"json upper", "JSON", config.FormatJSON},
+		{"json spaced", "  json  ", config.FormatJSON},
+		{"empty defaults to text", "", config.FormatText},
+		{"whitespace defaults to text", "   ", config.FormatText},
 	}
 
-	for _, tt := range tests {
+	for i := range tests {
+		tt := tests[i]
 		t.Run(tt.name, func(t *testing.T) {
-			fmtEnum, err := ParseFormat(tt.input)
+			fmtEnum, err := config.ParseFormat(tt.input)
 			require.NoError(t, err)
 			assert.Equal(t, tt.expected, fmtEnum)
 		})
@@ -42,9 +48,9 @@ func TestParseFormat_Invalid(t *testing.T) {
 
 	for _, in := range invalidInputs {
 		t.Run(in, func(t *testing.T) {
-			fmtEnum, err := ParseFormat(in)
+			fmtEnum, err := config.ParseFormat(in)
 			require.Error(t, err)
-			assert.ErrorIs(t, err, ErrInvalidFormat)
+			assert.ErrorIs(t, err, config.ErrInvalidFormat)
 			assert.Empty(t, fmtEnum)
 		})
 	}

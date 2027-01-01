@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 //go:build testcontainers
 
 package azurite_test
@@ -15,57 +17,73 @@ import (
 	"github.com/nawaphonOHM/whatever/v3/pkg/storage"
 )
 
-type s3LifecycleFixture struct {
-	ctx    context.Context
-	client *storage.Client
-	names  s3ResourceNames
-}
+type (
+	// The fixture holds the resources used by the object lifecycle test.
+	s3LifecycleFixture struct {
+		client *storage.Client
+		names  s3ResourceNames
+	}
+)
 
-func (f s3LifecycleFixture) verify(t *testing.T, markBucketDeleted func()) {
+// verify exercises object upload, download, and deletion followed by bucket deletion.
+func (fx s3LifecycleFixture) verify(t *testing.T, ctx context.Context, markBucketDeleted func()) {
 	t.Helper()
+
 	want := []byte("Azurite S3 gateway integration test payload")
-	f.upload(t, want)
-	f.assertContents(t, want)
-	f.deleteObject(t)
-	f.deleteBucket(t, markBucketDeleted)
+	fx.upload(t, ctx, want)
+	fx.assertContents(t, ctx, want)
+	fx.deleteObject(t, ctx)
+	fx.deleteBucket(t, ctx, markBucketDeleted)
 }
 
-func (f s3LifecycleFixture) upload(t *testing.T, content []byte) {
+// upload writes the object and registers fallback cleanup.
+func (fx s3LifecycleFixture) upload(t *testing.T, ctx context.Context, content []byte) {
 	t.Helper()
-	registerS3ObjectCleanup(t, f.client, f.names.bucket, f.names.key)
-	_, err := f.client.PutObject(f.ctx, storage.PutObjectInput{
-		Bucket: f.names.bucket,
-		Key:    f.names.key,
+	registerS3ObjectCleanup(t, ctx, fx.client, fx.names)
+
+	_, err := fx.client.PutObject(ctx, storage.PutObjectInput{
+		Bucket: fx.names.bucket,
+		Key:    fx.names.key,
 		Body:   bytes.NewReader(content),
 	})
 	require.NoError(t, err)
 }
 
-func (f s3LifecycleFixture) assertContents(t *testing.T, want []byte) {
+// assertContents downloads the object and checks its contents.
+func (fx s3LifecycleFixture) assertContents(t *testing.T, ctx context.Context, want []byte) {
 	t.Helper()
-	download, err := f.client.GetObject(f.ctx, storage.GetObjectInput{Bucket: f.names.bucket, Key: f.names.key})
+
+	download, err := fx.client.GetObject(ctx, storage.GetObjectInput{Bucket: fx.names.bucket, Key: fx.names.key})
 	require.NoError(t, err)
+
 	got, readErr := io.ReadAll(download.Body)
 	closeErr := download.Body.Close()
+
 	require.NoError(t, readErr)
 	require.NoError(t, closeErr)
 	require.Equal(t, want, got)
 }
 
-func (f s3LifecycleFixture) deleteObject(t *testing.T) {
+// deleteObject removes the object and verifies that it no longer exists.
+func (fx s3LifecycleFixture) deleteObject(t *testing.T, ctx context.Context) {
 	t.Helper()
-	_, err := f.client.DeleteObject(f.ctx, storage.DeleteObjectInput{Bucket: f.names.bucket, Key: f.names.key})
+
+	_, err := fx.client.DeleteObject(ctx, storage.DeleteObjectInput{Bucket: fx.names.bucket, Key: fx.names.key})
 	require.NoError(t, err)
-	exists, err := f.client.Exists(f.ctx, f.names.bucket, f.names.key)
+
+	exists, err := fx.client.Exists(ctx, fx.names.bucket, fx.names.key)
 	require.NoError(t, err)
 	require.False(t, exists)
 }
 
-func (f s3LifecycleFixture) deleteBucket(t *testing.T, markBucketDeleted func()) {
+// deleteBucket removes the bucket and verifies it is unavailable.
+func (fx s3LifecycleFixture) deleteBucket(t *testing.T, ctx context.Context, markBucketDeleted func()) {
 	t.Helper()
-	_, err := f.client.RawClient().DeleteBucket(f.ctx, &s3.DeleteBucketInput{Bucket: aws.String(f.names.bucket)})
+
+	_, err := fx.client.RawClient().DeleteBucket(ctx, &s3.DeleteBucketInput{Bucket: aws.String(fx.names.bucket)})
 	require.NoError(t, err)
 	markBucketDeleted()
-	_, err = f.client.RawClient().HeadBucket(f.ctx, &s3.HeadBucketInput{Bucket: aws.String(f.names.bucket)})
+
+	_, err = fx.client.RawClient().HeadBucket(ctx, &s3.HeadBucketInput{Bucket: aws.String(fx.names.bucket)})
 	require.Error(t, err)
 }

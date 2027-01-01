@@ -1,8 +1,9 @@
+// This is the text that must appear at the top of source files.
+
 package client
 
 import (
 	"bytes"
-	"context"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -11,19 +12,41 @@ import (
 	"github.com/nawaphonOHM/whatever/v3/internal/storage/config"
 )
 
-type initProviderCase struct {
-	configure    func(*config.Config)
-	name         string
-	provider     string
-	bucket       string
-	region       string
-	endpoint     string
-	checksumMode string
-	usePathStyle bool
+type (
+	// initProviderCase specifies the expected lifecycle settings for a provider.
+	initProviderCase struct {
+		configure    func(*config.Config)
+		name         string
+		provider     string
+		bucket       string
+		region       string
+		endpoint     string
+		checksumMode string
+		usePathStyle bool
+	}
+)
+
+const (
+	// defaultTestRegion is the region used for AWS and compatible test endpoints.
+	defaultTestRegion = "us-east-1"
+)
+
+func TestConnect_Providers_InitLifecycleLogs(t *testing.T) {
+	modes := storageLogModes()
+	cases := initProviderTestCases()
+
+	for i := range modes {
+		mode := modes[i]
+		for j := range cases {
+			tc := &cases[j]
+			t.Run(mode.name+"_"+tc.name, func(t *testing.T) {
+				assertProviderInitLogs(t, tc, mode)
+			})
+		}
+	}
 }
 
-const defaultTestRegion = "us-east-1"
-
+// initProviderTestCases covers AWS, GCS and an S3-compatible endpoint.
 func initProviderTestCases() []initProviderCase {
 	return []initProviderCase{
 		{
@@ -54,7 +77,8 @@ func initProviderTestCases() []initProviderCase {
 	}
 }
 
-func assertProviderInitFields(t *testing.T, initLog map[string]any, tc initProviderCase) {
+// assertProviderInitFields checks the resolved settings in an initialization record.
+func assertProviderInitFields(t *testing.T, initLog map[string]any, tc *initProviderCase) {
 	t.Helper()
 	assert.Equal(t, tc.provider, initLog["provider"])
 	assert.Equal(t, tc.bucket, initLog["bucket"])
@@ -64,32 +88,30 @@ func assertProviderInitFields(t *testing.T, initLog map[string]any, tc initProvi
 	assert.Equal(t, tc.checksumMode, initLog["checksum_mode"])
 }
 
-func captureProviderInitLogs(t *testing.T, tc initProviderCase, mode storageLogMode) []map[string]any {
+// captureProviderInitLogs initializes a provider and captures its lifecycle logs.
+func captureProviderInitLogs(t *testing.T, tc *initProviderCase, mode storageLogMode) []map[string]any {
 	t.Helper()
 	isolateAWSEnv(t)
+
 	var buf bytes.Buffer
+
 	setStorageTestLogger(t, mode.handler(&buf))
+
 	cfg := config.DefaultConfig()
 	tc.configure(cfg)
-	_, err := ConnectWithConfig(context.Background(), cfg, WithSkipProbe(true))
+
+	_, err := ConnectWithConfig(t.Context(), cfg, WithSkipProbe(true))
 	require.NoError(t, err)
+
 	return parseStorageLogs(t, buf.Bytes())
 }
 
-func assertProviderInitLogs(t *testing.T, tc initProviderCase, mode storageLogMode) {
+// assertProviderInitLogs checks initialization fields for one provider and format.
+func assertProviderInitLogs(t *testing.T, tc *initProviderCase, mode storageLogMode) {
 	t.Helper()
+
 	entries := captureProviderInitLogs(t, tc, mode)
 	initLog := findStorageLog(entries, "initializing storage client")
 	require.NotNil(t, initLog)
 	assertProviderInitFields(t, initLog, tc)
-}
-
-func TestConnect_Providers_InitLifecycleLogs(t *testing.T) {
-	for _, mode := range storageLogModes() {
-		for _, tc := range initProviderTestCases() {
-			t.Run(mode.name+"_"+tc.name, func(t *testing.T) {
-				assertProviderInitLogs(t, tc, mode)
-			})
-		}
-	}
 }

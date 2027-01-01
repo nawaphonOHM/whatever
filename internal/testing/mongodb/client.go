@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package mongodb
 
 import (
@@ -8,12 +10,14 @@ import (
 	"go.mongodb.org/mongo-driver/v2/mongo/readpref"
 )
 
-// TestClient wraps mongo client handles with testing and fixture utilities.
-type TestClient struct {
-	client          *client.Client
-	rawClient       *mongo.Client
-	defaultDatabase string
-}
+type (
+	// TestClient wraps mongo client handles with testing and fixture utilities.
+	TestClient struct {
+		client          *client.Client
+		rawClient       *mongo.Client
+		defaultDatabase string
+	}
+)
 
 // NewClient creates a new TestClient wrapping an official mongo.Client.
 func NewClient(rawClient *mongo.Client, defaultDatabase string, isFirestore ...bool) *TestClient {
@@ -29,6 +33,7 @@ func (c *TestClient) IsFirestore() bool {
 	if c == nil || c.client == nil {
 		return false
 	}
+
 	return c.client.IsFirestore()
 }
 
@@ -42,6 +47,7 @@ func (c *TestClient) resolveDBName(name ...string) string {
 	if len(name) > 0 && name[0] != "" {
 		return name[0]
 	}
+
 	return c.defaultDatabase
 }
 
@@ -50,6 +56,7 @@ func (c *TestClient) Database(name ...string) *mongo.Database {
 	if c.isNil() {
 		return nil
 	}
+
 	return c.rawClient.Database(c.resolveDBName(name...))
 }
 
@@ -59,6 +66,7 @@ func (c *TestClient) Collection(name string, dbName ...string) *mongo.Collection
 	if db == nil {
 		return nil
 	}
+
 	return db.Collection(name)
 }
 
@@ -67,9 +75,11 @@ func (c *TestClient) Ping(ctx context.Context) error {
 	if c.isNil() {
 		return ErrNilClient
 	}
+
 	if c.IsFirestore() {
 		return pingFirestoreClient(ctx, c.rawClient, c.defaultDatabase)
 	}
+
 	return c.rawClient.Ping(ctx, readpref.Primary())
 }
 
@@ -78,6 +88,7 @@ func (c *TestClient) Disconnect(ctx context.Context) error {
 	if c.isNil() {
 		return ErrNilClient
 	}
+
 	return c.rawClient.Disconnect(ctx)
 }
 
@@ -86,6 +97,7 @@ func resolveCloseContext(ctx ...context.Context) (context.Context, context.Cance
 	if len(ctx) > 0 && ctx[0] != nil {
 		return ctx[0], func() {}
 	}
+
 	return context.WithTimeout(context.Background(), DefaultConnectTimeout)
 }
 
@@ -94,8 +106,11 @@ func (c *TestClient) Close(ctx ...context.Context) error {
 	if c.isNil() {
 		return ErrNilClient
 	}
+
 	closeCtx, cancel := resolveCloseContext(ctx...)
+
 	defer cancel()
+
 	return c.rawClient.Disconnect(closeCtx)
 }
 
@@ -104,6 +119,7 @@ func (c *TestClient) RawClient() *mongo.Client {
 	if c == nil {
 		return nil
 	}
+
 	return c.rawClient
 }
 
@@ -112,5 +128,6 @@ func (c *TestClient) Client() *client.Client {
 	if c == nil {
 		return nil
 	}
+
 	return c.client
 }

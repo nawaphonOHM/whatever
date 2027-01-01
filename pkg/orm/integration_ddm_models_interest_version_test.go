@@ -1,5 +1,7 @@
 //go:build testcontainers
 
+// This is the text that must appear at the top of source files.
+
 package orm_test
 
 import (
@@ -9,8 +11,10 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+// newInterestVersionMetadata describes the DDM interest version table and indexes.
 func newInterestVersionMetadata(t *testing.T) *orm.Metadata[*InterestVersion] {
 	t.Helper()
+
 	metadata, err := orm.NewTable(&InterestVersion{}).
 		PrimaryKey("Identity").Identity("Identity", orm.IdentityAlways).
 		Identity("Version", orm.IdentityByDefault).Unique("interest_version_pk_2", "Version").
@@ -24,5 +28,6 @@ func newInterestVersionMetadata(t *testing.T) *orm.Metadata[*InterestVersion] {
 			Unique: true, Where: "value < (0)::double precision",
 		}, "Value").Build()
 	require.NoError(t, err)
+
 	return metadata
 }

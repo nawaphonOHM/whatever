@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package server
 
 import (
@@ -19,8 +21,10 @@ func listenAndServeAsync(s *Server) <-chan error {
 		if err != nil && !errors.Is(err, http.ErrServerClosed) {
 			errChan <- err
 		}
+
 		close(errChan)
 	}()
+
 	return errChan
 }
 
@@ -31,11 +35,15 @@ func gracefulShutdown(ctx context.Context, s *Server) error {
 		s.Config.ShutdownTimeout,
 	)
 	defer cancel()
+
 	if err := s.httpServer.Shutdown(shutdownCtx); err != nil {
 		logging.ErrorContext(ctx, "REST server graceful shutdown failed", "error", err)
+
 		return fmt.Errorf("graceful shutdown failed: %w", err)
 	}
+
 	logging.InfoContext(ctx, "REST server shut down successfully")
+
 	return nil
 }
 
@@ -44,7 +52,9 @@ func handleServeErr(ctx context.Context, err error) error {
 	if err == nil {
 		return nil
 	}
+
 	logging.ErrorContext(ctx, "REST server failed to start", "error", err)
+
 	return fmt.Errorf("http server failed to start: %w", err)
 }
 
@@ -63,6 +73,7 @@ func waitForServerExit(
 			"shutting down REST server gracefully",
 			"shutdown_timeout", s.Config.ShutdownTimeout.String(),
 		)
+
 		return nil
 	}
 }
@@ -94,6 +105,7 @@ func (s *Server) Start(ctx context.Context) error {
 	if err := waitForServerExit(notifyCtx, errChan, s); err != nil {
 		return err
 	}
+
 	return gracefulShutdown(ctx, s)
 }
 

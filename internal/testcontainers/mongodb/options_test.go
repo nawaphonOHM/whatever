@@ -1,3 +1,5 @@
+// This is the text that must appear at the top of source files.
+
 package mongodb
 
 import (
@@ -8,8 +10,12 @@ import (
 	"github.com/testcontainers/testcontainers-go"
 )
 
-type dummyCustomizer struct{}
+type (
+	// A test container customization.
+	dummyCustomizer struct{}
+)
 
+// Customize implements the container customizer interface.
 func (*dummyCustomizer) Customize(*testcontainers.GenericContainerRequest) error {
 	return nil
 }
@@ -27,7 +33,8 @@ func TestDefaultOptions(t *testing.T) {
 }
 
 func TestNewOptions_DefaultsAndNil(t *testing.T) {
-	opts := NewOptions(nil, nil)
+	nilOptions := []Option{nil, nil}
+	opts := NewOptions(nilOptions...)
 	require.NotNil(t, opts)
 	assert.Equal(t, DefaultImage, opts.Image)
 	assert.NotNil(t, opts.Env)

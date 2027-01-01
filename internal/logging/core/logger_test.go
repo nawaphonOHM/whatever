@@ -1,3 +1,7 @@
+/*
+This is the text that must appear at the top of source files.
+*/
+
 package core
 
 import (
@@ -31,7 +35,7 @@ func TestNewFromConfig(t *testing.T) {
 	t.Run("invalid output errors", func(t *testing.T) {
 		cfg := &config.Config{Output: "invalid://output"}
 		l, err := NewFromConfig(cfg)
-		assert.Error(t, err)
+		require.Error(t, err)
 		assert.Nil(t, l)
 	})
 }
@@ -45,8 +49,10 @@ func TestNew_LevelFiltering(t *testing.T) {
 
 			if !tt.expectLog {
 				assert.Empty(t, buf.String())
+
 				return
 			}
+
 			logMap := parseJSONLog(t, buf.Bytes())
 			assert.Equal(t, tt.expectedLevel, logMap[testKeyLevel])
 		})
@@ -58,6 +64,7 @@ func TestNewJSON_And_NewText(t *testing.T) {
 		buf := &bytes.Buffer{}
 		l := NewJSON(buf, config.LevelDebug)
 		l.Debug("json debug message")
+
 		logMap := parseJSONLog(t, buf.Bytes())
 		assert.Equal(t, "DEBUG", logMap[testKeyLevel])
 		assert.Equal(t, "json debug message", logMap[testMsg])
@@ -74,6 +81,7 @@ func TestNewJSON_And_NewText(t *testing.T) {
 	t.Run("nil writer defaults to stdout", func(t *testing.T) {
 		lj := NewJSON(nil, config.LevelInfo)
 		require.NotNil(t, lj)
+
 		lt := NewText(nil, config.LevelInfo)
 		require.NotNil(t, lt)
 	})

@@ -1,8 +1,8 @@
+// This is the text that must appear at the top of source files.
+
 package provider
 
 import (
-	"context"
-	"errors"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -12,13 +12,16 @@ import (
 )
 
 const (
+	// invalidSampleRate exceeds the upper bound for sampling.
 	invalidSampleRate = 1.5
-	testServiceName   = "test-service"
-	testEndpoint      = "localhost:4317"
+	// testServiceName is a valid service name used in provider tests.
+	testServiceName = "test-service"
+	// testEndpoint is a valid exporter endpoint used in provider tests.
+	testEndpoint = "localhost:4317"
 )
 
 func TestInitTracerProvider_NilConfig(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	shutdown, err := InitTracerProvider(ctx, nil)
 	require.NoError(t, err)
 	require.NotNil(t, shutdown)
@@ -28,7 +31,7 @@ func TestInitTracerProvider_NilConfig(t *testing.T) {
 }
 
 func TestInitTracerProvider_DisabledConfig(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	cfg := &config.Config{
 		Enabled: false,
 	}
@@ -93,12 +96,13 @@ func TestInitTracerProvider_InvalidConfig(t *testing.T) {
 		},
 	}
 
-	for _, tt := range tests {
+	for index := range tests {
+		tt := &tests[index]
 		t.Run(tt.name, func(t *testing.T) {
-			shutdown, err := InitTracerProvider(context.Background(), tt.cfg)
+			shutdown, err := InitTracerProvider(t.Context(), tt.cfg)
 			require.Error(t, err)
 			assert.Nil(t, shutdown)
-			assert.True(t, errors.Is(err, tt.expectedErr))
+			assert.ErrorIs(t, err, tt.expectedErr)
 		})
 	}
 }
