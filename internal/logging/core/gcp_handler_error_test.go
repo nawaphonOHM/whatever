@@ -6,7 +6,7 @@ package core_test
 
 import (
 	"bytes"
-	"errors"
+	"io"
 	"log/slog"
 	"math"
 	"testing"
@@ -23,12 +23,12 @@ func TestGCPHandler_ErrorAttribute(t *testing.T) {
 	handler := core.NewGCPHandler(&buf, nil)
 	logger := slog.New(handler)
 
-	testErr := errors.New("connection reset by peer")
+	testErr := io.ErrUnexpectedEOF
 	logger.Error("request failed", "err", testErr)
 
 	entry := parseLogMap(t, buf.Bytes())
 	assert.Equal(t, core.GCPSeverityError, entry[testKeySeverity])
-	assert.Equal(t, "connection reset by peer", entry["err"])
+	assert.Equal(t, io.ErrUnexpectedEOF.Error(), entry["err"])
 }
 
 func TestGCPHandler_SpecialFloatValues(t *testing.T) {

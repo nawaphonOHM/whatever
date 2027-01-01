@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"strings"
 )
 
@@ -35,7 +36,7 @@ func resolveStandardOutput(norm string) (io.Writer, bool) {
 
 // openOutputFile opens a destination in append mode.
 func openOutputFile(path string) (io.Writer, error) {
-	f, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_APPEND, defaultFilePerm)
+	f, err := os.OpenFile(filepath.Clean(path), os.O_CREATE|os.O_WRONLY|os.O_APPEND, defaultFilePerm)
 	if err != nil {
 		return nil, fmt.Errorf("%w: failed to open file %q: %v", ErrInvalidOutput, path, err)
 	}

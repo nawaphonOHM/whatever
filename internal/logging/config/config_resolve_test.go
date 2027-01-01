@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 
 	"github.com/nawaphonOHM/whatever/v3/internal/logging/config"
@@ -91,7 +92,13 @@ func testResolveOutputFile(t *testing.T) {
 	require.NotNil(t, w)
 	writeOutputFile(t, w)
 
-	content, err := os.ReadFile(logPath)
+	info, err := os.Stat(logPath)
+	require.NoError(t, err)
+	if runtime.GOOS != "windows" {
+		assert.Zero(t, info.Mode().Perm()&0o077)
+	}
+
+	content, err := os.ReadFile(filepath.Clean(logPath))
 	require.NoError(t, err)
 	assert.Equal(t, "test log message\n", string(content))
 }

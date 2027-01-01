@@ -7,7 +7,7 @@ package core_test
 import (
 	"bytes"
 	"encoding/json"
-	"errors"
+	"io"
 	"log/slog"
 	"testing"
 
@@ -49,7 +49,7 @@ func (failingMarshalError) Error() string {
 
 // MarshalJSON returns an error to exercise the error-string fallback.
 func (failingMarshalError) MarshalJSON() ([]byte, error) {
-	return nil, errors.New("invalid JSON")
+	return nil, io.ErrUnexpectedEOF
 }
 
 // Error panics to exercise panic recovery while formatting an error.

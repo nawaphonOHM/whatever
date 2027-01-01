@@ -6,7 +6,7 @@ package core_test
 
 import (
 	"bytes"
-	"errors"
+	"io"
 	"log/slog"
 	"testing"
 
@@ -38,7 +38,7 @@ func (panickingJSONMarshaler) MarshalJSON() ([]byte, error) {
 
 // MarshalJSON returns a marshaling error.
 func (failingJSONMarshaler) MarshalJSON() ([]byte, error) {
-	return nil, errors.New("custom marshal error")
+	return nil, io.ErrUnexpectedEOF
 }
 
 // MarshalJSON increments the shared call count and returns a valid JSON object.
@@ -61,7 +61,7 @@ func TestGCPHandler_NonErrorMarshalerFallbackPreservesSiblings(t *testing.T) {
 	assert.Equal(t, "!PANIC: JSON failed", entry["panic"])
 
 	expectedFail := "!ERROR:json: error calling MarshalJSON for type *core_test.failingJSONMarshaler: " +
-		"custom marshal error"
+		io.ErrUnexpectedEOF.Error()
 	assert.Equal(t, expectedFail, entry["fail"])
 	assertJSONNumber(t, serializeTestCount, entry[serializeCountKey])
 }
