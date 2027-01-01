@@ -13,6 +13,7 @@ func stripEndpointBucketHost(u *url.URL, bucket string) bool {
 	if stripBucketSubdomain(u, bucket, u.Hostname()) {
 		u.Path = ""
 		u.RawPath = ""
+
 		return true
 	}
 
@@ -29,16 +30,16 @@ func handleEndpointHostSubdomain(u *url.URL, bucket string) error {
 }
 
 // normalizeMultiTenantEndpoint removes bucket addressing from a shared service endpoint.
-func normalizeMultiTenantEndpoint(u *url.URL, bucket string) error {
+func normalizeMultiTenantEndpoint(endpointURL *url.URL, bucket string) error {
 	if bucket == "" {
 		return nil
 	}
 
-	if stripBucketFromPath(u, bucket) {
+	if stripBucketFromPath(endpointURL, bucket) {
 		return nil
 	}
 
-	return handleEndpointHostSubdomain(u, bucket)
+	return handleEndpointHostSubdomain(endpointURL, bucket)
 }
 
 // checkMultiTenantPathMismatch rejects a nonempty path that did not match the bucket.
@@ -51,28 +52,29 @@ func checkMultiTenantPathMismatch(u *url.URL, bucket string) error {
 }
 
 // handleBucketURLHostMismatch checks host and path mismatches on shared service hosts.
-func handleBucketURLHostMismatch(u *url.URL, bucket string) error {
-	if !isMultiTenantHost(u.Hostname()) {
+func handleBucketURLHostMismatch(endpointURL *url.URL, bucket string) error {
+	if !isMultiTenantHost(endpointURL.Hostname()) {
 		return nil
 	}
 
-	err := checkHostSubdomainMismatch(strings.Split(u.Hostname(), "."), bucket)
+	err := checkHostSubdomainMismatch(strings.Split(endpointURL.Hostname(), "."), bucket)
 	if err != nil {
 		return err
 	}
 
-	return checkMultiTenantPathMismatch(u, bucket)
+	return checkMultiTenantPathMismatch(endpointURL, bucket)
 }
 
 // handleBucketURLHost strips a matching bucket subdomain or checks for mismatches.
-func handleBucketURLHost(u *url.URL, bucket string) error {
-	if stripBucketSubdomain(u, bucket, u.Hostname()) {
-		u.Path = ""
-		u.RawPath = ""
+func handleBucketURLHost(endpointURL *url.URL, bucket string) error {
+	if stripBucketSubdomain(endpointURL, bucket, endpointURL.Hostname()) {
+		endpointURL.Path = ""
+		endpointURL.RawPath = ""
+
 		return nil
 	}
 
-	return handleBucketURLHostMismatch(u, bucket)
+	return handleBucketURLHostMismatch(endpointURL, bucket)
 }
 
 // handlePathStrippedHostCheck rejects conflicting host buckets after stripping the path.

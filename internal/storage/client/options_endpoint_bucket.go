@@ -50,7 +50,7 @@ func hasBucketHostPrefix(hostname, prefix string) bool {
 }
 
 // stripBucketSubdomain removes the configured bucket prefix while preserving the port.
-func stripBucketSubdomain(u *url.URL, bucket, hostname string) bool {
+func stripBucketSubdomain(endpointURL *url.URL, bucket, hostname string) bool {
 	if bucket == "" {
 		return false
 	}
@@ -62,7 +62,7 @@ func stripBucketSubdomain(u *url.URL, bucket, hostname string) bool {
 
 	remainder := hostname[len(prefix):]
 
-	u.Host = joinHostPort(remainder, u.Port())
+endpointURL.Host = joinHostPort(remainder, endpointURL.Port())
 
 	return true
 }
@@ -79,29 +79,29 @@ func findBucketIndexInSegments(segments []string, bucket string) int {
 }
 
 // applyPrefixSegments keeps the path before the bucket and clears its encoded form.
-func applyPrefixSegments(u *url.URL, segments []string, idx int) {
+func applyPrefixSegments(endpointURL *url.URL, segments []string, idx int) {
 	prefixSegments := segments[:idx]
 	if len(prefixSegments) == 0 {
-		u.Path = ""
+		endpointURL.Path = ""
 	} else {
-		u.Path = pathSep + strings.Join(prefixSegments, pathSep)
+		endpointURL.Path = pathSep + strings.Join(prefixSegments, pathSep)
 	}
 
-	u.RawPath = ""
+	endpointURL.RawPath = ""
 }
 
 // stripBucketFromPath removes the bucket segment and any path following it.
-func stripBucketFromPath(u *url.URL, bucket string) bool {
-	trimmed := strings.Trim(u.Path, pathSep)
+func stripBucketFromPath(endpointURL *url.URL, bucket string) bool {
+	trimmed := strings.Trim(endpointURL.Path, pathSep)
 	if trimmed == "" {
-		u.Path = ""
+		endpointURL.Path = ""
 		return false
 	}
 
 	segments := strings.Split(trimmed, pathSep)
 	idx := findBucketIndexInSegments(segments, bucket)
 	if idx >= 0 {
-		applyPrefixSegments(u, segments, idx)
+		applyPrefixSegments(endpointURL, segments, idx)
 
 		return true
 	}
