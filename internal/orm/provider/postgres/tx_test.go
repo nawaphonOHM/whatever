@@ -17,14 +17,16 @@ type (
 	// testTransaction records transaction lifecycle calls and can return configured errors.
 	testTransaction struct {
 		pgx.Tx
-		child       pgx.Tx
-		beginErr    error
-		commitErr   error
-		rollbackErr error
-		rollbackCtx context.Context
-		begins      int
-		commits     int
-		rollbacks   int
+		child               pgx.Tx
+		beginErr            error
+		commitErr           error
+		rollbackErr         error
+		rollbackCtxErr      error
+		rollbackHasDeadline bool
+		rollbackCtxValue    any
+		begins              int
+		commits             int
+		rollbacks           int
 	}
 	// testContextKey distinguishes the context value used in rollback tests.
 	testContextKey struct{}
@@ -46,7 +48,9 @@ func (tx *testTransaction) Commit(context.Context) error {
 func (tx *testTransaction) Rollback(ctx context.Context) error {
 	tx.rollbacks++
 
-	tx.rollbackCtx = ctx
+	tx.rollbackCtxErr = ctx.Err()
+	_, tx.rollbackHasDeadline = ctx.Deadline()
+	tx.rollbackCtxValue = ctx.Value(testContextKey{})
 
 	return tx.rollbackErr
 }
@@ -116,11 +120,9 @@ func TestRunTransactionRollsBackWithoutCancellation(t *testing.T) {
 	err := runTransaction(ctx, tx, func(context.Context) error { return ctx.Err() })
 	require.ErrorIs(t, err, context.DeadlineExceeded)
 	require.Equal(t, 1, tx.rollbacks)
-	require.NoError(t, tx.rollbackCtx.Err())
-
-	_, hasDeadline := tx.rollbackCtx.Deadline()
-	require.False(t, hasDeadline)
-	require.Equal(t, "value", tx.rollbackCtx.Value(testContextKey{}))
+	require.NoError(t, tx.rollbackCtxErr)
+	require.False(t, tx.rollbackHasDeadline)
+	require.Equal(t, "value", tx.rollbackCtxValue)
 }
 
 func TestNestedTransactionOwnsOnlySavepoint(t *testing.T) {
