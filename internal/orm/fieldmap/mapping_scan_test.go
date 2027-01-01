@@ -15,30 +15,56 @@ const (
 	scannedName = "Grace"
 )
 
-// TestMappingScanTargetsReorderedColumns checks that targets follow the requested column order.
-func TestMappingScanTargetsReorderedColumns(t *testing.T) {
-	mapping, err := MappingFor(reflect.TypeFor[sample]())
-	require.NoError(t, err)
+// TestMappingScanTargets checks requested column ordering and preservation of omitted fields.
+func TestMappingScanTargets(t *testing.T) {
+	tests := []struct {
+		scanTargets func(*testing.T, []any)
+		expected    *sample
+		name        string
+		reordered   bool
+	}{
+		{
+			scanTargets: func(t *testing.T, targets []any) {
+				t.Helper()
 
-	instance := &sample{ID: initialID, Name: "Ada", Age: testAge}
-	targets, err := mapping.ScanTargets(reflect.ValueOf(instance), []string{"age", "name"})
-	require.NoError(t, err)
-	setTarget(t, targets, 0, scanAge)
-	setTarget(t, targets, 1, scannedName)
-	require.Equal(t, &sample{ID: initialID, Name: scannedName, Age: scanAge}, instance)
-}
+				setTarget(t, targets, 0, scanAge)
+				setTarget(t, targets, 1, scannedName)
+			},
+			expected:  &sample{ID: initialID, Name: scannedName, Age: scanAge},
+			name:      "reordered columns",
+			reordered: true,
+		},
+		{
+			scanTargets: func(t *testing.T, targets []any) {
+				t.Helper()
 
-// TestMappingScanTargetsPartialColumns checks that scanning a subset leaves other fields unchanged.
-func TestMappingScanTargetsPartialColumns(t *testing.T) {
-	mapping, err := MappingFor(reflect.TypeFor[sample]())
-	require.NoError(t, err)
+				setTarget(t, targets, 0, scannedName)
+				setTarget(t, targets, 1, updatedID)
+			},
+			expected: &sample{ID: updatedID, Name: scannedName, Age: testAge},
+			name:     "partial columns",
+		},
+	}
 
-	instance := &sample{ID: initialID, Name: "Ada", Age: testAge}
-	targets, err := mapping.ScanTargets(reflect.ValueOf(instance), []string{"name", "id"})
-	require.NoError(t, err)
-	setTarget(t, targets, 0, scannedName)
-	setTarget(t, targets, 1, updatedID)
-	require.Equal(t, &sample{ID: updatedID, Name: scannedName, Age: testAge}, instance)
+	for index := range tests {
+		test := &tests[index]
+		t.Run(test.name, func(t *testing.T) {
+			mapping, err := MappingFor(reflect.TypeFor[sample]())
+			require.NoError(t, err)
+
+			instance := &sample{ID: initialID, Name: "Ada", Age: testAge}
+			columns := []string{"name", "id"}
+
+			if test.reordered {
+				columns = []string{"age", "name"}
+			}
+
+			targets, err := mapping.ScanTargets(reflect.ValueOf(instance), columns)
+			require.NoError(t, err)
+			test.scanTargets(t, targets)
+			require.Equal(t, test.expected, instance)
+		})
+	}
 }
 
 // TestMappingScanTargetsCachesUnknownColumnError checks that an unknown-column error is cached.
