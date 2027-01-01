@@ -84,7 +84,7 @@ func verifyFallbackEntries(t *testing.T, entries []map[string]any) {
 	assert.Equal(t, "fallback message", entries[0][testKeyMsg])
 	assert.Equal(t, testLevelInfo, entries[1][testKeyLevel])
 	assert.Equal(t, "fallback attrs", entries[1][testKeyMsg])
-	assert.Equal(t, float64(testAnswerInt), entries[1][testKeyNumber])
+	assert.InDelta(t, float64(testAnswerInt), entries[1][testKeyNumber], 0)
 }
 
 // emitNilContextLogs exercises each context-aware function with a nil context.
