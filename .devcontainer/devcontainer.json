@@ -12,7 +12,8 @@
     }
   },
   "mounts": [
-    "source=${localEnv:USERPROFILE}/.gitconfig,target=/home/vscode/.gitconfig,type=bind,readonly"
+    "source=${localEnv:USERPROFILE}/.gitconfig,target=/home/vscode/.gitconfig,type=bind,readonly",
+    "source=${localEnv:USERPROFILE}/.junie,target=/home/vscode/.junie,type=bind"
   ],
   "remoteUser": "vscode"
 }
