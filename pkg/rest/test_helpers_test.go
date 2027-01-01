@@ -14,12 +14,8 @@ import (
 )
 
 const (
-	// testValue is a sample string value for REST tests.
-	testValue = "value"
 	// invalidMethod is an unsupported HTTPMethod value.
 	invalidMethod = 999
-	// testStatus is a successful HTTP status used in tests.
-	testStatus = 200
 	// testUnknownStatus is a nonstandard HTTP status used in tests.
 	testUnknownStatus = 999
 )
