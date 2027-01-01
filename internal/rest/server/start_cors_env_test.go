@@ -20,14 +20,14 @@ func TestNewFromBluePrint_DefaultCORS(t *testing.T) {
 	srv, err := NewFromBluePrint(createTestBlueprintWithRoute())
 	require.NoError(t, err)
 
-	preflight := executePreflight(srv, testPingPath, preflightOpts{
+	preflight := executePreflight(srv, preflightOpts{
 		origin: testAppOrigin,
 		method: http.MethodGet,
 	})
 	assert.NotEqual(t, http.StatusNoContent, preflight.Code)
 	assertNoCORSHeaders(t, preflight)
 
-	getResp := executeGET(srv, testPingPath, testAppOrigin)
+	getResp := executeGET(srv, testAppOrigin)
 	assert.Equal(t, http.StatusOK, getResp.Code)
 	assertNoCORSHeaders(t, getResp)
 }
@@ -42,7 +42,7 @@ func TestNewFromBluePrint_EnvironmentYAML(t *testing.T) {
 	srv, err := NewFromBluePrint(createTestBlueprintWithRoute())
 	require.NoError(t, err)
 
-	preflight := executePreflight(srv, testPingPath, preflightOpts{
+	preflight := executePreflight(srv, preflightOpts{
 		origin: testAppOrigin,
 		method: getMethod,
 	})
@@ -64,7 +64,7 @@ func TestNewFromBluePrint_LegacyPathEnvironmentIsIgnored(t *testing.T) {
 	srv, err := NewFromBluePrint(createTestBlueprintWithRoute())
 	require.NoError(t, err)
 
-	preflight := executePreflight(srv, testPingPath, preflightOpts{
+	preflight := executePreflight(srv, preflightOpts{
 		origin: testAppOrigin,
 		method: getMethod,
 	})
@@ -77,7 +77,7 @@ func TestNewFromBluePrint_LegacyPathEnvironmentIsIgnored(t *testing.T) {
 func assertDefaultCORSDisabledGET(t *testing.T, srv *Server) {
 	t.Helper()
 
-	getResp := executeGET(srv, testPingPath, testAppOrigin)
+	getResp := executeGET(srv, testAppOrigin)
 	assert.Equal(t, http.StatusOK, getResp.Code)
 	assertNoCORSHeaders(t, getResp)
 }

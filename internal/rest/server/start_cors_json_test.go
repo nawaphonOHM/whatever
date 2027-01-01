@@ -32,7 +32,7 @@ func TestNewFromBluePrint_ValidJSONFixture(t *testing.T) {
 func assertJSONPreflights(t *testing.T, srv *Server) {
 	t.Helper()
 
-	appPre := executePreflight(srv, testPingPath, preflightOpts{
+	appPre := executePreflight(srv, preflightOpts{
 		origin:  testAppOrigin,
 		method:  postMethod,
 		headers: "Authorization, Content-Type",
@@ -44,7 +44,7 @@ func assertJSONPreflights(t *testing.T, srv *Server) {
 		headers: jsonExpectedHeaders,
 	})
 
-	disPre := executePreflight(srv, testPingPath, preflightOpts{
+	disPre := executePreflight(srv, preflightOpts{
 		origin: "https://malicious.org",
 		method: postMethod,
 	})
@@ -56,7 +56,7 @@ func assertJSONPreflights(t *testing.T, srv *Server) {
 func assertJSONGETs(t *testing.T, srv *Server) {
 	t.Helper()
 
-	appGET := executeGET(srv, testPingPath, testAppOrigin)
+	appGET := executeGET(srv, testAppOrigin)
 	assert.Equal(t, http.StatusOK, appGET.Code)
 	assertCORSHeaders(t, appGET, expectedHeaders{
 		origin:  testAppOrigin,
@@ -64,11 +64,11 @@ func assertJSONGETs(t *testing.T, srv *Server) {
 		headers: jsonExpectedHeaders,
 	})
 
-	disGET := executeGET(srv, testPingPath, "https://malicious.org")
+	disGET := executeGET(srv, "https://malicious.org")
 	assert.Equal(t, http.StatusOK, disGET.Code)
 	assertDisallowedCORS(t, disGET)
 
-	noOrgGET := executeGET(srv, testPingPath, "")
+	noOrgGET := executeGET(srv, "")
 	assert.Equal(t, http.StatusOK, noOrgGET.Code)
 	assertDisallowedCORS(t, noOrgGET)
 }

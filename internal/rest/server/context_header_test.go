@@ -100,7 +100,7 @@ func TestContext_ParamsQueriesAndForms(t *testing.T) {
 }
 
 func TestContext_DefaultForms(t *testing.T) {
-	gc, _ := newTestContext()
+	gc := newTestContext()
 	c := newContext(gc)
 	assert.Equal(t, testDefault, c.DefaultPostForm(testKey, testDefault))
 	assert.Empty(t, c.PostForm(testKey))
@@ -109,7 +109,7 @@ func TestContext_DefaultForms(t *testing.T) {
 }
 
 // newTestContext creates a Gin context with a request and response recorder.
-func newTestContext() (*gin.Context, *httptest.ResponseRecorder) {
+func newTestContext() *gin.Context {
 	gin.SetMode(gin.TestMode)
 
 	w := httptest.NewRecorder()
@@ -117,5 +117,5 @@ func newTestContext() (*gin.Context, *httptest.ResponseRecorder) {
 
 	c.Request = newBackgroundTestRequest(http.MethodGet, "/", nil)
 
-	return c, w
+	return c
 }

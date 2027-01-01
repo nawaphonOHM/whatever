@@ -114,9 +114,9 @@ func setReqHeader(req *http.Request, key, val string) {
 }
 
 // executePreflight serves an OPTIONS request with the supplied CORS headers.
-func executePreflight(srv *Server, path string, opts preflightOpts) *httptest.ResponseRecorder {
+func executePreflight(srv *Server, opts preflightOpts) *httptest.ResponseRecorder {
 	w := httptest.NewRecorder()
-	req := newBackgroundTestRequest(http.MethodOptions, path, nil)
+	req := newBackgroundTestRequest(http.MethodOptions, testPingPath, nil)
 	setReqHeader(req, "Origin", opts.origin)
 	setReqHeader(req, "Access-Control-Request-Method", opts.method)
 	setReqHeader(req, "Access-Control-Request-Headers", opts.headers)
@@ -126,9 +126,9 @@ func executePreflight(srv *Server, path string, opts preflightOpts) *httptest.Re
 }
 
 // executeGET serves a GET request with an optional Origin header.
-func executeGET(srv *Server, path, origin string) *httptest.ResponseRecorder {
+func executeGET(srv *Server, origin string) *httptest.ResponseRecorder {
 	w := httptest.NewRecorder()
-	req := newBackgroundTestRequest(http.MethodGet, path, nil)
+	req := newBackgroundTestRequest(http.MethodGet, testPingPath, nil)
 	setReqHeader(req, "Origin", origin)
 	srv.Engine.ServeHTTP(w, req)
 

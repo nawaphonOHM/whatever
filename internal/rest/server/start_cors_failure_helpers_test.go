@@ -33,11 +33,11 @@ func assertInvalidCORSDoesNotStopServer(t *testing.T) {
 	require.NoError(t, err)
 	require.NotNil(t, srv)
 
-	getResp := executeGET(srv, testPingPath, testAppOrigin)
+	getResp := executeGET(srv, testAppOrigin)
 	assert.Equal(t, http.StatusOK, getResp.Code)
 	assertNoCORSHeaders(t, getResp)
 
-	preflight := executePreflight(srv, testPingPath, preflightOpts{origin: testAppOrigin, method: getMethod})
+	preflight := executePreflight(srv, preflightOpts{origin: testAppOrigin, method: getMethod})
 	assert.NotEqual(t, http.StatusNoContent, preflight.Code)
 	assertNoCORSHeaders(t, preflight)
 }

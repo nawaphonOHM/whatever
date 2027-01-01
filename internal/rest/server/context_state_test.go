@@ -11,7 +11,7 @@ import (
 )
 
 func TestContext_StateStore(t *testing.T) {
-	gc, _ := newTestContext()
+	gc := newTestContext()
 	c := newContext(gc)
 	now := time.Now().UTC().Truncate(time.Second)
 	setBasicState(c, now)
@@ -22,14 +22,14 @@ func TestContext_StateStore(t *testing.T) {
 }
 
 func TestContext_TypedStateValues(t *testing.T) {
-	gc, _ := newTestContext()
+	gc := newTestContext()
 	c := newContext(gc)
 	setTypedState(c)
 	assertTypedState(t, c)
 }
 
 func TestContext_StateMapsAndMissingValues(t *testing.T) {
-	gc, _ := newTestContext()
+	gc := newTestContext()
 	c := newContext(gc)
 	setMapState(c)
 	assert.Equal(t, map[string]any{testKey: testValue}, c.GetStringMap("map"))

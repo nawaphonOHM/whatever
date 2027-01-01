@@ -28,7 +28,7 @@ func TestNewFromBluePrint_ValidYAMLFixture(t *testing.T) {
 	srv, err := NewFromBluePrint(createTestBlueprintWithRoute())
 	require.NoError(t, err)
 
-	preflight := executePreflight(srv, testPingPath, preflightOpts{
+	preflight := executePreflight(srv, preflightOpts{
 		origin:  testAdminOrigin,
 		method:  getMethod,
 		headers: "Authorization",
@@ -40,7 +40,7 @@ func TestNewFromBluePrint_ValidYAMLFixture(t *testing.T) {
 		headers: "Authorization, Content-Type, Accept",
 	})
 
-	disPreflight := executePreflight(srv, testPingPath, preflightOpts{
+	disPreflight := executePreflight(srv, preflightOpts{
 		origin: "https://unauthorized.org",
 		method: getMethod,
 	})
@@ -56,7 +56,7 @@ func TestNewFromBluePrint_ValidYAMLWithRequestsFixture(t *testing.T) {
 	srv, err := NewFromBluePrint(createTestBlueprintWithRoute())
 	require.NoError(t, err)
 
-	preflight := executePreflight(srv, testPingPath, preflightOpts{
+	preflight := executePreflight(srv, preflightOpts{
 		origin:  testAppOrigin,
 		method:  http.MethodPut,
 		headers: "Authorization",
