@@ -87,7 +87,7 @@ func verifyRedactedHTTPLog(t *testing.T, data []byte) {
 	require.True(t, ok)
 	assert.Equal(t, testRedactedVal, httpReq["remoteIp"])
 	assert.Empty(t, httpReq["userAgent"])
-	assert.Equal(t, float64(testHTTPStatus204Num), httpReq["status"])
+	assert.InDelta(t, float64(testHTTPStatus204Num), httpReq["status"], 0)
 	assert.Equal(t, testKeyMethodVal, httpReq[testKeyReqMethod])
 	assert.Equal(t, testPathAPI, httpReq[testKeyReqURL])
 }

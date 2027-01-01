@@ -72,7 +72,7 @@ func matchFloatNumber(t *testing.T, expected any, num json.Number) bool {
 	if exp, ok := expected.(float64); ok {
 		f, err := num.Float64()
 		require.NoError(t, err)
-		assert.Equal(t, exp, f)
+		assert.InDelta(t, exp, f, 0)
 
 		return true
 	}

@@ -104,14 +104,14 @@ func insertGroupAttr(payload map[string]any, groups []string, attr slog.Attr, re
 }
 
 // addAttrsToMap resolves attributes and inserts their group or leaf values into the payload.
-func addAttrsToMap(m map[string]any, groups []string, attrs []slog.Attr, replace ReplaceAttrFunc) {
+func addAttrsToMap(payload map[string]any, groups []string, attrs []slog.Attr, replace ReplaceAttrFunc) {
 	for i := range attrs {
 		a := attrs[i]
 		val := a.Value.Resolve()
 		if val.Kind() == slog.KindGroup {
-			insertGroupAttr(m, groups, a, replace)
+			insertGroupAttr(payload, groups, a, replace)
 		} else {
-			insertLeafAttr(m, groups, a, replace)
+			insertLeafAttr(payload, groups, a, replace)
 		}
 	}
 }
