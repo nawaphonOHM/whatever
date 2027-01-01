@@ -23,48 +23,48 @@ func NewTraceHandler(handler slog.Handler) *TraceHandler {
 }
 
 // Unwrap returns the underlying wrapped [slog.Handler].
-func (traceHandler *TraceHandler) Unwrap() slog.Handler {
-	if traceHandler == nil {
+func (th *TraceHandler) Unwrap() slog.Handler {
+	if th == nil {
 		return nil
 	}
 
-	return traceHandler.handler
+	return th.handler
 }
 
 // Enabled reports whether the handler emits records at the given level.
-func (traceHandler *TraceHandler) Enabled(ctx context.Context, level slog.Level) bool {
-	if traceHandler == nil || traceHandler.handler == nil {
+func (th *TraceHandler) Enabled(ctx context.Context, level slog.Level) bool {
+	if th == nil || th.handler == nil {
 		return false
 	}
 
-	return traceHandler.handler.Enabled(ctx, level)
+	return th.handler.Enabled(ctx, level)
 }
 
 // Handle enriches the record with trace identifiers and delegates to the underlying handler.
-func (traceHandler *TraceHandler) Handle(ctx context.Context, record slog.Record) error {
-	if traceHandler == nil || traceHandler.handler == nil {
+func (th *TraceHandler) Handle(ctx context.Context, record slog.Record) error {
+	if th == nil || th.handler == nil {
 		return nil
 	}
 
 	enrichTraceAttrs(ctx, &record)
 
-	return traceHandler.handler.Handle(ctx, record)
+	return th.handler.Handle(ctx, record)
 }
 
 // WithAttrs returns a new TraceHandler with the given attributes added.
-func (traceHandler *TraceHandler) WithAttrs(attrs []slog.Attr) slog.Handler {
-	if traceHandler == nil || traceHandler.handler == nil {
-		return traceHandler
+func (th *TraceHandler) WithAttrs(attrs []slog.Attr) slog.Handler {
+	if th == nil || th.handler == nil {
+		return th
 	}
 
-	return &TraceHandler{handler: traceHandler.handler.WithAttrs(attrs)}
+	return &TraceHandler{handler: th.handler.WithAttrs(attrs)}
 }
 
 // WithGroup returns a new TraceHandler with the given group name.
-func (traceHandler *TraceHandler) WithGroup(name string) slog.Handler {
-	if traceHandler == nil || traceHandler.handler == nil {
-		return traceHandler
+func (th *TraceHandler) WithGroup(name string) slog.Handler {
+	if th == nil || th.handler == nil {
+		return th
 	}
 
-	return &TraceHandler{handler: traceHandler.handler.WithGroup(name)}
+	return &TraceHandler{handler: th.handler.WithGroup(name)}
 }

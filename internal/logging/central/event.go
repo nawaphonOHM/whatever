@@ -37,9 +37,6 @@ const (
 	ExitGraceful
 	// ExitAbnormal logs a stack and invokes the exit function with status 1 after draining the queue.
 	ExitAbnormal
-)
-
-const (
 	// logKeyCallstack is the key for the call stack snapshot.
 	logKeyCallstack = "callstack"
 	// logKeyError is the key for event errors.
