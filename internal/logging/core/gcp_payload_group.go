@@ -112,7 +112,8 @@ func mergeMaps(dst, src map[string]any) {
 // groupToMap resolves and converts group attributes to a nested payload map.
 func groupToMap(groups []string, attrs []slog.Attr, replace ReplaceAttrFunc) map[string]any {
 	res := make(map[string]any, len(attrs))
-	for _, a := range attrs {
+	for i := range attrs {
+		a := attrs[i]
 		val := a.Value.Resolve()
 		if val.Kind() == slog.KindGroup {
 			addGroupAttrToMap(res, groups, a, replace)
