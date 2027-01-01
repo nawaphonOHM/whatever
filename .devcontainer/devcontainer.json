@@ -11,5 +11,8 @@
       "golangciLintVersion": "latest"
     }
   },
+  "mounts": [
+    "source=${localEnv:USERPROFILE}/.gitconfig,target=/home/vscode/.gitconfig,type=bind,readonly"
+  ],
   "remoteUser": "vscode"
 }
