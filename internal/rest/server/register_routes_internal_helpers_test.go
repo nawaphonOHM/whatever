@@ -1,14 +1,18 @@
 package server
 
 import (
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 
 	"github.com/gin-gonic/gin"
 	"github.com/nawaphonOHM/whatever/v3/internal/rest/contracts"
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
+
+const itemsPath = "/api/v1/items"
 
 // sampleRegs supplies registered routes to in-package server tests.
 func sampleRegs() []*contracts.RRestAPIRegistration {
@@ -33,4 +37,14 @@ func getJSON(t *testing.T, engine *gin.Engine, path string) (int, []byte) {
 	require.NoError(t, err)
 	engine.ServeHTTP(response, request)
 	return response.Code, response.Body.Bytes()
+}
+
+// assertItemsOK checks the response fixture returned by the sample route.
+func assertItemsOK(t *testing.T, body []byte) {
+	t.Helper()
+	var response struct {
+		Data []string `json:"data"`
+	}
+	require.NoError(t, json.Unmarshal(body, &response))
+	assert.Equal(t, []string{"item1", "item2"}, response.Data)
 }
