@@ -1,7 +1,6 @@
 package client_test
 
 import (
-	"context"
 	"net/http"
 	"testing"
 
@@ -42,13 +41,13 @@ func headWithConfig(t *testing.T, cfg *config.Config, got *capturedRequest) *cli
 	t.Helper()
 	httpClient := newMockHTTPClient(captureRequest(got))
 	c, err := client.ConnectWithConfig(
-		context.Background(),
+		t.Context(),
 		cfg,
 		client.WithHTTPClient(httpClient),
 		client.WithSkipProbe(true),
 	)
 	require.NoError(t, err)
-	_, err = c.HeadObject(context.Background(), contracts.HeadObjectInput{Key: testObjectKey})
+	_, err = c.HeadObject(t.Context(), contracts.HeadObjectInput{Key: testObjectKey})
 	require.NoError(t, err)
 	return c
 }

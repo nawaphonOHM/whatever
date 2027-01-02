@@ -2,7 +2,9 @@ package client_test
 
 import (
 	"errors"
+	"io"
 	"net/http"
+	"sync"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -18,12 +20,37 @@ var (
 	errDenied = contracts.ErrAccessDenied
 )
 
-func newStatusClient(responder func(recordedRequest) *http.Response) *client.Client {
-	rec := &recorder{respond: responder}
-	return client.NewClient(client.ClientParams{
+func newStatusClient(responder func(recordedRequest) *http.Response) (*client.Client, func() error) {
+	var (
+		responsesMu sync.Mutex
+		responses   []*http.Response
+	)
+	rec := &recorder{respond: func(request recordedRequest) *http.Response {
+		response := responder(request)
+		responsesMu.Lock()
+		responses = append(responses, response)
+		responsesMu.Unlock()
+		return response
+	}}
+	statusClient := client.NewClient(client.ClientParams{
 		Raw:           buildRawClientForTest(rec.httpClient()),
 		DefaultBucket: "my-bucket",
 	})
+	return statusClient, func() error {
+		responsesMu.Lock()
+		responsesToClose := append([]*http.Response(nil), responses...)
+		responsesMu.Unlock()
+		var closeErrors []error
+		for _, response := range responsesToClose {
+			if _, err := io.Copy(io.Discard, response.Body); err != nil {
+				closeErrors = append(closeErrors, err)
+			}
+			if err := response.Body.Close(); err != nil {
+				closeErrors = append(closeErrors, err)
+			}
+		}
+		return errors.Join(closeErrors...)
+	}
 }
 
 func xmlError(status int, code string) func(recordedRequest) *http.Response {
@@ -68,7 +95,10 @@ func TestErrorMapping_ObjectVersusBucketVersusAccess(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			err := tc.call(t.Context(), newStatusClient(tc.respond))
+			statusClient, closeResponses := newStatusClient(tc.respond)
+			err := tc.call(t.Context(), statusClient)
+			closeErr := closeResponses()
+			require.NoError(t, closeErr)
 			require.ErrorIs(t, err, tc.want)
 			assertNotOtherSentinels(t, err, tc.want)
 		})
@@ -87,8 +117,10 @@ func assertNotOtherSentinels(t *testing.T, err, want error) {
 func TestExists_FalseOnlyWhenObjectIsMissing(t *testing.T) {
 	t.Parallel()
 
-	c := newStatusClient(headRoute(http.StatusNotFound, http.StatusOK))
-	exists, err := c.Exists(t.Context(), "", testObjectKey)
+	statusClient, closeResponses := newStatusClient(headRoute(http.StatusNotFound, http.StatusOK))
+	exists, err := statusClient.Exists(t.Context(), "", testObjectKey)
+	closeErr := closeResponses()
 	require.NoError(t, err)
+	require.NoError(t, closeErr)
 	assert.False(t, exists)
 }

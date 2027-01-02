@@ -29,10 +29,14 @@ func newMockHTTPClient(fn func(*http.Request) (*http.Response, error)) *http.Cli
 }
 
 func newHTTPResponse(statusCode int, body string, headers map[string]string) *http.Response {
+	responseBody := http.NoBody
+	if body != "" {
+		responseBody = io.NopCloser(bytes.NewBufferString(body))
+	}
 	resp := &http.Response{
 		StatusCode: statusCode,
 		Status:     http.StatusText(statusCode),
-		Body:       io.NopCloser(bytes.NewBufferString(body)),
+		Body:       responseBody,
 		Header:     make(http.Header),
 	}
 	for k, v := range headers {

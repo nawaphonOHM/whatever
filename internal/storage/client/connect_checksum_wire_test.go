@@ -13,8 +13,8 @@ import (
 
 func assertNoChecksumHeaders(t *testing.T, req recordedRequest) {
 	t.Helper()
-	assert.Empty(t, req.Header.Get("x-amz-sdk-checksum-algorithm"))
-	assert.Empty(t, req.Header.Get("x-amz-trailer"))
+	assert.Empty(t, req.Header.Get("X-Amz-Sdk-Checksum-Algorithm"))
+	assert.Empty(t, req.Header.Get("X-Amz-Trailer"))
 	assert.Empty(t, req.Header.Get("x-amz-checksum-crc32"))
 	assert.Empty(t, req.Header.Get("x-amz-checksum-crc32c"))
 	assert.Empty(t, req.Header.Get("x-amz-checksum-sha1"))
