@@ -7,19 +7,19 @@ import (
 	"github.com/nawaphonOHM/whatever/v3/internal/orm/contracts"
 )
 
-var (
-	// ErrScanTargetCountMismatch reports a fake row destination-count mismatch.
-	ErrScanTargetCountMismatch = errors.New("scan target count mismatch")
-	// ErrScanTargetNotPointer reports a fake row destination that is not a pointer.
-	ErrScanTargetNotPointer = errors.New("scan target is not a pointer")
-)
-
 type (
 	// fakeRow supplies configured column names and values to scan tests.
 	fakeRow struct {
 		columns []string
 		values  []any
 	}
+)
+
+var (
+	// ErrScanTargetCountMismatch reports a fake row destination-count mismatch.
+	ErrScanTargetCountMismatch = errors.New("scan target count mismatch")
+	// ErrScanTargetNotPointer reports a fake row destination that is not a pointer.
+	ErrScanTargetNotPointer = errors.New("scan target is not a pointer")
 )
 
 // Columns returns the configured column names.

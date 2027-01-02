@@ -1,7 +1,6 @@
 package ddl
 
 import (
-	"errors"
 	"testing"
 
 	"github.com/nawaphonOHM/whatever/v3/internal/orm/catalog"
@@ -64,7 +63,7 @@ func TestUpdateAddsNotNullColumnAsNullable(t *testing.T) {
 func TestUpdateLogsInspectionAndExecutionFailuresAsWarnings(t *testing.T) {
 	provider := newFakeProvider(nil)
 
-	provider.inspector.err = fakeInspectionError()
+	provider.inspector.err = ErrDDLInspectionFailed
 
 	output := runUpdate(t, provider)
 	require.Contains(t, output, "inspection failed")
@@ -75,7 +74,7 @@ func TestUpdateContinuesAfterStatementFailure(t *testing.T) {
 	provider := newFakeProvider(nil)
 
 	provider.executor.failAt = 1
-	provider.executor.failErr = errors.New("statement failed")
+	provider.executor.failErr = ErrDDLStatementFailed
 
 	output := runUpdate(t, provider)
 	require.Len(t, provider.executor.statements, recordDDLStatementCount)

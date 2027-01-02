@@ -30,6 +30,19 @@ type (
 	testContextKey struct{}
 )
 
+var (
+	// ErrTxCallbackFailed simulates a transaction callback failure.
+	ErrTxCallbackFailed = errors.New("callback failed")
+	// ErrTxRollbackFailed simulates a transaction rollback failure.
+	ErrTxRollbackFailed = errors.New("rollback failed")
+	// ErrTxCommitFailed simulates a transaction commit failure.
+	ErrTxCommitFailed = errors.New("commit failed")
+	// ErrTxNestedCallbackFailed simulates a nested transaction callback failure.
+	ErrTxNestedCallbackFailed = errors.New("nested callback failed")
+	// ErrTxBeginFailed simulates a savepoint creation failure.
+	ErrTxBeginFailed = errors.New("savepoint begin failed")
+)
+
 // Begin records a savepoint attempt and returns the configured child and error.
 func (tx *testTransaction) Begin(context.Context) (pgx.Tx, error) {
 	tx.begins++
@@ -69,8 +82,8 @@ func TestRunTransactionCommitsAndProvidesTransactionContext(t *testing.T) {
 }
 
 func TestRunTransactionRollsBackOnCallbackError(t *testing.T) {
-	callbackErr := errors.New("callback failed")
-	rollbackErr := errors.New("rollback failed")
+	callbackErr := ErrTxCallbackFailed
+	rollbackErr := ErrTxRollbackFailed
 	tx := &testTransaction{rollbackErr: rollbackErr}
 	err := runTransaction(t.Context(), tx, func(context.Context) error { return callbackErr })
 	require.ErrorIs(t, err, callbackErr)
@@ -80,7 +93,7 @@ func TestRunTransactionRollsBackOnCallbackError(t *testing.T) {
 }
 
 func TestRunTransactionRollsBackOnCommitError(t *testing.T) {
-	commitErr := errors.New("commit failed")
+	commitErr := ErrTxCommitFailed
 	tx := &testTransaction{commitErr: commitErr, rollbackErr: pgx.ErrTxClosed}
 	err := runTransaction(t.Context(), tx, func(context.Context) error { return nil })
 	require.ErrorIs(t, err, commitErr)
@@ -90,8 +103,8 @@ func TestRunTransactionRollsBackOnCommitError(t *testing.T) {
 }
 
 func TestRunTransactionReturnsCommitAndRollbackErrors(t *testing.T) {
-	commitErr := errors.New("commit failed")
-	rollbackErr := errors.New("rollback failed")
+	commitErr := ErrTxCommitFailed
+	rollbackErr := ErrTxRollbackFailed
 	tx := &testTransaction{commitErr: commitErr, rollbackErr: rollbackErr}
 	err := runTransaction(t.Context(), tx, func(context.Context) error { return nil })
 	require.ErrorIs(t, err, commitErr)
@@ -126,7 +139,7 @@ func TestRunTransactionRollsBackWithoutCancellation(t *testing.T) {
 func TestNestedTransactionOwnsOnlySavepoint(t *testing.T) {
 	child := &testTransaction{}
 	parent := &testTransaction{child: child}
-	callbackErr := errors.New("nested callback failed")
+	callbackErr := ErrTxNestedCallbackFailed
 	ctx := context.WithValue(t.Context(), transactionContextKey{}, parent)
 	err := runNestedTransaction(ctx, parent, func(txCtx context.Context) error {
 		require.Same(t, child, transactionFromContext(txCtx))
@@ -152,7 +165,7 @@ func TestNestedTransactionCommitAndBeginFailure(t *testing.T) {
 	require.Zero(t, parent.commits)
 	require.Zero(t, parent.rollbacks)
 
-	beginErr := errors.New("savepoint begin failed")
+	beginErr := ErrTxBeginFailed
 
 	parent.beginErr = beginErr
 	err = runNestedTransaction(t.Context(), parent, func(context.Context) error {

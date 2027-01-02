@@ -2,7 +2,6 @@ package ddl
 
 import (
 	"context"
-	"errors"
 	"strings"
 	"testing"
 
@@ -40,7 +39,7 @@ func TestValidateMismatchLogsAndExitsAbnormally(t *testing.T) {
 }
 
 func TestValidateInspectionErrorExitsAbnormally(t *testing.T) {
-	inspectionErr := errors.New("inspection failed")
+	inspectionErr := ErrDDLInspectionFailed
 	provider := newFakeProvider(nil)
 
 	provider.inspector.err = inspectionErr

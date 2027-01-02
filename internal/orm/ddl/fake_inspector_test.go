@@ -17,6 +17,13 @@ type (
 	}
 )
 
+var (
+	// ErrDDLInspectionFailed simulates an inspector failure.
+	ErrDDLInspectionFailed = errors.New("inspection failed")
+	// ErrDDLStatementFailed simulates a DDL statement execution failure.
+	ErrDDLStatementFailed = errors.New("statement failed")
+)
+
 // InspectTable checks the context before looking up a qualified table name.
 func (inspector *fakeInspector) InspectTable(ctx context.Context,
 	name contracts.QualifiedName,
@@ -44,6 +51,3 @@ func (inspector *fakeInspector) inspectNamedTable(name contracts.QualifiedName) 
 
 	return inspector.tables[key], nil
 }
-
-// fakeInspectionError constructs the inspection failure used in tests.
-func fakeInspectionError() error { return errors.New("inspection failed") }
