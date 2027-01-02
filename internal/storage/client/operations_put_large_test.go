@@ -2,6 +2,7 @@ package client_test
 
 import (
 	"io"
+	"net/http"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -20,6 +21,21 @@ type mockLargeSeeker struct {
 	reader io.Reader
 	size   int64
 	pos    int64
+}
+
+// closedMultipartResponder drains and closes the empty fixture responses.
+func closedMultipartResponder() func(recordedRequest) *http.Response {
+	responder := multipartResponder("0")
+	return func(request recordedRequest) *http.Response {
+		response := responder(request)
+		if _, err := io.Copy(io.Discard, response.Body); err != nil {
+			panic(err)
+		}
+		if err := response.Body.Close(); err != nil {
+			panic(err)
+		}
+		return response
+	}
 }
 
 func (s *mockLargeSeeker) Read(p []byte) (int, error) {
@@ -55,7 +71,7 @@ func assertLargeSeekableResult(t *testing.T, rec *recorder, body *mockLargeSeeke
 func TestPutObject_LargeSeekableRoutesToMultipart(t *testing.T) {
 	t.Parallel()
 
-	rec := &recorder{respond: multipartResponder("0")}
+	rec := &recorder{respond: closedMultipartResponder()}
 	c := connectRecorded(t, endpointConfig(testHTTPEndpoint), rec)
 	largeBody := &mockLargeSeeker{
 		reader: &zeroReader{left: partSize + 1},
@@ -71,7 +87,7 @@ func TestPutObject_LargeSeekableRoutesToMultipart(t *testing.T) {
 func TestPutObject_OversizedSeekablePreflightGuard(t *testing.T) {
 	t.Parallel()
 
-	rec := &recorder{respond: multipartResponder("0")}
+	rec := &recorder{respond: closedMultipartResponder()}
 	c := connectRecorded(t, endpointConfig(testHTTPEndpoint), rec)
 	oversizedBody := &mockLargeSeeker{
 		reader: &zeroReader{left: fakeSeekerBytes},

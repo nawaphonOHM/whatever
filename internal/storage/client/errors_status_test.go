@@ -93,12 +93,6 @@ func TestErrorMapping_ObjectVersusBucketVersusAccess(t *testing.T) {
 			name:        "list denied",
 		},
 		{
-			responseErr: dummySmithyError{code: storageErrNoSuchKey},
-			call:        callHead,
-			want:        errObject,
-			name:        "head object missing",
-		},
-		{
 			responseErr: dummySmithyError{code: storageErrNoSuchBucket},
 			call:        callHead,
 			want:        errBucket,

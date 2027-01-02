@@ -45,6 +45,37 @@ func TestClient_HeadObject_Success(t *testing.T) {
 	assert.Equal(t, `"head-etag"`, out.ETag)
 }
 
+func TestClient_HeadObject_NotFoundMapping(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name         string
+		bucketStatus int
+		want         error
+	}{
+		{name: "object missing", bucketStatus: http.StatusOK, want: contracts.ErrObjectNotFound},
+		{name: "bucket missing", bucketStatus: http.StatusNotFound, want: contracts.ErrBucketNotFound},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+			httpClient := newMockHTTPClient(func(req *http.Request) (*http.Response, error) {
+				if req.URL.Path == "/" {
+					return newHTTPResponse(test.bucketStatus, "", nil), nil
+				}
+				return newHTTPResponse(http.StatusNotFound, "", nil), nil
+			})
+			storageClient := client.NewClient(client.ClientParams{
+				Raw:           s3.New(s3.Options{Region: "us-east-1", RetryMaxAttempts: 1, HTTPClient: httpClient}),
+				Provider:      contracts.ProviderAWS,
+				DefaultBucket: "my-bucket",
+			})
+			_, err := storageClient.HeadObject(t.Context(), contracts.HeadObjectInput{Key: "missing.txt"})
+			require.ErrorIs(t, err, test.want)
+		})
+	}
+}
+
 func TestClient_Exists(t *testing.T) {
 	t.Parallel()
 
