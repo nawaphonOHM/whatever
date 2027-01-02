@@ -101,6 +101,7 @@ func endpointConfig(endpoint string) *config.Config {
 	cfg := testConfigWithKeys()
 
 	cfg.Endpoint = endpoint
+
 	return cfg
 }
 

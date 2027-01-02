@@ -24,7 +24,6 @@ type (
 func commitRecord(
 	ctx context.Context, client *orm.Client, repository *orm.Repository[*integrationRecord], record *integrationRecord,
 ) error {
-
 	return orm.WithTransaction(ctx, client, func(txCtx context.Context) error {
 		return repository.Insert(txCtx, record)
 	})
@@ -34,7 +33,6 @@ func commitRecord(
 func rollbackRecord(
 	ctx context.Context, client *orm.Client, repository *orm.Repository[*integrationRecord], record *integrationRecord,
 ) error {
-
 	return orm.WithTransaction(ctx, client, func(txCtx context.Context) error {
 		insertErr := repository.Insert(txCtx, record)
 		if insertErr != nil {
@@ -61,7 +59,6 @@ func insertAroundSavepoint(
 	repository *orm.Repository[*integrationRecord],
 	records nestedIntegrationRecords,
 ) error {
-
 	return orm.WithTransaction(ctx, client, func(txCtx context.Context) error {
 		insertErr := repository.Insert(txCtx, records.before)
 		if insertErr != nil {
@@ -81,7 +78,6 @@ func insertAroundSavepoint(
 func rollbackNestedRecord(
 	ctx context.Context, client *orm.Client, repository *orm.Repository[*integrationRecord], record *integrationRecord,
 ) error {
-
 	return orm.WithTransaction(ctx, client, func(txCtx context.Context) error {
 		insertErr := repository.Insert(txCtx, record)
 		if insertErr != nil {

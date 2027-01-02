@@ -31,7 +31,6 @@ var (
 func NewSet[T contracts.TypedTable](
 	metadata *table.Metadata[T], cond *sqlbuilder.Cond, dialect contracts.Dialect,
 ) *Set {
-
 	set := &Set{
 		cond:  ensureCondition(cond),
 		owner: contracts.NewExpressionOwner(), dialect: dialect,

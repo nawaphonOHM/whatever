@@ -23,6 +23,7 @@ func resolveColumnSpecs[T contracts.TypedTable](
 ) ([]contracts.ColumnSpec, error) {
 	specs := make([]contracts.ColumnSpec, mapping.Len())
 	fieldOptions := columnFields{mapping: mapping, fields: fields}
+
 	err := applyTypeOverrides(specs, fieldOptions, builder.columnTypes)
 	if err != nil {
 		return nil, err

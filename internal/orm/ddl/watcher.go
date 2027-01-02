@@ -26,7 +26,6 @@ func newSignalSession(
 	ctx context.Context, drop func(context.Context) error,
 	notify func(chan<- os.Signal, ...os.Signal), raise signalRaiser,
 ) *Session {
-
 	notifyFunction := notify
 	if notifyFunction == nil {
 		notifyFunction = signal.Notify

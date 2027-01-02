@@ -10,7 +10,6 @@ import (
 func addDeleteKeys[T contracts.TypedTable](builder *sqlbuilder.DeleteBuilder,
 	metadata *table.Metadata[T], flavor sqlbuilder.Flavor, values []any,
 ) error {
-
 	conditions, err := whereKey(builder, metadata, flavor, values)
 	if err != nil {
 		return err

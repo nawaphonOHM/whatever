@@ -135,5 +135,6 @@ func slowBodyResponse(req *http.Request) (*http.Response, error) {
 	resp := newHTTPResponse(http.StatusOK, "", map[string]string{"Content-Length": "11"})
 
 	resp.Body = &ctxBody{done: req.Context().Done(), chunks: []string{"hello ", "world"}, delay: slowBodyDelay}
+
 	return resp, nil
 }

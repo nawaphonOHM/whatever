@@ -19,7 +19,6 @@ func (set *Set) combineExpressions(
 	expressions []contracts.Expression,
 	combine func(...string) string,
 ) contracts.Expression {
-
 	if set.err != nil {
 		return contracts.Expression{}
 	}

@@ -52,26 +52,19 @@ func assertRawGetAndPost(t *testing.T, baseURL string) {
 
 // assertRawPut checks the raw PUT route's response status.
 func assertRawPut(t *testing.T, baseURL string) {
-	t.Helper()
-
-	req, err := http.NewRequestWithContext(t.Context(), http.MethodPut, baseURL+"/raw-prefix/item", http.NoBody)
-	require.NoError(t, err)
-
-	resp, err := http.DefaultClient.Do(req)
-	require.NoError(t, err)
-
-	defer http.DefaultClient.CloseIdleConnections()
-	defer func() { assert.NoError(t, resp.Body.Close()) }()
-	defer drainBody(t, resp.Body)
-
-	assert.Equal(t, http.StatusOK, resp.StatusCode)
+	assertRawMethod(t, baseURL, http.MethodPut, http.StatusOK)
 }
 
 // assertRawDelete checks the raw DELETE route's response status.
 func assertRawDelete(t *testing.T, baseURL string) {
+	assertRawMethod(t, baseURL, http.MethodDelete, http.StatusNoContent)
+}
+
+// assertRawMethod checks a raw route's response status and closes its body.
+func assertRawMethod(t *testing.T, baseURL, method string, expectedStatus int) {
 	t.Helper()
 
-	req, err := http.NewRequestWithContext(t.Context(), http.MethodDelete, baseURL+"/raw-prefix/item", http.NoBody)
+	req, err := http.NewRequestWithContext(t.Context(), method, baseURL+"/raw-prefix/item", http.NoBody)
 	require.NoError(t, err)
 
 	resp, err := http.DefaultClient.Do(req)
@@ -81,5 +74,5 @@ func assertRawDelete(t *testing.T, baseURL string) {
 	defer func() { assert.NoError(t, resp.Body.Close()) }()
 	defer drainBody(t, resp.Body)
 
-	assert.Equal(t, http.StatusNoContent, resp.StatusCode)
+	assert.Equal(t, expectedStatus, resp.StatusCode)
 }

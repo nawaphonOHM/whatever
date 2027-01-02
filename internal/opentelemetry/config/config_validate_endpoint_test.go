@@ -88,5 +88,6 @@ func createEndpointConfig(endpoint string) *Config {
 	cfg := validTestConfig()
 
 	cfg.Endpoint = endpoint
+
 	return cfg
 }

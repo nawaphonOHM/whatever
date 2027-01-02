@@ -68,6 +68,7 @@ func runTransaction(ctx context.Context, transaction pgx.Tx, fn func(context.Con
 	defer rollbackUnlessCommitted(ctx, transaction, &committed, &err)
 
 	txCtx := context.WithValue(ctx, transactionContextKey{}, transaction)
+
 	err = fn(txCtx)
 	if err != nil {
 		return err

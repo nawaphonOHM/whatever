@@ -21,7 +21,6 @@ type (
 func insertFields[T contracts.TypedTable](input insertInput, metadata *table.Metadata[T],
 	dialect contracts.Dialect,
 ) insertFieldsResult {
-
 	flavor := dialect.Flavor()
 	result := insertFieldsResult{
 		columns:   make([]string, 0, input.mapping.Len()),
@@ -40,7 +39,6 @@ func insertFields[T contracts.TypedTable](input insertInput, metadata *table.Met
 func (result *insertFieldsResult) addField(column string, value any, spec contracts.ColumnSpec,
 	flavor sqlbuilder.Flavor,
 ) {
-
 	if omitGeneratedValue(value, spec) {
 		result.returning = append(result.returning, column)
 		return

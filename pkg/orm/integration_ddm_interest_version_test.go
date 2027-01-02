@@ -35,7 +35,6 @@ func TestDDMInterestVersionDefaultsAndPartialUniqueIndexes(t *testing.T) {
 func insertInterestVersion(t *testing.T, ctx context.Context,
 	repository *orm.Repository[*InterestVersion], record *InterestVersion,
 ) *InterestVersion {
-
 	t.Helper()
 	require.NoError(t, repository.Insert(ctx, record))
 
@@ -46,7 +45,6 @@ func insertInterestVersion(t *testing.T, ctx context.Context,
 func assertInterestVersionDefaults(t *testing.T, ctx context.Context,
 	repository *orm.Repository[*InterestVersion], record *InterestVersion,
 ) {
-
 	t.Helper()
 	require.NotZero(t, record.Identity)
 	require.NotZero(t, record.Version)

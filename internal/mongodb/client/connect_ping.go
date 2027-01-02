@@ -81,6 +81,7 @@ func verifyPing(ctx context.Context, cfg *config.Config, rawClient *mongo.Client
 
 func verifyProbe(ctx context.Context, rawClient *mongo.Client, dbName string, isFirestore ...bool) error {
 	managedClient := NewClient(rawClient, dbName, isFirestore...)
+
 	err := probeClient(ctx, managedClient, dbName)
 	if err != nil {
 		disconnectErr := rawClient.Disconnect(ctx)

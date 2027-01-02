@@ -12,7 +12,6 @@ func whereKey[T contracts.TypedTable](builder interface {
 }, metadata *table.Metadata[T],
 	flavor sqlbuilder.Flavor, values []any,
 ) ([]string, error) {
-
 	indexes := metadata.PrimaryKeyIndexes()
 	conditions := make([]string, 0, len(indexes))
 	for _, index := range indexes {

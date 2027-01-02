@@ -24,6 +24,7 @@ func assertJSONE2EPreflights(t *testing.T, url string) {
 		method:  postMethod,
 		headers: "Authorization, Content-Type",
 	})
+
 	defer http.DefaultClient.CloseIdleConnections()
 	defer func() { assert.NoError(t, appPre.Body.Close()) }()
 	defer drainBody(t, appPre.Body)
@@ -39,6 +40,7 @@ func assertJSONE2EPreflights(t *testing.T, url string) {
 		origin: "https://malicious.org",
 		method: postMethod,
 	})
+
 	defer http.DefaultClient.CloseIdleConnections()
 	defer func() { assert.NoError(t, disPre.Body.Close()) }()
 	defer drainBody(t, disPre.Body)
@@ -52,6 +54,7 @@ func assertJSONE2EGETs(t *testing.T, url string) {
 	t.Helper()
 
 	appGET := corsGETRequest(t, url, testAppOrigin)
+
 	defer http.DefaultClient.CloseIdleConnections()
 	defer func() { assert.NoError(t, appGET.Body.Close()) }()
 	defer drainBody(t, appGET.Body)
@@ -64,6 +67,7 @@ func assertJSONE2EGETs(t *testing.T, url string) {
 	})
 
 	disGET := corsGETRequest(t, url, "https://malicious.org")
+
 	defer http.DefaultClient.CloseIdleConnections()
 	defer func() { assert.NoError(t, disGET.Body.Close()) }()
 	defer drainBody(t, disGET.Body)

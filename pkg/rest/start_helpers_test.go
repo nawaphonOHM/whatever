@@ -80,8 +80,10 @@ func startRESTAsync(
 	bluePrint *BluePrint,
 ) *restServerRun {
 	t.Helper()
+
 	ctx, cancel := context.WithCancel(t.Context())
 	errCh := make(chan error, 1)
+
 	go func() { errCh <- startREST(ctx, bluePrint) }()
 
 	waitForRESTListener(errCh)

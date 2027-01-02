@@ -24,7 +24,6 @@ ORDER BY ordinal_position`
 func inspectColumns(ctx context.Context, executor contracts.Executor,
 	table contracts.QualifiedName,
 ) ([]catalog.ColumnInfo, error) {
-
 	var columns []catalog.ColumnInfo
 
 	err := executor.Query(ctx, columnsQuery, []any{table.Schema, table.Table}, func(row contracts.Row) error {

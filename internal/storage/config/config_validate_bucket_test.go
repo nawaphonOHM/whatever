@@ -116,5 +116,6 @@ func validBaseConfig() *Config {
 	cfg := DefaultConfig()
 
 	cfg.Bucket = "valid-bucket-name"
+
 	return cfg
 }

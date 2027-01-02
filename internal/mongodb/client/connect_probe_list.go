@@ -80,6 +80,7 @@ func probeListCollectionsWithMaxTime(
 	defer cancel()
 
 	cmd := bson.D{{Key: "listCollections", Value: 1}}
+
 	err := db.RunCommand(timeoutCtx, cmd).Err()
 	if err != nil {
 		return fmt.Errorf("failed to list collections with maxTimeMS: %w", err)

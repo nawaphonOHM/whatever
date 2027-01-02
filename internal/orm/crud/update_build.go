@@ -19,7 +19,6 @@ type (
 func buildUpdate[Record contracts.TypedTable](
 	metadata *table.Metadata[Record], dialect contracts.Dialect, instance Record,
 ) (string, []any, error) {
-
 	mapping := metadata.Mapping()
 
 	values, err := mapping.Values(instance)
@@ -40,7 +39,6 @@ func buildUpdate[Record contracts.TypedTable](
 func compileUpdate[T contracts.TypedTable](
 	builder *sqlbuilder.UpdateBuilder, input updateInput[T],
 ) (string, []any, error) {
-
 	updated, err := addAssignments(builder, input)
 	if err != nil {
 		return "", nil, err
@@ -57,7 +55,6 @@ func compileUpdate[T contracts.TypedTable](
 func buildUpdateWhere[T contracts.TypedTable](
 	builder *sqlbuilder.UpdateBuilder, input updateInput[T],
 ) (string, []any, error) {
-
 	conditions, err := whereKey(builder, input.metadata, input.flavor, input.values)
 	if err != nil {
 		return "", nil, err
@@ -74,7 +71,6 @@ func buildUpdateWhere[T contracts.TypedTable](
 func addAssignments[T contracts.TypedTable](
 	builder *sqlbuilder.UpdateBuilder, input updateInput[T],
 ) (bool, error) {
-
 	mapping := input.metadata.Mapping()
 	fieldCount := mapping.Len()
 	assignments := make([]string, 0, fieldCount-len(input.metadata.PrimaryKeyIndexes()))

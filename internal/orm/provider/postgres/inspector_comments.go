@@ -49,7 +49,6 @@ ORDER BY constraint_info.conname`
 func inspectTableComments(ctx context.Context, executor contracts.Executor,
 	table contracts.QualifiedName,
 ) (inspectionComments, error) {
-
 	comments, err := inspectObjectComments(ctx, executor, table)
 	if err != nil {
 		return inspectionComments{}, err
@@ -64,7 +63,6 @@ func inspectTableComments(ctx context.Context, executor contracts.Executor,
 func inspectObjectComments(ctx context.Context, executor contracts.Executor,
 	table contracts.QualifiedName,
 ) (inspectionComments, error) {
-
 	comment, err := inspectSingleComment(ctx, executor, tableCommentQuery, table)
 	if err != nil {
 		return inspectionComments{}, err
@@ -79,7 +77,6 @@ func inspectObjectComments(ctx context.Context, executor contracts.Executor,
 func inspectSingleComment(ctx context.Context, executor contracts.Executor, query string,
 	table contracts.QualifiedName,
 ) (string, error) {
-
 	var comment string
 
 	err := executor.Query(ctx, query, []any{table.Schema, table.Table}, func(row contracts.Row) error {
@@ -96,7 +93,6 @@ func inspectSingleComment(ctx context.Context, executor contracts.Executor, quer
 func inspectCheckComments(ctx context.Context, executor contracts.Executor,
 	table contracts.QualifiedName,
 ) ([]catalog.CheckInfo, error) {
-
 	var checks []catalog.CheckInfo
 
 	err := executor.Query(ctx, checkCommentsQuery, []any{table.Schema, table.Table}, func(row contracts.Row) error {

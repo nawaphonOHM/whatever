@@ -9,7 +9,6 @@ import (
 func buildDelete[T contracts.TypedTable](metadata *table.Metadata[T], dialect contracts.Dialect,
 	values []any,
 ) (string, []any, error) {
-
 	flavor := dialect.Flavor()
 	builder := flavor.NewDeleteBuilder().DeleteFrom(quoteTable(flavor, metadata.QualifiedName()))
 

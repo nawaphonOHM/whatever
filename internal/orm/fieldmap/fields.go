@@ -38,7 +38,6 @@ func mappedFields(st reflect.Type) ([]mappedField, error) {
 func appendField(
 	fields []mappedField, columns map[string]struct{}, field reflect.StructField,
 ) ([]mappedField, error) {
-
 	column, include, err := mappedColumn(field)
 	if err != nil {
 		return fields, err
@@ -55,7 +54,6 @@ func appendField(
 func appendUniqueField(
 	fields []mappedField, columns map[string]struct{}, column string, field reflect.StructField,
 ) ([]mappedField, error) {
-
 	if _, exists := columns[column]; exists {
 		return nil, fmt.Errorf(fieldErrorFormat, contracts.ErrDuplicateColumn, column)
 	}

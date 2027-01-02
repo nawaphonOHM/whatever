@@ -43,7 +43,6 @@ ORDER BY index_table.relname`
 func inspectPrimaryKey(ctx context.Context, executor contracts.Executor,
 	table contracts.QualifiedName,
 ) ([]string, error) {
-
 	return inspectColumnNames(ctx, executor, primaryKeyQuery, table)
 }
 
@@ -51,7 +50,6 @@ func inspectPrimaryKey(ctx context.Context, executor contracts.Executor,
 func inspectColumnNames(
 	ctx context.Context, executor contracts.Executor, query string, table contracts.QualifiedName,
 ) ([]string, error) {
-
 	var columns []string
 
 	err := executor.Query(ctx, query, []any{table.Schema, table.Table}, func(row contracts.Row) error {
@@ -77,7 +75,6 @@ func inspectColumnNames(
 func inspectIndexes(ctx context.Context, executor contracts.Executor,
 	table contracts.QualifiedName,
 ) ([]catalog.IndexInfo, error) {
-
 	var indexes []catalog.IndexInfo
 
 	err := executor.Query(ctx, indexesQuery, []any{table.Schema, table.Table}, func(row contracts.Row) error {

@@ -59,7 +59,6 @@ func execute(ctx context.Context, target queryExecutor, query string, args ...an
 func (q postgresQuery) queryRows(
 	ctx context.Context, query string, args []any, each func(contracts.Row) error,
 ) error {
-
 	rows, err := q.target.Query(ctx, query, args...)
 	if err != nil {
 		return fmt.Errorf("postgres query failed: %w", err)

@@ -38,7 +38,6 @@ func (i *schemaInspector) InspectTable(ctx context.Context, table contracts.Qual
 func inspectTableInfo(
 	ctx context.Context, executor contracts.Executor, name contracts.QualifiedName,
 ) (*catalog.TableInfo, error) {
-
 	columns, err := inspectColumns(ctx, executor, name)
 	if err != nil {
 		return nil, err
@@ -55,7 +54,6 @@ func inspectTableInfo(
 func assembleInspectedTable(
 	ctx context.Context, executor contracts.Executor, name contracts.QualifiedName, columns []catalog.ColumnInfo,
 ) (*catalog.TableInfo, error) {
-
 	indexes, err := inspectTableIndexes(ctx, executor, name)
 	if err != nil {
 		return nil, err
@@ -77,7 +75,6 @@ func assembleInspectedTable(
 func inspectTableIndexes(ctx context.Context, executor contracts.Executor,
 	name contracts.QualifiedName,
 ) (inspectedIndexes, error) {
-
 	primaryKey, err := inspectPrimaryKey(ctx, executor, name)
 	if err != nil {
 		return inspectedIndexes{}, fmt.Errorf("inspect primary key for %q: %w", name.Table, err)

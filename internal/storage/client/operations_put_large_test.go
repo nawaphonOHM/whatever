@@ -39,6 +39,7 @@ func (s *mockLargeSeeker) Read(p []byte) (int, error) {
 	n, err := s.reader.Read(p)
 
 	s.pos += int64(n)
+
 	return n, err
 }
 
@@ -50,6 +51,7 @@ func (s *mockLargeSeeker) Seek(offset int64, whence int) (int64, error) {
 	}
 
 	s.pos = position
+
 	return s.pos, nil
 }
 

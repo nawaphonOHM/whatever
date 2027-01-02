@@ -53,6 +53,7 @@ func assertEnvYAMLPreflight(t *testing.T, url string) {
 		origin: testAppOrigin,
 		method: getMethod,
 	})
+
 	defer http.DefaultClient.CloseIdleConnections()
 	defer func() { assert.NoError(t, preflight.Body.Close()) }()
 	defer drainBody(t, preflight.Body)
@@ -73,6 +74,7 @@ func assertEnvJSONPreflight(t *testing.T, url string) {
 		origin: testAppOrigin,
 		method: postMethod,
 	})
+
 	defer http.DefaultClient.CloseIdleConnections()
 	defer func() { assert.NoError(t, preflight.Body.Close()) }()
 	defer drainBody(t, preflight.Body)

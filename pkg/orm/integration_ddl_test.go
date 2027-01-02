@@ -37,7 +37,6 @@ func TestPostgresDDLValidateExitsOnMissingColumn(t *testing.T) {
 func createIntegrationSchema(
 	t *testing.T, ctx context.Context, client *orm.Client, metadata *orm.Metadata[*integrationRecord],
 ) {
-
 	t.Helper()
 
 	repository, err := orm.NewRepository(client, metadata)

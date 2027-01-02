@@ -96,6 +96,7 @@ func invokeHandler(ginCtx *gin.Context, h contracts.Handler) {
 		c.SetRequest(ginCtx.Request.WithContext(ctx))
 
 		resp = h(c)
+
 		return nil
 	})
 

@@ -29,7 +29,6 @@ type (
 func buildInsert[T contracts.TypedTable](
 	metadata *table.Metadata[T], dialect contracts.Dialect, instance T,
 ) (insertData, error) {
-
 	mapping := metadata.Mapping()
 
 	values, err := mapping.Values(instance)
@@ -44,7 +43,6 @@ func buildInsert[T contracts.TypedTable](
 func buildInsertSQL[T contracts.TypedTable](
 	input insertInput, metadata *table.Metadata[T], dialect contracts.Dialect,
 ) (insertData, error) {
-
 	fields := insertFields(input, metadata, dialect)
 
 	return compileInsert(&insertSQLInput{

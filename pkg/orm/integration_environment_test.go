@@ -54,7 +54,6 @@ func startPostgresContainer(
 	t *testing.T, ctx context.Context, cancel context.CancelFunc,
 	options ...pgcontainer.Option,
 ) *pgcontainer.Container {
-
 	t.Helper()
 
 	container, err := pgcontainer.Run(ctx, options...)

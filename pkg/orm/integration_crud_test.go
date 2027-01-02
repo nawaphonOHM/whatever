@@ -26,7 +26,6 @@ func TestPostgresCRUDRoundTrip(t *testing.T) {
 func assertUpdatedRecord(
 	t *testing.T, ctx context.Context, repository *orm.Repository[*integrationRecord], record *integrationRecord,
 ) {
-
 	t.Helper()
 
 	record.Age = integrationUpdatedAge

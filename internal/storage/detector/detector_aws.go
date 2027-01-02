@@ -22,6 +22,7 @@ var (
 func IsAWSHost(host string) bool {
 	h := normalizeHost(host)
 	suffix, ok := awsSuffixOf(h)
+
 	return ok && endsWithAWSS3Label(prefixLabels(h, suffix))
 }
 

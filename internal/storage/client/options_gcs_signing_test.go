@@ -66,6 +66,7 @@ func headWithCapture(t *testing.T, endpoint string) signingTestCapture {
 	httpClient := newMockHTTPClient(func(req *http.Request) (*http.Response, error) {
 		rec.auth = req.Header.Get("Authorization")
 		rec.acceptEncoding = req.Header.Get("Accept-Encoding")
+
 		return newHTTPResponse(http.StatusOK, "", nil), nil
 	})
 	cfg := testConfigWithKeys()

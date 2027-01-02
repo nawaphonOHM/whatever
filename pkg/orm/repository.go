@@ -25,7 +25,6 @@ func NewRepository[T contracts.TypedTable](client *Client, metadata *table.Metad
 func NewRepositoryWithReadBatchSize[T contracts.TypedTable](
 	client *Client, metadata *table.Metadata[T], size int64,
 ) (*Repository[T], error) {
-
 	if client == nil {
 		return nil, crud.ErrNilClient
 	}

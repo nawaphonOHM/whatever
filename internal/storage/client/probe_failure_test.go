@@ -116,6 +116,7 @@ func probeConfig() *config.Config {
 	cfg := endpointConfig(testHTTPSEndpoint)
 
 	cfg.PingTimeout = shortPingTimeout
+
 	return cfg
 }
 

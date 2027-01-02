@@ -20,7 +20,6 @@ func (repo *Repository[T]) FindAllInBatches(ctx context.Context, handler func([]
 func (repo *Repository[T]) RunQueryInBatches(
 	ctx context.Context, name contracts.SqlFunctionName, handler func([]T) error, params ...any,
 ) error {
-
 	query, err := repo.queryFunction(name)
 	if err != nil {
 		return err
@@ -40,7 +39,6 @@ func (repo *Repository[T]) RunQueryInBatches(
 func (repo *Repository[T]) queryInBatches(
 	ctx context.Context, query string, args []any, handler func([]T) error,
 ) error {
-
 	if handler == nil {
 		return contracts.ErrNilBatchHandler
 	}

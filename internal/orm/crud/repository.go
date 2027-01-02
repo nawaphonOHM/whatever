@@ -25,7 +25,6 @@ type (
 func NewRepository[T contracts.TypedTable](executor contracts.Executor, dialect contracts.Dialect,
 	metadata *table.Metadata[T],
 ) (*Repository[T], error) {
-
 	return NewRepositoryWithReadBatchSize(executor, dialect, metadata, batchconfig.DefaultReadBatchBytes)
 }
 
@@ -33,7 +32,6 @@ func NewRepository[T contracts.TypedTable](executor contracts.Executor, dialect 
 func NewRepositoryWithReadBatchSize[T contracts.TypedTable](
 	executor contracts.Executor, dialect contracts.Dialect, metadata *table.Metadata[T], readBatchBytes int64,
 ) (*Repository[T], error) {
-
 	if readBatchBytes <= 0 {
 		return nil, contracts.ErrInvalidReadBatchSize
 	}
@@ -45,7 +43,6 @@ func NewRepositoryWithReadBatchSize[T contracts.TypedTable](
 func buildRepository[T contracts.TypedTable](
 	executor contracts.Executor, dialect contracts.Dialect, metadata *table.Metadata[T], readBatchBytes int64,
 ) (*Repository[T], error) {
-
 	err := validateDependencies(executor, dialect, metadata)
 	if err != nil {
 		return nil, err
@@ -58,7 +55,6 @@ func buildRepository[T contracts.TypedTable](
 func buildValidRepository[Record contracts.TypedTable](
 	executor contracts.Executor, dialect contracts.Dialect, metadata *table.Metadata[Record], readBatchBytes int64,
 ) (*Repository[Record], error) {
-
 	recordType, err := recordElementType(reflect.TypeFor[Record]())
 	if err != nil {
 		return nil, err
@@ -83,7 +79,6 @@ func recordElementType(typeOf reflect.Type) (reflect.Type, error) {
 func validateDependencies[T contracts.TypedTable](
 	executor contracts.Executor, dialect contracts.Dialect, metadata *table.Metadata[T],
 ) error {
-
 	err := validateRepositoryClient(executor, dialect)
 	if err != nil {
 		return err

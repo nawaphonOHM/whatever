@@ -37,7 +37,6 @@ func (repo *Repository[T]) queryFunction(name contracts.SqlFunctionName) (contra
 func (repo *Repository[T]) RunExec(ctx context.Context, name contracts.SqlFunctionName,
 	kind contracts.SqlFunctionKind, params ...any,
 ) (int64, error) {
-
 	if !validExecKind(kind) {
 		return 0, contracts.ErrUnknownFunction
 	}
@@ -59,7 +58,6 @@ func validExecKind(kind contracts.SqlFunctionKind) bool {
 func (repo *Repository[T]) namedExecSQL(name contracts.SqlFunctionName, kind contracts.SqlFunctionKind,
 	params ...any,
 ) (string, []any, error) {
-
 	if kind == contracts.FunctionUpdate {
 		return repo.namedUpdate(name, params...)
 	}

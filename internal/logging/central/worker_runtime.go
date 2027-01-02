@@ -144,6 +144,11 @@ func eventContext(ctx context.Context) context.Context {
 
 // extraAttrs constructs attributes for an event's error and exit flag.
 func extraAttrs(event *LogEvent) []slog.Attr {
+	const (
+		logKeyError    = "error"
+		logKeyExitFlag = "exit_flag"
+	)
+
 	var extras []slog.Attr
 
 	if event.Err != nil {

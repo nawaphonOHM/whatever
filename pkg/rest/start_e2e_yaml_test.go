@@ -32,6 +32,7 @@ func assertYAMLE2EAllowed(t *testing.T, url string) {
 		method:  getMethod,
 		headers: "Authorization",
 	})
+
 	defer http.DefaultClient.CloseIdleConnections()
 	defer func() { assert.NoError(t, preflight.Body.Close()) }()
 	defer drainBody(t, preflight.Body)
@@ -52,6 +53,7 @@ func assertYAMLE2EDisallowed(t *testing.T, url string) {
 		origin: "https://unauthorized.org",
 		method: getMethod,
 	})
+
 	defer http.DefaultClient.CloseIdleConnections()
 	defer func() { assert.NoError(t, disPre.Body.Close()) }()
 	defer drainBody(t, disPre.Body)
@@ -69,6 +71,7 @@ func assertYAMLRequestsPreflight(t *testing.T, url string) {
 		method:  http.MethodPut,
 		headers: "Authorization",
 	})
+
 	defer http.DefaultClient.CloseIdleConnections()
 	defer func() { assert.NoError(t, preflight.Body.Close()) }()
 	defer drainBody(t, preflight.Body)

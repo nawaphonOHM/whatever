@@ -78,6 +78,7 @@ func newMapping(t reflect.Type, fields []mappedField) *Mapping {
 	}
 	for index := range fields {
 		field := &fields[index]
+
 		mapping.byColumn[field.column] = index
 		mapping.byName[field.field.Name] = append(mapping.byName[field.field.Name], index)
 	}

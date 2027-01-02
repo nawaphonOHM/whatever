@@ -53,6 +53,7 @@ func runManager(ctx context.Context, manager *Manager) (*Session, error) {
 		modeCreate:     applyCreate,
 		modeCreateDrop: applyCreate,
 	}
+
 	handler, ok := modeHandlers[manager.mode]
 	if !ok {
 		return nil, contracts.ErrInvalidDDLMode

@@ -34,12 +34,6 @@ const (
 	ExitGraceful
 	// ExitAbnormal logs a stack and invokes the exit function with status 1 after draining the queue.
 	ExitAbnormal
-	// logKeyCallstack is the key for the call stack snapshot.
-	logKeyCallstack = "callstack"
-	// logKeyError is the key for event errors.
-	logKeyError = "error"
-	// logKeyExitFlag is the key for exit flags.
-	logKeyExitFlag = "exit_flag"
 )
 
 // String returns the flag name, or ExitUnknown for an unrecognized value.
@@ -75,6 +69,8 @@ func logAbnormalStack(ctx context.Context, event *LogEvent, logger *slog.Logger)
 
 	stack := resolveEventStack(ctx, event)
 	if hasStackFrames(stack) {
+		const logKeyCallstack = "callstack"
+
 		stackText := stack.String()
 		logger.LogAttrs(ctx, slog.LevelError, "Call stack snapshot",
 			slog.String(logKeyCallstack, stackText))

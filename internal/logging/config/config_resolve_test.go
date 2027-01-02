@@ -90,6 +90,7 @@ func testResolveOutputFile(t *testing.T) {
 
 	info, err := os.Stat(logPath)
 	require.NoError(t, err)
+
 	if runtime.GOOS != "windows" {
 		assert.Zero(t, info.Mode().Perm()&0o077)
 	}

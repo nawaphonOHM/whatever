@@ -47,6 +47,7 @@ func TestConnectWithConfig_SkipProbe(t *testing.T) {
 	httpClient := newMockHTTPClient(func(req *http.Request) (*http.Response, error) {
 		_ = req
 		probed = true
+
 		return newHTTPResponse(http.StatusOK, "", nil), nil
 	})
 

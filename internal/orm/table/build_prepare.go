@@ -23,6 +23,7 @@ var (
 // prepare validates the instance and derives its table name and field mapping.
 func prepare[T contracts.TypedTable](instance T) (buildInput, error) {
 	typeOf := reflect.TypeFor[T]()
+
 	err := validateInstance(typeOf, reflect.ValueOf(instance))
 	if err != nil {
 		return buildInput{}, err

@@ -109,6 +109,7 @@ func cleanupTimeoutServer(t *testing.T, errCh <-chan error) {
 func startRESTWithTimeout(t *testing.T, bp *BluePrint) error {
 	t.Helper()
 	setStartEnv(t, getFreePort(t))
+
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
 

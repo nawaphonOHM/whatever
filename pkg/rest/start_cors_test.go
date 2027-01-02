@@ -23,6 +23,7 @@ func assertDefaultDisabledPreflight(t *testing.T, url string) {
 		origin: "https://example.com",
 		method: http.MethodGet,
 	})
+
 	defer http.DefaultClient.CloseIdleConnections()
 	defer func() { assert.NoError(t, preflight.Body.Close()) }()
 	defer drainBody(t, preflight.Body)
@@ -36,6 +37,7 @@ func assertDefaultDisabledGET(t *testing.T, url string) {
 	t.Helper()
 
 	getResp := corsGETRequest(t, url, "https://example.com")
+
 	defer http.DefaultClient.CloseIdleConnections()
 	defer func() { assert.NoError(t, getResp.Body.Close()) }()
 	defer drainBody(t, getResp.Body)

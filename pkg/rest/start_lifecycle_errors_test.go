@@ -83,6 +83,7 @@ func assertPublicRouteRegError(t *testing.T, data []byte, substr string) {
 // makeSingleRouteBlueprint creates a blueprint containing one GET route.
 func makeSingleRouteBlueprint(path Pathz) *BluePrint {
 	api := &ExportableAPI{Path: path, Method: GET, Handler: func(Context) Response { return OK("ok") }}
+
 	return NewBluePrint().WithAPIs(&RRestAPIRegistration{Apis: []*ExportableAPI{api}})
 }
 
@@ -90,6 +91,7 @@ func makeSingleRouteBlueprint(path Pathz) *BluePrint {
 func makeDuplicateRouteBlueprint(path Pathz) *BluePrint {
 	api1 := &ExportableAPI{Path: path, Method: GET, Handler: func(Context) Response { return OK("1") }}
 	api2 := &ExportableAPI{Path: path, Method: GET, Handler: func(Context) Response { return OK("2") }}
+
 	return NewBluePrint().WithAPIs(&RRestAPIRegistration{Apis: []*ExportableAPI{api1, api2}})
 }
 

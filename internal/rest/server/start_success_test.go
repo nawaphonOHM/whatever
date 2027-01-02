@@ -72,8 +72,10 @@ func startRESTAsync(
 	bluePrint *contracts.BluePrint,
 ) (<-chan error, context.CancelFunc) {
 	t.Helper()
+
 	ctx, cancel := context.WithCancel(t.Context())
 	errCh := make(chan error, 1)
+
 	go func() { errCh <- startREST(ctx, bluePrint) }()
 
 	time.Sleep(startWait)

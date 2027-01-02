@@ -70,7 +70,6 @@ func (set *Set) addWhereExpression(
 	builder *sqlbuilder.SelectBuilder,
 	expression contracts.Expression,
 ) *sqlbuilder.SelectBuilder {
-
 	where, err := set.whereClause(expression)
 	if err != nil {
 		set.setError(err)
