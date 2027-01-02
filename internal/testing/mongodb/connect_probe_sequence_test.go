@@ -2,7 +2,6 @@ package mongodb
 
 import (
 	"context"
-	"errors"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -24,7 +23,7 @@ const (
 )
 
 func TestConnect_ProbeSequence_Step2_Failure(t *testing.T) {
-	cleanup := setupMockProbeSequence(errors.New(errStep2Substr + ": deadline"))
+	cleanup := setupMockProbeSequence(ErrTestProbeStep2Deadline)
 	defer cleanup()
 
 	tc, err := Connect(context.Background())
@@ -33,7 +32,7 @@ func TestConnect_ProbeSequence_Step2_Failure(t *testing.T) {
 }
 
 func TestConnect_ProbeSequence_Step3_Failure(t *testing.T) {
-	cleanup := setupMockProbeSequence(errors.New(errStep3Substr + ": server error"))
+	cleanup := setupMockProbeSequence(ErrTestProbeStep3Failure)
 	defer cleanup()
 
 	tc, err := Connect(context.Background())
@@ -42,7 +41,7 @@ func TestConnect_ProbeSequence_Step3_Failure(t *testing.T) {
 }
 
 func TestConnect_ProbeSequence_Step4_Failure(t *testing.T) {
-	cleanup := setupMockProbeSequence(errors.New(errStep4Substr + " \"users\": err"))
+	cleanup := setupMockProbeSequence(ErrTestProbeStep4Failure)
 	defer cleanup()
 
 	tc, err := Connect(context.Background())
@@ -61,7 +60,7 @@ func TestConnect_ProbeSequence_Success(t *testing.T) {
 }
 
 func TestConnectURI_ProbeSequence_Failure(t *testing.T) {
-	cleanup := setupMockProbeSequence(errors.New(errStep2Substr + ": context canceled"))
+	cleanup := setupMockProbeSequence(ErrTestProbeStep2Canceled)
 	defer cleanup()
 
 	tc, err := ConnectURI(context.Background(), "mongodb://127.0.0.1:27017/testdb")

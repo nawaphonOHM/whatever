@@ -2,7 +2,6 @@ package mongodb
 
 import (
 	"context"
-	"errors"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -25,25 +24,23 @@ func TestConnect_InvalidPort(t *testing.T) {
 }
 
 func TestConnect_ProbeFailure(t *testing.T) {
-	expectedErr := errors.New("simulated probe error")
-	setMockProbeError(t, expectedErr)
+	setMockProbeError(t, ErrTestSimulatedProbe)
 
 	ctx := context.Background()
 	tc, err := Connect(ctx, WithDatabase("probe_test_db"))
 	require.Error(t, err)
 	assert.Nil(t, tc)
-	assert.Contains(t, err.Error(), "simulated probe error")
+	assert.Contains(t, err.Error(), ErrTestSimulatedProbe.Error())
 }
 
 func TestConnect_PingFailure(t *testing.T) {
-	expectedErr := errors.New("simulated ping error")
-	setMockPingError(t, expectedErr)
+	setMockPingError(t, ErrTestSimulatedPing)
 
 	ctx := context.Background()
 	tc, err := Connect(ctx)
 	require.Error(t, err)
 	assert.Nil(t, tc)
-	assert.Contains(t, err.Error(), "simulated ping error")
+	assert.Contains(t, err.Error(), ErrTestSimulatedPing.Error())
 }
 
 func TestConnect_PingSuccess(t *testing.T) {

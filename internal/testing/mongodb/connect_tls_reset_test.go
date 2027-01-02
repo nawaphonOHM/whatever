@@ -2,7 +2,6 @@ package mongodb
 
 import (
 	"context"
-	"errors"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -13,24 +12,24 @@ import (
 )
 
 func TestConnect_TLSFallback_ConnectionReset(t *testing.T) {
-	runTestingFallbackTest(t, errors.New("read tcp 127.0.0.1:443: read: connection reset by peer"))
+	runTestingFallbackTest(t, ErrTestTLSReset)
 }
 
 func TestConnect_TLSFallback_IncompleteRead(t *testing.T) {
-	runTestingFallbackTest(t, errors.New("incomplete read of full message: connection reset by peer"))
+	runTestingFallbackTest(t, ErrTestTLSIncompleteRead)
 }
 
 func TestConnect_TLSFallback_BrokenPipe(t *testing.T) {
-	runTestingFallbackTest(t, errors.New("write: broken pipe"))
+	runTestingFallbackTest(t, ErrTestTLSWriteBrokenPipe)
 }
 
 func TestConnect_TLSFallback_ServerSelectionError(t *testing.T) {
-	runTestingFallbackTest(t, errors.New("server selection error: context deadline exceeded"))
+	runTestingFallbackTest(t, ErrTestTLSServerSelectionTimeout)
 }
 
 func TestConnectURI_TLSFallback_ConnectionReset(t *testing.T) {
 	attempts := 0
-	setMockPingWithErr(t, &attempts, errors.New("read: connection reset by peer"))
+	setMockPingWithErr(t, &attempts, ErrTestTLSReadReset)
 
 	ctx := context.Background()
 	tc, err := ConnectURI(ctx, "mongodb://localhost:27017", WithTLS(false))

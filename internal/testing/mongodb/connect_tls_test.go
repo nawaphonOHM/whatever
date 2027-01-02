@@ -2,7 +2,6 @@ package mongodb
 
 import (
 	"context"
-	"errors"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -14,21 +13,21 @@ import (
 
 func TestIsTLSError(t *testing.T) {
 	assert.False(t, isTLSError(nil))
-	assert.False(t, isTLSError(errors.New("connection refused")))
-	assert.True(t, isTLSError(errors.New("server requires TLS")))
-	assert.True(t, isTLSError(errors.New("failed ssl handshake")))
-	assert.True(t, isTLSError(errors.New("connection closed")))
+	assert.False(t, isTLSError(ErrTestConnectionRefused))
+	assert.True(t, isTLSError(ErrTestServerRequiresTLS))
+	assert.True(t, isTLSError(ErrTestSSLHandshake))
+	assert.True(t, isTLSError(ErrTestConnectionClosed))
 }
 
 func TestIsTLSError_NetworkAndResetPatterns(t *testing.T) {
-	assert.True(t, isTLSError(errors.New("connection reset by peer")))
-	assert.True(t, isTLSError(errors.New("incomplete read of full message")))
-	assert.True(t, isTLSError(errors.New("broken pipe")))
-	assert.True(t, isTLSError(errors.New("server selection error")))
-	assert.True(t, isTLSError(errors.New("read: connection reset by peer")))
-	assert.True(t, isTLSError(errors.New("incomplete read of full message: read tcp: connection reset by peer")))
-	assert.True(t, isTLSError(errors.New("server selection error: context deadline exceeded")))
-	assert.True(t, isTLSError(errors.New("write: broken pipe")))
+	assert.True(t, isTLSError(ErrTestConnectionReset))
+	assert.True(t, isTLSError(ErrTestIncompleteRead))
+	assert.True(t, isTLSError(ErrTestBrokenPipe))
+	assert.True(t, isTLSError(ErrTestServerSelection))
+	assert.True(t, isTLSError(ErrTestTLSReadReset))
+	assert.True(t, isTLSError(ErrTestTLSReadIncomplete))
+	assert.True(t, isTLSError(ErrTestTLSServerSelectionTimeout))
+	assert.True(t, isTLSError(ErrTestTLSWriteBrokenPipe))
 }
 
 func TestConnect_TLSFallbackSuccess(t *testing.T) {
@@ -68,7 +67,7 @@ func setMockTLSPing(t *testing.T, attempts *int) {
 	pingClient = func(context.Context, *mongo.Client) error {
 		*attempts++
 		if *attempts == 1 {
-			return errors.New("server requires TLS")
+			return ErrTestServerRequiresTLS
 		}
 
 		return nil
