@@ -21,7 +21,7 @@ func TestServer_LifecycleLogging_StartupAndShutdown(t *testing.T) {
 	srv, port := newBoundServer(t)
 	cancel, errCh := startWithCancel(srv)
 
-	assertPingOK(t, port)
+	assertPingOK(t, t.Context(), port)
 	cancel()
 	require.NoError(t, waitErr(t, errCh))
 

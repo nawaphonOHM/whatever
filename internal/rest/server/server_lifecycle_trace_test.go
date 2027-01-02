@@ -65,7 +65,7 @@ func executeTracedLifecycle(t *testing.T, ctx context.Context, srv *Server, port
 	t.Helper()
 
 	cancel, errCh := startTracedServer(t, ctx, srv)
-	assertPingOK(t, port)
+	assertPingOK(t, ctx, port)
 	cancel()
 	require.NoError(t, waitErr(t, errCh))
 }

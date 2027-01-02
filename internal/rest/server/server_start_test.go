@@ -22,7 +22,7 @@ func TestServer_StartAndGracefulShutdown(t *testing.T) {
 	cancel, errCh := startWithCancel(srv)
 
 	// Act / Assert request path
-	assertPingOK(t, port)
+	assertPingOK(t, t.Context(), port)
 
 	// Shutdown via cancel
 	cancel()
@@ -71,11 +71,11 @@ func TestServer_Shutdown(t *testing.T) {
 }
 
 // assertPingOK checks the /ping endpoint body.
-func assertPingOK(t *testing.T, port int) {
+func assertPingOK(t *testing.T, ctx context.Context, port int) {
 	t.Helper()
 
 	url := testURL(testHost, port, "/ping")
-	resp := getTestURL(t, url)
+	resp := getTestURLContext(ctx, t, url)
 
 	body, err := io.ReadAll(resp.Body)
 	require.NoError(t, err)

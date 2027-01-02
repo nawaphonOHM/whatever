@@ -144,6 +144,7 @@ func runSlowShutdown(t *testing.T, sst *slowServerTest) error {
 func assertShutdownTimeoutLog(t *testing.T, data []byte, err error) {
 	t.Helper()
 	require.Error(t, err)
+	require.ErrorIs(t, err, context.DeadlineExceeded)
 	assert.Contains(t, err.Error(), "graceful shutdown failed")
 
 	entries := parseJSONLogs(t, data)

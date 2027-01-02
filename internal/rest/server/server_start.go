@@ -31,7 +31,7 @@ func listenAndServeAsync(s *Server) <-chan error {
 // gracefulShutdown shuts down the HTTP server using ShutdownTimeout.
 func gracefulShutdown(ctx context.Context, s *Server) error {
 	shutdownCtx, cancel := context.WithTimeout(
-		context.Background(),
+		context.WithoutCancel(ctx),
 		s.Config.ShutdownTimeout,
 	)
 	defer cancel()

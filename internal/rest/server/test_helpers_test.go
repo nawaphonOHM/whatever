@@ -72,7 +72,14 @@ func newBackgroundTestRequest(method, target string, body io.Reader) *http.Reque
 func getTestURL(t *testing.T, url string) *http.Response {
 	t.Helper()
 
-	req, err := http.NewRequestWithContext(context.Background(), http.MethodGet, url, nil)
+	return getTestURLContext(t.Context(), t, url)
+}
+
+// getTestURLContext performs a GET request with the supplied context.
+func getTestURLContext(ctx context.Context, t *testing.T, url string) *http.Response {
+	t.Helper()
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, http.NoBody)
 	require.NoError(t, err)
 
 	resp, err := http.DefaultClient.Do(req)
