@@ -8,9 +8,11 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-var (
-	// serverConfigEnvKeys lists settings isolated by server configuration tests.
-	serverConfigEnvKeys = []string{
+// clearServerConfigEnv unsets server settings and restores them after the test.
+func clearServerConfigEnv(t *testing.T) {
+	t.Helper()
+
+	serverConfigEnvKeys := []string{
 		"OHM9996_SERVER_HOST",
 		"OHM9996_SERVER_PORT",
 		"OHM9996_GIN_MODE",
@@ -47,11 +49,6 @@ var (
 		"OHM9996_OTEL_SAMPLE_RATE",
 		"OHM9996_OTEL_SKIP_PATHS",
 	}
-)
-
-// clearServerConfigEnv unsets server settings and restores them after the test.
-func clearServerConfigEnv(t *testing.T) {
-	t.Helper()
 
 	for _, key := range serverConfigEnvKeys {
 		value, exists := os.LookupEnv(key)

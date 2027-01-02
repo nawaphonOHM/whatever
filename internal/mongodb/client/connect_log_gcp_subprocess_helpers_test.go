@@ -88,8 +88,7 @@ func validateParsedGCPSeverity(t *testing.T, entry map[string]any) {
 	require.Truef(t, ok, "expected severity in log entry: %v", entry)
 	assert.NotEqualf(t, "DEFAULT", sev, "GCP severity must not be DEFAULT: %v", entry)
 
-	_, valid := validGCPSeverities[sev]
-	assert.Truef(t, valid, "severity %q is not in valid GCP severity enum: %v", sev, entry)
+	assert.Truef(t, isValidGCPSeverity(sev), "severity %q is not in valid GCP severity enum: %v", sev, entry)
 }
 
 func parseAndValidateGCPJSONEntry(t *testing.T, line string) map[string]any {

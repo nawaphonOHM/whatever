@@ -14,19 +14,6 @@ import (
 	"github.com/nawaphonOHM/whatever/v3/internal/logging/core"
 )
 
-var (
-	validGCPSeverities = map[string]struct{}{
-		"DEBUG":     {},
-		"INFO":      {},
-		"NOTICE":    {},
-		"WARNING":   {},
-		"ERROR":     {},
-		"CRITICAL":  {},
-		"ALERT":     {},
-		"EMERGENCY": {},
-	}
-)
-
 func assertDefaultWorkerFollowsSlogDefault(t *testing.T) {
 	t.Helper()
 
@@ -68,8 +55,17 @@ func assertGCPSeverity(t *testing.T, entry map[string]any, expected string) {
 	assert.NotEqualf(t, "DEFAULT", sev, "GCP severity must not be DEFAULT")
 	assert.Equal(t, expected, sev)
 
-	_, valid := validGCPSeverities[sev]
-	assert.Truef(t, valid, "severity %q is not in standard GCP severity enum", sev)
+	assert.Truef(t, isValidGCPSeverity(sev), "severity %q is not in standard GCP severity enum", sev)
+}
+
+// isValidGCPSeverity reports whether severity is part of the GCP logging enum.
+func isValidGCPSeverity(severity string) bool {
+	switch severity {
+	case "DEBUG", "INFO", "NOTICE", "WARNING", "ERROR", "CRITICAL", "ALERT", "EMERGENCY":
+		return true
+	default:
+		return false
+	}
 }
 
 func assertGCPTimestamp(t *testing.T, entry map[string]any) {

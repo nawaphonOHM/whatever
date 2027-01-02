@@ -15,19 +15,6 @@ type (
 	gcsAcceptEncodingKey struct{}
 )
 
-var (
-	// dropGCSAcceptEncoding removes the header before GCS request signing.
-	dropGCSAcceptEncoding = middleware.FinalizeMiddlewareFunc(
-		"DropGCSAcceptEncoding",
-		handleDropGCSAcceptEncoding,
-	)
-	// restoreGCSAcceptEncoding restores the header after GCS request signing.
-	restoreGCSAcceptEncoding = middleware.FinalizeMiddlewareFunc(
-		"RestoreGCSAcceptEncoding",
-		handleRestoreGCSAcceptEncoding,
-	)
-)
-
 // handleDropGCSAcceptEncoding saves and removes the header before request signing.
 func handleDropGCSAcceptEncoding(
 	ctx context.Context, in middleware.FinalizeInput, next middleware.FinalizeHandler,
@@ -68,6 +55,15 @@ func applyGCSSigningMiddleware(stack *middleware.Stack) error {
 	if _, ok := stack.Finalize.Get("Signing"); !ok {
 		return nil
 	}
+
+	dropGCSAcceptEncoding := middleware.FinalizeMiddlewareFunc(
+		"DropGCSAcceptEncoding",
+		handleDropGCSAcceptEncoding,
+	)
+	restoreGCSAcceptEncoding := middleware.FinalizeMiddlewareFunc(
+		"RestoreGCSAcceptEncoding",
+		handleRestoreGCSAcceptEncoding,
+	)
 
 	err := stack.Finalize.Insert(dropGCSAcceptEncoding, "Signing", middleware.Before)
 	if err != nil {

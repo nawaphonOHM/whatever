@@ -28,14 +28,6 @@ type (
 	}
 )
 
-var (
-	// schemaColumnTypes maps fixture field kinds to SQL types by primary-key status.
-	schemaColumnTypes = map[bool]map[reflect.Kind]string{
-		false: {reflect.Int: "BIGINT", reflect.String: "TEXT"},
-		true:  {reflect.Int: "BIGINT", reflect.String: "TEXT"},
-	}
-)
-
 // GetTableNameFor returns the schema fixture's table name.
 func (*schemaRecord) GetTableNameFor(reflect.Type) string { return "records" }
 
@@ -67,6 +59,11 @@ func (schemaDialect) QuoteLiteral(text string) string {
 
 // ColumnType maps supported fixture types to SQL types or returns an error.
 func (schemaDialect) ColumnType(t reflect.Type, isPrimaryKey bool) (string, error) {
+	schemaColumnTypes := map[bool]map[reflect.Kind]string{
+		false: {reflect.Int: "BIGINT", reflect.String: "TEXT"},
+		true:  {reflect.Int: "BIGINT", reflect.String: "TEXT"},
+	}
+
 	name, ok := schemaColumnTypes[isPrimaryKey][t.Kind()]
 	if !ok {
 		return "", fmt.Errorf("%w: %s", contracts.ErrUnsupportedType, t)

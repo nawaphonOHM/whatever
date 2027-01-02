@@ -43,13 +43,6 @@ const (
 	updatedRecordAge = 40
 )
 
-var (
-	// testColumnTypeResolvers selects the fixture type resolver for either key status.
-	testColumnTypeResolvers = map[bool]func(reflect.Type) (string, error){
-		false: testColumnType, true: testColumnType,
-	}
-)
-
 // GetTableNameFor returns the common fixture table name.
 func (*testRecord) GetTableNameFor(reflect.Type) string { return "records" }
 
@@ -76,6 +69,11 @@ func (testDialect) QuoteLiteral(text string) string { return "'" + text + "'" }
 
 // ColumnType resolves a Go type using the fixture resolver for the key status.
 func (testDialect) ColumnType(t reflect.Type, isPrimaryKey bool) (string, error) {
+	testColumnTypeResolvers := map[bool]func(reflect.Type) (string, error){
+		false: testColumnType,
+		true:  testColumnType,
+	}
+
 	return testColumnTypeResolvers[isPrimaryKey](t)
 }
 
