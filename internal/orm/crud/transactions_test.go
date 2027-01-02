@@ -18,6 +18,11 @@ const (
 	namedUpdateID = 2
 )
 
+var (
+	// ErrTransactionFailed simulates a failed transaction.
+	ErrTransactionFailed = errors.New("transaction failed")
+)
+
 func TestNonReadRepositoryOperationsUseTransactions(t *testing.T) {
 	executor := &fakeExecutor{}
 	repository := testRepository(t, executor)
@@ -41,7 +46,7 @@ func TestInsertReturningRunsQueryInsideTransaction(t *testing.T) {
 }
 
 func TestWriteTransactionErrorPropagatesWithoutExecuting(t *testing.T) {
-	want := errors.New("transaction failed")
+	want := ErrTransactionFailed
 	executor := &fakeExecutor{txErr: &want}
 	repository := testRepository(t, executor)
 	err := repository.Update(t.Context(), &testRecord{ID: updatedRecordID})

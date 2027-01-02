@@ -21,6 +21,11 @@ const (
 	secondBatchAge = 21
 )
 
+var (
+	// ErrBatchHandlerFailed simulates a failed batch handler.
+	ErrBatchHandlerFailed = errors.New("handler failed")
+)
+
 func TestFindAllInBatchesSplitsOversizedRows(t *testing.T) {
 	executor := batchExecutor()
 	repository := testRepositoryWithBatchSize(t, executor, 1)
@@ -73,7 +78,7 @@ func TestRunQueryInBatchesCollectsRowsBelowMemoryLimit(t *testing.T) {
 }
 
 func TestFindAllInBatchesStopsOnHandlerError(t *testing.T) {
-	want := errors.New("handler failed")
+	want := ErrBatchHandlerFailed
 	executor := batchExecutor()
 	repository := testRepositoryWithBatchSize(t, executor, 1)
 	calls := 0

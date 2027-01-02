@@ -7,6 +7,13 @@ import (
 	"github.com/nawaphonOHM/whatever/v3/internal/orm/contracts"
 )
 
+var (
+	// ErrScanTargetCountMismatch reports a fake row destination-count mismatch.
+	ErrScanTargetCountMismatch = errors.New("scan target count mismatch")
+	// ErrScanTargetNotPointer reports a fake row destination that is not a pointer.
+	ErrScanTargetNotPointer = errors.New("scan target is not a pointer")
+)
+
 type (
 	// fakeRow supplies configured column names and values to scan tests.
 	fakeRow struct {
@@ -53,7 +60,7 @@ func validateScanTargets(dest []any, valueCount int) error {
 // validateScanCount requires one destination per fake row value.
 func validateScanCount(dest []any, valueCount int) error {
 	if len(dest) != valueCount {
-		return errors.New("scan target count mismatch")
+		return ErrScanTargetCountMismatch
 	}
 
 	return nil
@@ -63,7 +70,7 @@ func validateScanCount(dest []any, valueCount int) error {
 func validateScanPointers(dest []any) error {
 	for _, target := range dest {
 		if !isScanPointer(target) {
-			return errors.New("scan target is not a pointer")
+			return ErrScanTargetNotPointer
 		}
 	}
 

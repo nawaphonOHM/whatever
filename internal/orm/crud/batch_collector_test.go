@@ -1,7 +1,6 @@
 package crud
 
 import (
-	"errors"
 	"math"
 	"testing"
 
@@ -52,7 +51,7 @@ func TestBatchCollectorSizeBoundaries(t *testing.T) {
 }
 
 func TestBatchCollectorOverflowPropagatesHandlerError(t *testing.T) {
-	want := errors.New("handler failed")
+	want := ErrBatchHandlerFailed
 
 	var calls int
 
