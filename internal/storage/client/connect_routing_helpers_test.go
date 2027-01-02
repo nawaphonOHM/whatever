@@ -1,7 +1,7 @@
 package client_test
 
 import (
-	"io"
+	"errors"
 	"net/http"
 	"testing"
 
@@ -46,14 +46,7 @@ func captureRequest(dst *capturedRequest) func(*http.Request) (*http.Response, e
 		dst.Path = request.URL.Path
 		dst.Scheme = request.URL.Scheme
 		dst.Auth = request.Header.Get("Authorization")
-		response := newHTTPResponse(http.StatusOK, "", nil)
-		if _, err := io.Copy(io.Discard, response.Body); err != nil {
-			return nil, err
-		}
-		if err := response.Body.Close(); err != nil {
-			return nil, err
-		}
-		return response, nil
+		return nil, errors.New("request captured")
 	}
 }
 
@@ -68,7 +61,7 @@ func headWithConfig(t *testing.T, cfg *config.Config, captured *capturedRequest)
 	)
 	require.NoError(t, err)
 	_, err = storageClient.HeadObject(t.Context(), contracts.HeadObjectInput{Key: testObjectKey})
-	require.NoError(t, err)
+	require.Error(t, err)
 	return storageClient
 }
 

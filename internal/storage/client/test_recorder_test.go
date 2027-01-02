@@ -55,9 +55,10 @@ func newRecordedRequest(req *http.Request) recordedRequest {
 
 // recorder is a mock S3 transport that records every request and answers through respond.
 type recorder struct {
-	respond func(recordedRequest) *http.Response
-	reqs    []recordedRequest
-	mu      sync.Mutex
+	respond    func(recordedRequest) *http.Response
+	respondErr func(recordedRequest) error
+	reqs       []recordedRequest
+	mu         sync.Mutex
 }
 
 func (r *recorder) roundTrip(req *http.Request) (*http.Response, error) {
@@ -65,6 +66,9 @@ func (r *recorder) roundTrip(req *http.Request) (*http.Response, error) {
 	r.mu.Lock()
 	r.reqs = append(r.reqs, rec)
 	r.mu.Unlock()
+	if r.respondErr != nil {
+		return nil, r.respondErr(rec)
+	}
 	return r.respond(rec), nil
 }
 
