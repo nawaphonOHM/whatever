@@ -56,7 +56,7 @@ func (s *mockLargeSeeker) Seek(offset int64, whence int) (int64, error) {
 func TestPutObject_LargeSeekableRoutesToMultipart(t *testing.T) {
 	t.Parallel()
 
-	rec := &recorder{respond: multipartResponder("0")}
+	rec := newMultipartRecorder("0")
 	c := connectRecorded(t, endpointConfig(testHTTPEndpoint), rec)
 	largeBody := &mockLargeSeeker{
 		reader: &zeroReader{left: partSize + 1},
@@ -72,7 +72,7 @@ func TestPutObject_LargeSeekableRoutesToMultipart(t *testing.T) {
 func TestPutObject_OversizedSeekablePreflightGuard(t *testing.T) {
 	t.Parallel()
 
-	rec := &recorder{respond: multipartResponder("0")}
+	rec := newMultipartRecorder("0")
 	c := connectRecorded(t, endpointConfig(testHTTPEndpoint), rec)
 	oversizedBody := &mockLargeSeeker{
 		reader: &zeroReader{left: fakeSeekerBytes},

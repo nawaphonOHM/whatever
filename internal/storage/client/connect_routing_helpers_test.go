@@ -22,16 +22,12 @@ type (
 	}
 )
 
-// captureRequest captures a request and supplies the SDK with an empty response body.
-func captureRequest(dst *capturedRequest) func(*http.Request) (*http.Response, error) {
-	return func(req *http.Request) (*http.Response, error) {
-		dst.Host = req.URL.Host
-		dst.Path = req.URL.Path
-		dst.Scheme = req.URL.Scheme
-		dst.Auth = req.Header.Get("Authorization")
-
-		return newHTTPResponse(http.StatusOK, "", nil), nil
-	}
+// captureRequest captures routing and signing information from a request.
+func captureRequest(req *http.Request, dst *capturedRequest) {
+	dst.Host = req.URL.Host
+	dst.Path = req.URL.Path
+	dst.Scheme = req.URL.Scheme
+	dst.Auth = req.Header.Get("Authorization")
 }
 
 // testConfigWithKeys provides explicit credentials for signed routing tests.
@@ -50,7 +46,11 @@ func headWithConfig(t *testing.T, cfg *config.Config, got *capturedRequest) *cli
 	t.Helper()
 
 	// The SDK owns and closes the response produced by the mock transport.
-	httpClient := newMockHTTPClient(captureRequest(got))
+	httpClient := newMockHTTPClient(func(req *http.Request) (*http.Response, error) {
+		captureRequest(req, got)
+
+		return newHTTPResponse(http.StatusOK, "", nil), nil
+	})
 	storageClient, err := client.ConnectWithConfig(
 		t.Context(),
 		cfg,

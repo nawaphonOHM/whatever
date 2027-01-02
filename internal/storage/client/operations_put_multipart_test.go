@@ -37,7 +37,7 @@ var (
 func TestPutObject_StreamAtPartSizeIsSingleRequest(t *testing.T) {
 	t.Parallel()
 
-	rec := &recorder{respond: multipartResponder("0")}
+	rec := newMultipartRecorder("0")
 	_, err := putZeros(t, rec, partSize)
 	require.NoError(t, err)
 
@@ -49,7 +49,7 @@ func TestPutObject_StreamAtPartSizeIsSingleRequest(t *testing.T) {
 func TestPutObject_StreamAbovePartSizeUsesMultipart(t *testing.T) {
 	t.Parallel()
 
-	rec := &recorder{respond: multipartResponder("0")}
+	rec := newMultipartRecorder("0")
 	out, err := putZeros(t, rec, partSize+1)
 	require.NoError(t, err)
 	assert.Equal(t, `"final-etag"`, out.ETag)
@@ -59,7 +59,7 @@ func TestPutObject_StreamAbovePartSizeUsesMultipart(t *testing.T) {
 func TestPutObject_MultipartFailureAbortsUpload(t *testing.T) {
 	t.Parallel()
 
-	rec := &recorder{respond: multipartResponder("2")}
+	rec := newMultipartRecorder("2")
 	out, err := putZeros(t, rec, partSize+1)
 	require.Error(t, err)
 	assert.Nil(t, out)
@@ -75,7 +75,7 @@ func TestPutObject_MultipartFailureAbortsUpload(t *testing.T) {
 func TestPutObject_BodyReadErrorSendsNothing(t *testing.T) {
 	t.Parallel()
 
-	rec := &recorder{respond: statusResponder(http.StatusOK)}
+	rec := newMultipartRecorder("0")
 	c := connectRecorded(t, endpointConfig(testHTTPEndpoint), rec)
 	body := io.MultiReader(strings.NewReader("x"), &errReader{err: errMultipartBody})
 	_, err := c.PutObject(t.Context(), contracts.PutObjectInput{Key: testObjectKey, Body: body})

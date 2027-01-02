@@ -37,9 +37,11 @@ type (
 
 	// recorder is a mock S3 transport that records every request and answers through respond.
 	recorder struct {
-		respond func(recordedRequest) *http.Response
-		reqs    []recordedRequest
-		mu      sync.Mutex
+		respond         func(recordedRequest) *http.Response
+		reqs            []recordedRequest
+		trackedBodies   []*trackedResponseBody
+		trackBodyCloses bool
+		mu              sync.Mutex
 	}
 
 	// trackedResponseBody records unread data when the SDK closes a mock response.
@@ -96,7 +98,19 @@ func (r *recorder) roundTrip(req *http.Request) (*http.Response, error) {
 	r.reqs = append(r.reqs, rec)
 	r.mu.Unlock()
 
-	return r.respond(rec), nil
+	resp := r.respond(rec)
+	r.mu.Lock()
+
+	if r.trackBodyCloses {
+		body := &trackedResponseBody{ReadCloser: resp.Body}
+
+		r.trackedBodies = append(r.trackedBodies, body)
+		resp.Body = body
+	}
+
+	r.mu.Unlock()
+
+	return resp, nil
 }
 
 // all returns a snapshot of the recorded requests.
@@ -118,13 +132,6 @@ func sha256Hex(data []byte) string {
 	return hex.EncodeToString(sum[:])
 }
 
-// statusResponder produces an empty response with the requested status.
-func statusResponder(status int) func(recordedRequest) *http.Response {
-	return func(recordedRequest) *http.Response {
-		return newHTTPResponse(status, "", nil)
-	}
-}
-
 func (b *trackedResponseBody) Close() error {
 	b.closed = true
 
@@ -142,14 +149,20 @@ func (b *trackedResponseBody) Close() error {
 }
 
 // trackResponseBodies checks that the SDK consumes and closes mock responses.
-func trackResponseBodies(
-	t *testing.T, respond func(recordedRequest) *http.Response,
-) func(recordedRequest) *http.Response {
+func trackResponseBodies(t *testing.T, rec *recorder) {
 	t.Helper()
 
-	var bodies []*trackedResponseBody
+	rec.mu.Lock()
+
+	rec.trackBodyCloses = true
+	rec.mu.Unlock()
 
 	t.Cleanup(func() {
+		rec.mu.Lock()
+
+		bodies := append([]*trackedResponseBody(nil), rec.trackedBodies...)
+		rec.mu.Unlock()
+
 		require.NotEmpty(t, bodies)
 
 		for _, body := range bodies {
@@ -164,14 +177,4 @@ func trackResponseBodies(
 			assert.Empty(t, body.remaining, "response body was not consumed")
 		}
 	})
-
-	return func(req recordedRequest) *http.Response {
-		resp := respond(req)
-		body := &trackedResponseBody{ReadCloser: resp.Body}
-
-		bodies = append(bodies, body)
-		resp.Body = body
-
-		return resp
-	}
 }

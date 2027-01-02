@@ -50,7 +50,9 @@ func (s *failingSeeker) Seek(offset int64, whence int) (int64, error) {
 func TestPutObject_SeekableErrorBranches(t *testing.T) {
 	t.Parallel()
 
-	rec := &recorder{respond: statusResponder(http.StatusOK)}
+	rec := &recorder{respond: func(recordedRequest) *http.Response {
+		return newHTTPResponse(http.StatusOK, "", nil)
+	}}
 	c := connectRecorded(t, endpointConfig(testHTTPEndpoint), rec)
 
 	t.Run("FailingSeekEnd returns serialization error", func(t *testing.T) {
@@ -75,7 +77,9 @@ func TestPutObject_SeekPositionRestored(t *testing.T) {
 	_, err := reader.Seek(seekStartOffset, io.SeekStart)
 	require.NoError(t, err)
 
-	rec := &recorder{respond: statusResponder(http.StatusOK)}
+	rec := &recorder{respond: func(recordedRequest) *http.Response {
+		return newHTTPResponse(http.StatusOK, "", nil)
+	}}
 	c := connectRecorded(t, endpointConfig(testHTTPEndpoint), rec)
 
 	_, err = c.PutObject(t.Context(), contracts.PutObjectInput{Key: testObjectKey, Body: reader})

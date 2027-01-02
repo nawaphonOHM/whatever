@@ -22,7 +22,9 @@ type (
 func TestPutObject_MultipartInitiateFailureNeedsNoAbort(t *testing.T) {
 	t.Parallel()
 
-	rec := &recorder{respond: failingControl(isInitiate)}
+	rec := &recorder{respond: func(rec recordedRequest) *http.Response {
+		return failingControlResponse(&rec, isInitiate)
+	}}
 	_, err := putZeros(t, rec, partSize+1)
 	require.ErrorIs(t, err, contracts.ErrAccessDenied)
 	assert.Len(t, rec.all(), 1)
@@ -31,7 +33,9 @@ func TestPutObject_MultipartInitiateFailureNeedsNoAbort(t *testing.T) {
 func TestPutObject_MultipartCompleteFailureAborts(t *testing.T) {
 	t.Parallel()
 
-	rec := &recorder{respond: failingControl(isComplete)}
+	rec := &recorder{respond: func(rec recordedRequest) *http.Response {
+		return failingControlResponse(&rec, isComplete)
+	}}
 	_, err := putZeros(t, rec, partSize+1)
 	require.ErrorIs(t, err, contracts.ErrAccessDenied)
 
@@ -54,15 +58,13 @@ func (z *zeroReader) Read(p []byte) (int, error) {
 	return n, nil
 }
 
-// multipartResponder returns multipart responses, optionally failing one numbered part.
-func multipartResponder(failPart string) func(recordedRequest) *http.Response {
-	return func(rec recordedRequest) *http.Response {
-		if rec.Method == http.MethodPut {
-			return partReply(rec, failPart)
-		}
-
-		return controlReply(rec)
+// multipartResponse returns a multipart response, optionally failing one numbered part.
+func multipartResponse(rec *recordedRequest, failPart string) *http.Response {
+	if rec.Method == http.MethodPut {
+		return partReply(*rec, failPart)
 	}
+
+	return controlReply(*rec)
 }
 
 // partReply responds to a part upload, failing the selected part if requested.
@@ -100,15 +102,18 @@ func isComplete(rec recordedRequest) bool {
 	return rec.Method == http.MethodPost && !rec.Query.Has("uploads")
 }
 
-// failingControl rejects selected control requests and handles the others normally.
-func failingControl(shouldFail func(recordedRequest) bool) func(recordedRequest) *http.Response {
-	ok := multipartResponder("0")
-
-	return func(rec recordedRequest) *http.Response {
-		if shouldFail(rec) {
-			return xmlError(http.StatusForbidden, "AccessDenied")(rec)
-		}
-
-		return ok(rec)
+// failingControlResponse rejects selected control requests and handles the others normally.
+func failingControlResponse(rec *recordedRequest, shouldFail func(recordedRequest) bool) *http.Response {
+	if shouldFail(*rec) {
+		return xmlErrorResponse(http.StatusForbidden, "AccessDenied")
 	}
+
+	return multipartResponse(rec, "0")
+}
+
+// newMultipartRecorder creates a recorder that handles multipart requests.
+func newMultipartRecorder(failPart string) *recorder {
+	return &recorder{respond: func(rec recordedRequest) *http.Response {
+		return multipartResponse(&rec, failPart)
+	}}
 }

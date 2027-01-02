@@ -26,7 +26,9 @@ const (
 )
 
 func TestPutObject_AWSDefaultChainMultipartChecksums(t *testing.T) {
-	rec := &recorder{respond: awsChecksumResponder()}
+	rec := &recorder{respond: func(req recordedRequest) *http.Response {
+		return awsChecksumResponse(&req)
+	}}
 	c := connectAWSDefaultRecorded(t, rec)
 	out, err := c.PutObject(t.Context(), contracts.PutObjectInput{
 		Key: testObjectKey, Body: &zeroReader{left: partSize + 1},
@@ -54,7 +56,7 @@ func awsPartReply(partNumber string) *http.Response {
 }
 
 // awsControlReply responds to initiation, completion, or abort requests.
-func awsControlReply(rec recordedRequest) *http.Response {
+func awsControlReply(rec *recordedRequest) *http.Response {
 	if rec.Method != http.MethodPost {
 		return newHTTPResponse(http.StatusNoContent, "", nil)
 	}
@@ -66,15 +68,13 @@ func awsControlReply(rec recordedRequest) *http.Response {
 	return newHTTPResponse(http.StatusOK, completeXMLBody, nil)
 }
 
-// awsChecksumResponder dispatches multipart requests to their fixture responses.
-func awsChecksumResponder() func(recordedRequest) *http.Response {
-	return func(rec recordedRequest) *http.Response {
-		if rec.Method == http.MethodPut {
-			return awsPartReply(rec.Query.Get(partNumberParam))
-		}
-
-		return awsControlReply(rec)
+// awsChecksumResponse dispatches multipart requests to their fixture responses.
+func awsChecksumResponse(rec *recordedRequest) *http.Response {
+	if rec.Method == http.MethodPut {
+		return awsPartReply(rec.Query.Get(partNumberParam))
 	}
+
+	return awsControlReply(rec)
 }
 
 // connectAWSDefaultRecorded connects using environment credentials and a recording transport.

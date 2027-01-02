@@ -35,12 +35,10 @@ func TestConnect_Routing_HeadClosesResponse(t *testing.T) {
 		body *trackingRoutingBody
 	)
 
-	capture := captureRequest(&got)
 	httpClient := newMockHTTPClient(func(req *http.Request) (*http.Response, error) {
-		resp, err := capture(req)
-		if err != nil {
-			return nil, err
-		}
+		captureRequest(req, &got)
+
+		resp := newHTTPResponse(http.StatusOK, "", nil)
 
 		body = &trackingRoutingBody{ReadCloser: resp.Body}
 		resp.Body = body

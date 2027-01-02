@@ -41,13 +41,14 @@ func TestPing_UsesPingTimeoutNotRequestTimeout(t *testing.T) {
 func TestPing_DeniedHeadBucketFallsBackToList(t *testing.T) {
 	t.Parallel()
 
-	rec := &recorder{respond: trackResponseBodies(t, func(req recordedRequest) *http.Response {
+	rec := &recorder{respond: func(req recordedRequest) *http.Response {
 		if req.Method == http.MethodHead {
 			return newHTTPResponse(http.StatusForbidden, "", nil)
 		}
 
 		return newHTTPResponse(http.StatusOK, listXML(false, "", ""), nil)
-	})}
+	}}
+	trackResponseBodies(t, rec)
 	require.NoError(t, newPingClient(rec).Ping(t.Context()))
 
 	reqs := rec.all()
@@ -59,10 +60,17 @@ func TestPing_DeniedHeadBucketFallsBackToList(t *testing.T) {
 func TestPing_FailureMapping(t *testing.T) {
 	t.Parallel()
 
-	denied := &recorder{respond: trackResponseBodies(t, statusResponder(http.StatusForbidden))}
+	denied := &recorder{respond: func(recordedRequest) *http.Response {
+		return newHTTPResponse(http.StatusForbidden, "", nil)
+	}}
+	trackResponseBodies(t, denied)
 	assert.ErrorIs(t, newPingClient(denied).Ping(t.Context()), contracts.ErrAccessDenied)
 
-	failing := &recorder{respond: trackResponseBodies(t, statusResponder(http.StatusInternalServerError))}
+	failing := &recorder{respond: func(recordedRequest) *http.Response {
+		return newHTTPResponse(http.StatusInternalServerError, "", nil)
+	}}
+	trackResponseBodies(t, failing)
+
 	err := newPingClient(failing).Ping(t.Context())
 	require.Error(t, err)
 	assert.NotErrorIs(t, err, contracts.ErrBucketNotFound)

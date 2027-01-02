@@ -20,19 +20,17 @@ func TestPutObject_GCSOmitsMultipartChecksums(t *testing.T) {
 	runPutObjectMultipartOmissionTest(t, "https://storage.googleapis.com")
 }
 
-// nonAWSMultipartResponder returns multipart responses without checksums.
-func nonAWSMultipartResponder() func(recordedRequest) *http.Response {
-	return func(req recordedRequest) *http.Response {
-		if req.Method == http.MethodPut {
-			return newHTTPResponse(http.StatusOK, "", map[string]string{headerETag: `"etag"`})
-		}
-
-		if req.Query.Has("uploads") {
-			return newHTTPResponse(http.StatusOK, initiateXML, nil)
-		}
-
-		return newHTTPResponse(http.StatusOK, completeXMLBody, nil)
+// nonAWSMultipartResponse returns multipart responses without checksums.
+func nonAWSMultipartResponse(req *recordedRequest) *http.Response {
+	if req.Method == http.MethodPut {
+		return newHTTPResponse(http.StatusOK, "", map[string]string{headerETag: `"etag"`})
 	}
+
+	if req.Query.Has("uploads") {
+		return newHTTPResponse(http.StatusOK, initiateXML, nil)
+	}
+
+	return newHTTPResponse(http.StatusOK, completeXMLBody, nil)
 }
 
 // assertNonAWSMultipartOmissions checks that checksum fields are omitted from requests.
@@ -48,7 +46,9 @@ func assertNonAWSMultipartOmissions(t *testing.T, reqs []recordedRequest) {
 func runPutObjectMultipartOmissionTest(t *testing.T, endpoint string) {
 	t.Helper()
 
-	rec := &recorder{respond: nonAWSMultipartResponder()}
+	rec := &recorder{respond: func(req recordedRequest) *http.Response {
+		return nonAWSMultipartResponse(&req)
+	}}
 	cfg := testConfigWithKeys()
 
 	cfg.Endpoint = endpoint
