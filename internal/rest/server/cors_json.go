@@ -14,14 +14,14 @@ func (cfg *CORSFileConfig) UnmarshalJSON(data []byte) error {
 	}
 	// Each schema property is decoded into its corresponding public field.
 	fields := []struct {
-		name   string
 		values *[]string
+		name   string
 	}{
-		{name: "allow-methods", values: &cfg.AllowMethods},
-		{name: "request-methods", values: &cfg.RequestMethods},
-		{name: "allow-origins", values: &cfg.AllowOrigins},
-		{name: "allow-headers", values: &cfg.AllowHeaders},
-		{name: "request-headers", values: &cfg.RequestHeaders},
+		{values: &cfg.AllowMethods, name: "allow-methods"},
+		{values: &cfg.RequestMethods, name: "request-methods"},
+		{values: &cfg.AllowOrigins, name: "allow-origins"},
+		{values: &cfg.AllowHeaders, name: "allow-headers"},
+		{values: &cfg.RequestHeaders, name: "request-headers"},
 	}
 	// Process in schema order so malformed-field errors are deterministic.
 	for _, field := range fields {

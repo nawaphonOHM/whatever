@@ -10,9 +10,6 @@ import (
 
 // serverEnvironment groups server fields under their existing environment prefix.
 type serverEnvironment struct {
-	// These slices retain the configured proxy lists.
-	TrustedProxies         []string      `env:"TRUSTED_PROXIES"`
-	RemoteIPHeaders        []string      `env:"REMOTE_IP_HEADERS"`
 	CORSPath               string        `env:"CORS_PATH"`
 	// These aliases preserve the CORS file variable names with acronym-safe tags.
 	CorsYmlYaml            string        `env:"CORS_YML_YAML"`
@@ -20,6 +17,9 @@ type serverEnvironment struct {
 	Host                   string        `env:"HOST"`
 	DisplayName            string        `env:"DISPLAY_NAME"`
 	ProfilePath            string        `env:"PROFILE_PATH"`
+	// These slices retain the configured proxy lists.
+	TrustedProxies         []string      `env:"TRUSTED_PROXIES"`
+	RemoteIPHeaders        []string      `env:"REMOTE_IP_HEADERS"`
 	// Duration and size fields retain their original environment value types.
 	ReadTimeout            dur           `env:"READ_TIMEOUT"`
 	WriteTimeout           dur           `env:"WRITE_TIMEOUT"`

@@ -29,7 +29,7 @@ func isSafeDeprecationLink(link string) bool {
 }
 
 func hasOnlyURIReferenceCharacters(link string) bool {
-	for i := 0; i < len(link); i++ {
+	for i := range len(link) {
 		if !strings.ContainsRune(deprecationLinkURIReferenceCharacters, rune(link[i])) {
 			return false
 		}

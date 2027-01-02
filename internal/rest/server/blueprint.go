@@ -27,9 +27,9 @@ func newServerFromConfig(
 		logging.Error("failed to create REST server", "error", err)
 		return nil, err
 	}
-	if err := registerBlueprint(srv, cfg, bp); err != nil {
-		logging.Error("failed to register REST routes", "error", err)
-		return nil, err
+	if registerErr := registerBlueprint(srv, cfg, bp); registerErr != nil {
+		logging.Error("failed to register REST routes", "error", registerErr)
+		return nil, registerErr
 	}
 	return srv, nil
 }

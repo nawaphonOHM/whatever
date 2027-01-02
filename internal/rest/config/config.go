@@ -31,8 +31,8 @@ func loadExplicitEnv(filenames []string) error {
 // tryLoadFile attempts to load a file if it exists on disk.
 func tryLoadFile(path string) (bool, error) {
 	if _, err := os.Stat(path); err == nil {
-		if err := godotenv.Load(path); err != nil {
-			return true, fmt.Errorf("failed to load %s file: %w", path, err)
+		if loadErr := godotenv.Load(path); loadErr != nil {
+			return true, fmt.Errorf("failed to load %s file: %w", path, loadErr)
 		}
 		return true, nil
 	}

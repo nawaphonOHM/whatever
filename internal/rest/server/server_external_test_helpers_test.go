@@ -11,8 +11,8 @@ import (
 
 // serverTestResponse is a minimal response fixture for external server tests.
 type serverTestResponse struct {
-	status int
 	body   any
+	status int
 }
 
 // StatusCode returns the configured fixture status.
