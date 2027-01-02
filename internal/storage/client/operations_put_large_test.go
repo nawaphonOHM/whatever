@@ -3,6 +3,7 @@
 package client_test
 
 import (
+	"errors"
 	"io"
 	"testing"
 
@@ -19,6 +20,11 @@ type (
 		size   int64
 		pos    int64
 	}
+)
+
+// errInvalidSeek marks a rejected simulated seek operation.
+var (
+	errInvalidSeek = errors.New("invalid seek")
 )
 
 const (
@@ -40,7 +46,12 @@ func (s *mockLargeSeeker) Read(p []byte) (int, error) {
 
 // Seek updates the simulated position without seeking the backing stream.
 func (s *mockLargeSeeker) Seek(offset int64, whence int) (int64, error) {
-	s.pos = resolveSeekOffset(s, offset, whence)
+	position, valid := resolveSeekOffset(s, offset, whence)
+	if !valid {
+		return s.pos, errInvalidSeek
+	}
+
+	s.pos = position
 	return s.pos, nil
 }
 
@@ -77,17 +88,149 @@ func TestPutObject_OversizedSeekablePreflightGuard(t *testing.T) {
 	assert.Empty(t, rec.all())
 }
 
+func TestMockLargeSeekerSeek(t *testing.T) {
+	t.Parallel()
+
+	const (
+		initialSeekPosition  int64 = 5
+		startSeekOffset      int64 = 10
+		currentSeekOffset    int64 = 3
+		currentSeekPosition  int64 = 8
+		endSeekSize          int64 = 20
+		endSeekOffset        int64 = -4
+		endSeekPosition      int64 = 16
+		negativeSeekOffset   int64 = -1
+		invalidWhence              = -1
+		negativeResultOffset int64 = -6
+		overflowOffset       int64 = 1
+		maxInt64             int64 = 1<<63 - 1
+		minInt64             int64 = -1 << 63
+	)
+
+	tests := []struct {
+		name    string
+		initial int64
+		size    int64
+		offset  int64
+		whence  int
+		want    int64
+		wantErr bool
+	}{
+		{
+			name: "start", initial: initialSeekPosition, offset: startSeekOffset,
+			whence: io.SeekStart, want: startSeekOffset,
+		},
+		{
+			name: "current", initial: initialSeekPosition, offset: currentSeekOffset,
+			whence: io.SeekCurrent, want: currentSeekPosition,
+		},
+		{
+			name: "end", initial: initialSeekPosition, size: endSeekSize, offset: endSeekOffset,
+			whence: io.SeekEnd, want: endSeekPosition,
+		},
+		{
+			name: "invalid origin", initial: initialSeekPosition, whence: invalidWhence,
+			want: initialSeekPosition, wantErr: true,
+		},
+		{
+			name: "negative start", initial: initialSeekPosition, offset: negativeSeekOffset,
+			whence: io.SeekStart, want: initialSeekPosition, wantErr: true,
+		},
+		{
+			name: "negative result", initial: initialSeekPosition, offset: negativeResultOffset,
+			whence: io.SeekCurrent, want: initialSeekPosition, wantErr: true,
+		},
+		{
+			name: "positive overflow", initial: maxInt64, offset: overflowOffset,
+			whence: io.SeekCurrent, want: maxInt64, wantErr: true,
+		},
+		{
+			name: "negative overflow", initial: minInt64, offset: negativeSeekOffset,
+			whence: io.SeekCurrent, want: minInt64, wantErr: true,
+		},
+	}
+
+	for index := range tests {
+		test := &tests[index]
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+
+			seeker := &mockLargeSeeker{pos: test.initial, size: test.size}
+			position, err := seeker.Seek(test.offset, test.whence)
+			if test.wantErr {
+				require.Error(t, err)
+				assert.Equal(t, test.initial, position)
+				assert.Equal(t, test.initial, seeker.pos)
+
+				return
+			}
+
+			require.NoError(t, err)
+			assert.Equal(t, test.want, position)
+			assert.Equal(t, test.want, seeker.pos)
+		})
+	}
+}
+
 // resolveSeekOffset calculates the simulated absolute position for a seek.
-func resolveSeekOffset(s *mockLargeSeeker, offset int64, whence int) int64 {
+func resolveSeekOffset(s *mockLargeSeeker, offset int64, whence int) (int64, bool) {
 	if whence == io.SeekStart {
-		return offset
+		return resolveSeekStart(offset)
+	}
+
+	base, valid := resolveSeekBase(s, whence)
+	if !valid {
+		return 0, false
+	}
+
+	return addSeekOffset(base, offset)
+}
+
+// resolveSeekStart validates an absolute seek position.
+func resolveSeekStart(offset int64) (int64, bool) {
+	if offset < 0 {
+		return 0, false
+	}
+
+	return offset, true
+}
+
+// resolveSeekBase returns the selected relative seek position.
+func resolveSeekBase(s *mockLargeSeeker, whence int) (int64, bool) {
+	if whence == io.SeekCurrent {
+		return s.pos, true
 	}
 
 	if whence == io.SeekEnd {
-		return s.size + offset
+		return s.size, true
 	}
 
-	return s.pos + offset
+	return 0, false
+}
+
+// addSeekOffset adds a relative offset when the result is valid.
+func addSeekOffset(base, offset int64) (int64, bool) {
+	position := base + offset
+	if position < 0 || seekOffsetOverflows(base, offset, position) {
+		return 0, false
+	}
+
+	return position, true
+}
+
+// seekOffsetOverflows detects signed addition overflow.
+func seekOffsetOverflows(base, offset, position int64) bool {
+	return positiveSeekOverflow(base, offset, position) || negativeSeekOverflow(base, offset, position)
+}
+
+// positiveSeekOverflow detects overflow when adding a positive offset.
+func positiveSeekOverflow(base, offset, position int64) bool {
+	return offset > 0 && position < base
+}
+
+// negativeSeekOverflow detects underflow when adding a negative offset.
+func negativeSeekOverflow(base, offset, position int64) bool {
+	return offset < 0 && position > base
 }
 
 // assertLargeSeekableResult checks that a successful upload used multipart requests.

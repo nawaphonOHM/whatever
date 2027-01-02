@@ -51,8 +51,14 @@ func TestPackageLevel_Functions(t *testing.T) {
 
 	defer cleanup()
 
+	Trace("global trace")
+
 	ctx := createTestSpanContext(t)
-	emitPackageLevelLogs(ctx)
+	TraceContext(ctx, "global trace context")
+	Debug("global debug")
+	Info("global info")
+	Warn("global warn")
+	Error("global error")
 
 	lines := strings.Split(strings.TrimSpace(buf.String()), testNewline)
 	assert.Len(t, lines, testLineCount)
@@ -98,16 +104,6 @@ func verifyGlobalParsedLogs(t *testing.T, line1, line2 string) {
 	log2 := parseJSONLog(t, []byte(line2))
 	assert.Equal(t, "pkg log attrs msg", log2[testMsg])
 	assert.Equal(t, "dog", log2["cat"])
-}
-
-// emitPackageLevelLogs exercises the package-level logging functions at several levels.
-func emitPackageLevelLogs(ctx context.Context) {
-	Trace("global trace")
-	TraceContext(ctx, "global trace context")
-	Debug("global debug")
-	Info("global info")
-	Warn("global warn")
-	Error("global error")
 }
 
 // emitGlobalContextLogs exercises the context-aware global logging functions.

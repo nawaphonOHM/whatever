@@ -6,7 +6,6 @@ package core
 
 import (
 	"bytes"
-	"context"
 	"log/slog"
 	"testing"
 
@@ -52,6 +51,8 @@ func (dummyCloseError) Error() string {
 }
 
 func TestGlobalLogger_SingletonResourceProof(t *testing.T) {
+	const attributeKey = "user_id"
+
 	defer ResetDefault()
 
 	// Global wrappers borrow the singleton; only ResetDefault should close it.
@@ -60,7 +61,14 @@ func TestGlobalLogger_SingletonResourceProof(t *testing.T) {
 	require.NotNil(t, l.closer)
 	SetDefault(l)
 
-	emitGlobalLoggingCalls(t.Context())
+	Trace("msg trace")
+	TraceContext(t.Context(), "msg trace ctx")
+	Debug("msg debug")
+	Info("msg info")
+	Warn("msg warn")
+	Error("msg error")
+	Log(t.Context(), slog.LevelInfo, "msg log")
+	LogAttrs(t.Context(), slog.LevelWarn, "msg log attrs", slog.String(attributeKey, "v"))
 	assertCloserState(t, tc, false, 0)
 
 	ResetDefault()
@@ -74,18 +82,6 @@ func TestClosePreviousLogger_NilAndErrorSafety(t *testing.T) {
 	errCloser := &dummyErrorCloser{}
 	errLogger := NewJSON(errCloser, config.LevelInfo)
 	assert.NotPanics(t, func() { closePreviousLogger(errLogger) })
-}
-
-// emitGlobalLoggingCalls exercises global wrappers while they borrow the default logger.
-func emitGlobalLoggingCalls(ctx context.Context) {
-	Trace("msg trace")
-	TraceContext(ctx, "msg trace ctx")
-	Debug("msg debug")
-	Info("msg info")
-	Warn("msg warn")
-	Error("msg error")
-	Log(ctx, slog.LevelInfo, "msg log")
-	LogAttrs(ctx, slog.LevelWarn, "msg log attrs", slog.String("k", "v"))
 }
 
 // assertCloserState checks whether and how often the tracked output was closed.
