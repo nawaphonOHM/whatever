@@ -16,7 +16,6 @@ type (
 	// LogEvent represents an envelope dispatched to the Central Log worker.
 	LogEvent struct {
 		Timestamp time.Time
-		Ctx       context.Context
 		Logger    *slog.Logger
 		Stack     *callstack.CallStack
 		Err       error
@@ -53,10 +52,9 @@ func (f ExitFlag) String() string {
 	return "ExitUnknown"
 }
 
-// NewLogEvent creates a basic LogEvent.
-func NewLogEvent(ctx context.Context, level slog.Level, msg string, attrs ...slog.Attr) *LogEvent {
+// NewLogEvent creates a basic LogEvent without an associated processing context.
+func NewLogEvent(level slog.Level, msg string, attrs ...slog.Attr) *LogEvent {
 	return &LogEvent{
-		Ctx:       ctx,
 		Message:   msg,
 		Level:     level,
 		Attrs:     attrs,
@@ -75,7 +73,7 @@ func logAbnormalStack(ctx context.Context, event *LogEvent, logger *slog.Logger)
 		return
 	}
 
-	stack := resolveEventStack(event)
+	stack := resolveEventStack(ctx, event)
 	if hasStackFrames(stack) {
 		stackText := stack.String()
 		logger.LogAttrs(ctx, slog.LevelError, "Call stack snapshot",
@@ -84,7 +82,7 @@ func logAbnormalStack(ctx context.Context, event *LogEvent, logger *slog.Logger)
 }
 
 // resolveEventStack selects the event's explicit or context-derived stack.
-func resolveEventStack(event *LogEvent) *callstack.CallStack {
+func resolveEventStack(ctx context.Context, event *LogEvent) *callstack.CallStack {
 	if event == nil {
 		return callstack.DefaultStack()
 	}
@@ -93,7 +91,7 @@ func resolveEventStack(event *LogEvent) *callstack.CallStack {
 		return event.Stack
 	}
 
-	return resolveContextStack(event.Ctx)
+	return resolveContextStack(ctx)
 }
 
 // resolveContextStack falls back to the default stack when needed.

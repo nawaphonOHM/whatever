@@ -39,7 +39,7 @@ func TestPackageLevel_CentralWorker(t *testing.T) {
 	buf := &bytes.Buffer{}
 	exitCode := setupPackageWorker(t, newJSONLogger(buf))
 
-	Dispatch(NewLogEvent(t.Context(), slog.LevelInfo, "pkg level central log"))
+	DispatchContext(t.Context(), NewLogEvent(slog.LevelInfo, "pkg level central log"))
 	FlushDefault()
 	assert.Contains(t, buf.String(), "pkg level central log")
 	assertPackageExits(t, exitCode)

@@ -7,9 +7,15 @@ import (
 )
 
 type (
+	// QueuedLogEvent preserves per-event processing context without storing it on LogEvent.
+	QueuedLogEvent struct {
+		event   *LogEvent
+		process func()
+	}
+
 	// Worker is the central background worker goroutine that processes log events.
 	Worker struct {
-		ch       chan *LogEvent
+		ch       chan *QueuedLogEvent
 		logger   *slog.Logger
 		exitFunc func(int)
 		stopCh   chan struct{}
@@ -45,7 +51,7 @@ func New(logger *slog.Logger, bufferSize int, exitFunc func(int)) *Worker {
 	resolvedBuffer := resolveBufferSize(bufferSize)
 
 	return &Worker{
-		ch:       make(chan *LogEvent, resolvedBuffer),
+		ch:       make(chan *QueuedLogEvent, resolvedBuffer),
 		logger:   resolvedLogger,
 		exitFunc: resolvedExit,
 		stopCh:   make(chan struct{}),

@@ -1,17 +1,5 @@
 package central
 
-// Enqueue submits a LogEvent, processing it directly if the worker is in
-// synchronous mode, is not running, or has a full queue. It returns true when
-// the event is queued or processed in synchronous mode, and false for nil
-// inputs or direct processing by an asynchronous worker.
-func (wk *Worker) Enqueue(event *LogEvent) bool {
-	if wk == nil || event == nil {
-		return false
-	}
-
-	return wk.enqueueValid(event)
-}
-
 // Flush blocks until all currently enqueued log events have been processed.
 func (wk *Worker) Flush() {
 	if wk == nil {
@@ -23,7 +11,7 @@ func (wk *Worker) Flush() {
 	}
 
 	done := make(chan struct{})
-	wk.ch <- &LogEvent{flushCh: done}
+	wk.ch <- &QueuedLogEvent{event: &LogEvent{flushCh: done}}
 
 	<-done
 }
@@ -48,35 +36,12 @@ func (wk *Worker) Close() error {
 	return nil
 }
 
-// enqueueValid handles an event after the worker and event are validated.
-func (wk *Worker) enqueueValid(event *LogEvent) bool {
-	if wk.shouldProcessDirectly() {
-		wk.processEvent(event)
-
-		return wk.syncMode
-	}
-
-	return wk.tryEnqueue(event)
-}
-
 // shouldProcessDirectly checks whether the worker can accept queued events.
 func (wk *Worker) shouldProcessDirectly() bool {
 	wk.mu.RLock()
 	defer wk.mu.RUnlock()
 
 	return wk.syncMode || !wk.started || wk.closed
-}
-
-// tryEnqueue falls back to direct processing when the queue is full.
-func (wk *Worker) tryEnqueue(event *LogEvent) bool {
-	select {
-	case wk.ch <- event:
-		return true
-	default:
-		wk.processEvent(event)
-
-		return false
-	}
 }
 
 // canFlush reports whether the asynchronous worker is running.

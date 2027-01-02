@@ -53,11 +53,8 @@ func mountRoutes(ctx context.Context, engine *gin.Engine, regs []*contracts.RRes
 			"paths", []string{ReservedHealthPath, ReservedReadyPath},
 		)
 		mountvalidatedRoutes(engine, res.routes)
-		logging.InfoContext(
-			ctx,
-			"route registration complete",
-			"total_routes",
-			len(res.routes)+reservedHealthRouteCount,
+		logging.InfoContext(ctx, "route registration complete",
+			"total_routes", len(res.routes)+reservedHealthRouteCount,
 		)
 
 		return nil

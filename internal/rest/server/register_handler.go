@@ -57,8 +57,10 @@ func wrapMiddleware(mw contracts.Middleware) gin.HandlerFunc {
 
 		ginCtx.Request = ginCtx.Request.WithContext(reqCtx)
 
-		c := newContext(ginCtx)
-		decorated := callstack.DecorateContext("rest.Middleware", func(context.Context) error {
+		decorated := callstack.DecorateContext("rest.Middleware", func(ctx context.Context) error {
+			c := newContext(ginCtx)
+			c.SetRequest(ginCtx.Request.WithContext(ctx))
+
 			mw(c)
 
 			return nil
@@ -87,11 +89,12 @@ func invokeHandler(ginCtx *gin.Context, h contracts.Handler) {
 
 	ginCtx.Request = ginCtx.Request.WithContext(reqCtx)
 
-	c := newContext(ginCtx)
-
 	var resp contracts.Response
 
-	decorated := callstack.DecorateContext("rest.Handler", func(context.Context) error {
+	decorated := callstack.DecorateContext("rest.Handler", func(ctx context.Context) error {
+		c := newContext(ginCtx)
+		c.SetRequest(ginCtx.Request.WithContext(ctx))
+
 		resp = h(c)
 		return nil
 	})

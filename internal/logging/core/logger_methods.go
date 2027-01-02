@@ -105,8 +105,7 @@ func (lg *Logger) FatalContext(ctx context.Context, msg string, args ...any) {
 
 // dispatchFatal queues a fatal event with its call stack and waits for the worker to process it.
 func (lg *Logger) dispatchFatal(ctx context.Context, msg string, attrs []slog.Attr) {
-	lg.worker.Enqueue(&central.LogEvent{
-		Ctx:       ctx,
+	lg.worker.EnqueueContext(ctx, &central.LogEvent{
 		Logger:    lg.Logger,
 		Message:   msg,
 		Level:     config.SlogLevelFatal,

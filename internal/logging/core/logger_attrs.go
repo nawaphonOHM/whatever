@@ -68,8 +68,7 @@ func (lg *Logger) Log(ctx context.Context, level slog.Level, msg string, args ..
 	normCtx := normalizeContext(ctx)
 	attrs := argsToAttrs(args)
 	if lg.worker != nil {
-		lg.worker.Enqueue(&central.LogEvent{
-			Ctx:       normCtx,
+		lg.worker.EnqueueContext(normCtx, &central.LogEvent{
 			Logger:    lg.Logger,
 			Message:   msg,
 			Level:     level,
@@ -91,8 +90,7 @@ func (lg *Logger) LogAttrs(ctx context.Context, level slog.Level, msg string, at
 
 	normCtx := normalizeContext(ctx)
 	if lg.worker != nil {
-		lg.worker.Enqueue(&central.LogEvent{
-			Ctx:       normCtx,
+		lg.worker.EnqueueContext(normCtx, &central.LogEvent{
 			Logger:    lg.Logger,
 			Message:   msg,
 			Level:     level,

@@ -29,6 +29,54 @@ func resolveBufferSize(bufferSize int) int {
 	return bufferSize
 }
 
+// Enqueue submits a LogEvent using a background processing context.
+func (wk *Worker) Enqueue(event *LogEvent) bool {
+	if wk == nil || event == nil {
+		return false
+	}
+
+	return wk.enqueueValid(context.Background(), event)
+}
+
+// EnqueueContext submits an event with the context used during asynchronous processing.
+func (wk *Worker) EnqueueContext(ctx context.Context, event *LogEvent) bool {
+	if wk == nil || event == nil {
+		return false
+	}
+
+	return wk.enqueueValid(eventContext(ctx), event)
+}
+
+// enqueueValid handles an event after the worker and event are validated.
+func (wk *Worker) enqueueValid(ctx context.Context, event *LogEvent) bool {
+	if wk.shouldProcessDirectly() {
+		wk.processEvent(ctx, event)
+
+		return wk.syncMode
+	}
+
+	return wk.tryEnqueue(ctx, event)
+}
+
+// tryEnqueue falls back to direct processing when the queue is full.
+func (wk *Worker) tryEnqueue(ctx context.Context, event *LogEvent) bool {
+	queued := &QueuedLogEvent{
+		event: event,
+		process: func() {
+			wk.processEvent(ctx, event)
+		},
+	}
+
+	select {
+	case wk.ch <- queued:
+		return true
+	default:
+		wk.processEvent(ctx, event)
+
+		return false
+	}
+}
+
 // canStart checks the lifecycle state while the worker lock is held.
 func (wk *Worker) canStart() bool {
 	return !wk.syncMode && !wk.started && !wk.closed
@@ -36,33 +84,53 @@ func (wk *Worker) canStart() bool {
 
 // runLoop processes events until the worker is stopped.
 func (wk *Worker) runLoop() {
+	wk.runLoopContext(context.Background())
+}
+
+// runLoopContext processes events using the fallback worker context.
+func (wk *Worker) runLoopContext(ctx context.Context) {
 	for {
-		event, ok := wk.waitForEvent()
+		event, ok := wk.waitForEvent(ctx)
 		if !ok {
 			return
 		}
 
-		wk.processEvent(event)
+		wk.processQueuedEvent(ctx, event)
 	}
 }
 
 // waitForEvent waits for a queued event or the stop signal.
-func (wk *Worker) waitForEvent() (*LogEvent, bool) {
+func (wk *Worker) waitForEvent(ctx context.Context) (*QueuedLogEvent, bool) {
 	select {
 	case event, ok := <-wk.ch:
 		return event, ok
 	case <-wk.stopCh:
-		wk.drainPendingEvents()
+		wk.drainPendingEvents(ctx)
 
 		return nil, false
 	}
 }
 
 // drainPendingEvents processes events already queued when the worker stops.
-func (wk *Worker) drainPendingEvents() {
+func (wk *Worker) drainPendingEvents(ctx context.Context) {
 	for len(wk.ch) > 0 {
-		wk.processEvent(<-wk.ch)
+		wk.processQueuedEvent(ctx, <-wk.ch)
 	}
+}
+
+// processQueuedEvent executes an event's captured processing context when available.
+func (wk *Worker) processQueuedEvent(ctx context.Context, queued *QueuedLogEvent) {
+	if queued == nil {
+		return
+	}
+
+	if queued.process != nil {
+		queued.process()
+
+		return
+	}
+
+	wk.processEvent(ctx, queued.event)
 }
 
 // eventContext supplies a background context when an event has none.
@@ -114,7 +182,7 @@ func (wk *Worker) eventLogger(logger *slog.Logger) *slog.Logger {
 }
 
 // nextQueuedEvent returns the next event without blocking.
-func (wk *Worker) nextQueuedEvent() (*LogEvent, bool) {
+func (wk *Worker) nextQueuedEvent() (*QueuedLogEvent, bool) {
 	select {
 	case event := <-wk.ch:
 		return event, true

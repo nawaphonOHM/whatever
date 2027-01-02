@@ -27,7 +27,7 @@ func Middleware(cfg *config.Config) gin.HandlerFunc {
 			return
 		}
 
-		traceHandler(tracer, propagator, c)
+		traceHandler(c.Request.Context(), tracer, propagator, c)
 	}
 }
 
@@ -74,37 +74,28 @@ func canInjectHeaders(propagator propagation.TextMapPropagator, c *gin.Context) 
 }
 
 // injectResponseHeaders injects trace context into outgoing response headers.
-func injectResponseHeaders(propagator propagation.TextMapPropagator, c *gin.Context) {
+func injectResponseHeaders(ctx context.Context, propagator propagation.TextMapPropagator, c *gin.Context) {
 	if !canInjectHeaders(propagator, c) {
 		return
 	}
 
-	propagator.Inject(c.Request.Context(), propagation.HeaderCarrier(c.Writer.Header()))
-}
-
-// startTraceSpan begins a server span with initial attributes and returns updated context.
-// The caller owns the returned span and must end it.
-func startTraceSpan(
-	tracer trace.Tracer,
-	prop propagation.TextMapPropagator,
-	c *gin.Context,
-) (context.Context, trace.Span) {
-	ctx := prop.Extract(c.Request.Context(), propagation.HeaderCarrier(c.Request.Header))
-	spanName := buildInitialSpanName(c)
-	attrs := buildInitialAttributes(c)
-	opts := []trace.SpanStartOption{trace.WithSpanKind(trace.SpanKindServer), trace.WithAttributes(attrs...)}
-
-	return tracer.Start(ctx, spanName, opts...)
+	propagator.Inject(ctx, propagation.HeaderCarrier(c.Writer.Header()))
 }
 
 // traceHandler wraps HTTP execution inside an OpenTelemetry server span.
-func traceHandler(tracer trace.Tracer, propagator propagation.TextMapPropagator, ginCtx *gin.Context) {
-	ctx, span := startTraceSpan(tracer, propagator, ginCtx)
+func traceHandler(ctx context.Context, tracer trace.Tracer, prop propagation.TextMapPropagator, ginCtx *gin.Context) {
+	spanCtx, span := tracer.Start(
+		prop.Extract(ctx, propagation.HeaderCarrier(ginCtx.Request.Header)),
+		buildInitialSpanName(ginCtx),
+		trace.WithSpanKind(trace.SpanKindServer),
+		trace.WithAttributes(buildInitialAttributes(ginCtx)...),
+	)
+
 	defer func() { span.End() }()
 
-	ginCtx.Request = ginCtx.Request.WithContext(ctx)
+	ginCtx.Request = ginCtx.Request.WithContext(spanCtx)
 	injectTraceContext(ginCtx, span)
-	injectResponseHeaders(propagator, ginCtx)
+	injectResponseHeaders(spanCtx, prop, ginCtx)
 	ginCtx.Next()
 	enrichSpanAfterNext(span, ginCtx)
 }

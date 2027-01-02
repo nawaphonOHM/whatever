@@ -6,7 +6,7 @@ import (
 )
 
 // processEvent formats and dispatches a single LogEvent to slog.
-func (wk *Worker) processEvent(event *LogEvent) {
+func (wk *Worker) processEvent(ctx context.Context, event *LogEvent) {
 	if event == nil {
 		return
 	}
@@ -17,7 +17,6 @@ func (wk *Worker) processEvent(event *LogEvent) {
 		return
 	}
 
-	ctx := eventContext(event.Ctx)
 	attrs := eventAttrs(event)
 	targetLogger := wk.eventLogger(event.Logger)
 	targetLogger.LogAttrs(ctx, event.Level, event.Message, attrs...)
@@ -42,7 +41,7 @@ func (wk *Worker) dispatchExit(ctx context.Context, event *LogEvent, logger *slo
 	}
 
 	if event.ExitFlag == ExitGraceful {
-		wk.handleGracefulExit()
+		wk.handleGracefulExit(ctx)
 	}
 }
 
@@ -50,20 +49,20 @@ func (wk *Worker) dispatchExit(ctx context.Context, event *LogEvent, logger *slo
 func (wk *Worker) handleAbnormalExit(ctx context.Context, event *LogEvent, logger *slog.Logger) {
 	logAbnormalStack(ctx, event, logger)
 
-	flushes := wk.drainChannel()
+	flushes := wk.drainChannel(ctx)
 	wk.invokeExit(1)
 	closeFlushChannels(flushes)
 }
 
 // handleGracefulExit drains the queue before invoking exit.
-func (wk *Worker) handleGracefulExit() {
-	flushes := wk.drainChannel()
+func (wk *Worker) handleGracefulExit(ctx context.Context) {
+	flushes := wk.drainChannel(ctx)
 	wk.invokeExit(0)
 	closeFlushChannels(flushes)
 }
 
 // drainChannel processes queued events and collects pending flush signals.
-func (wk *Worker) drainChannel() []chan struct{} {
+func (wk *Worker) drainChannel(ctx context.Context) []chan struct{} {
 	var flushes []chan struct{}
 
 	for {
@@ -72,23 +71,28 @@ func (wk *Worker) drainChannel() []chan struct{} {
 			return flushes
 		}
 
-		flushes = wk.appendFlush(flushes, ev)
+		flushes = wk.appendFlush(ctx, flushes, ev)
 	}
 }
 
 // appendFlush collects a flush signal or processes a regular event.
-func (wk *Worker) appendFlush(flushes []chan struct{}, event *LogEvent) []chan struct{} {
-	if event == nil {
-		return flushes
+func (wk *Worker) appendFlush(ctx context.Context, flushes []chan struct{}, queued *QueuedLogEvent) []chan struct{} {
+	if flushCh := queuedFlushChannel(queued); flushCh != nil {
+		return append(flushes, flushCh)
 	}
 
-	if event.flushCh != nil {
-		return append(flushes, event.flushCh)
-	}
-
-	wk.processEvent(event)
+	wk.processQueuedEvent(ctx, queued)
 
 	return flushes
+}
+
+// queuedFlushChannel returns the flush signal for a control event, if present.
+func queuedFlushChannel(queued *QueuedLogEvent) chan struct{} {
+	if queued == nil || queued.event == nil {
+		return nil
+	}
+
+	return queued.event.flushCh
 }
 
 // closeFlushChannels releases callers waiting for drained flush events.

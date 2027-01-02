@@ -20,7 +20,7 @@ var (
 
 // Exit dispatches an exit event to the worker and flushes.
 func (w *Worker) Exit(ctx context.Context, msg string, flag ExitFlag, args ...any) {
-	w.Enqueue(newExitEvent(ctx, msg, flag, args...))
+	w.EnqueueContext(ctx, newExitEvent(msg, flag, args...))
 	w.Flush()
 }
 
@@ -53,9 +53,14 @@ func ResetDefaultLogger() {
 
 // Dispatch enqueues an event to the default central worker.
 func Dispatch(event *LogEvent) bool {
+	return DispatchContext(context.Background(), event)
+}
+
+// DispatchContext enqueues an event with its processing context on the default worker.
+func DispatchContext(ctx context.Context, event *LogEvent) bool {
 	// False positive: this wrapper borrows the singleton worker;
 	// proof: TestDefaultWorker_SingletonResourceProof in worker_singleton_proof_test.go.
-	return DefaultWorker().Enqueue(event)
+	return DefaultWorker().EnqueueContext(ctx, event)
 }
 
 // FlushDefault flushes all events in the default worker.
@@ -87,11 +92,10 @@ func ExitWithAbnormal(ctx context.Context, msg string, err error, stack *callsta
 }
 
 // newExitEvent builds an exit event from the optional error and stack arguments.
-func newExitEvent(ctx context.Context, msg string, flag ExitFlag, args ...any) *LogEvent {
+func newExitEvent(msg string, flag ExitFlag, args ...any) *LogEvent {
 	stack, err := parseExitArgs(args)
 
 	return &LogEvent{
-		Ctx:       ctx,
 		Message:   msg,
 		Level:     exitLevel(flag),
 		Err:       err,
