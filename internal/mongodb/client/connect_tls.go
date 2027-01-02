@@ -8,8 +8,20 @@ import (
 	"github.com/nawaphonOHM/whatever/v3/internal/mongodb/config"
 )
 
-var (
-	tlsErrorPatterns = []string{
+// SetExitFunc overrides the process exit hook used by the central logger worker
+// and returns the previous hook.
+func SetExitFunc(fn func(int)) func(int) {
+	// False positive: borrowing the central worker singleton to configure exit hook is leak-free;
+	// proof: TestDefaultWorker_SingletonResourceProof in worker_singleton_proof_test.go.
+	prev := central.DefaultWorker().ExitFunc()
+	central.DefaultWorker().SetExitFunc(fn)
+
+	return prev
+}
+
+// matchTLSPattern matches error message substrings against known TLS error indicators.
+func matchTLSPattern(msg string) bool {
+	patterns := [...]string{
 		"server requires tls",
 		"server requires ssl",
 		"ssl handshake",
@@ -27,22 +39,7 @@ var (
 		"broken pipe",
 		"server selection error",
 	}
-)
-
-// SetExitFunc overrides the process exit hook used by the central logger worker
-// and returns the previous hook.
-func SetExitFunc(fn func(int)) func(int) {
-	// False positive: borrowing the central worker singleton to configure exit hook is leak-free;
-	// proof: TestDefaultWorker_SingletonResourceProof in worker_singleton_proof_test.go.
-	prev := central.DefaultWorker().ExitFunc()
-	central.DefaultWorker().SetExitFunc(fn)
-
-	return prev
-}
-
-// matchTLSPattern matches error message substrings against known TLS error indicators.
-func matchTLSPattern(msg string) bool {
-	for _, pattern := range tlsErrorPatterns {
+	for _, pattern := range patterns {
 		if strings.Contains(msg, pattern) {
 			return true
 		}

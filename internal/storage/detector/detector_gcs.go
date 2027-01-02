@@ -1,7 +1,6 @@
 package detector
 
 import (
-	"slices"
 	"strings"
 )
 
@@ -16,22 +15,12 @@ const (
 	gcsPSCMinLabels = 2
 )
 
-var (
-	// gcsSuffixPatterns lists accepted service suffixes, including historical spellings.
-	gcsSuffixPatterns = []string{
-		"storage.googleapis.com",
-		"storage.googleapis",
-		"stroage.googleapis.com",
-		"stroage.googleapis",
-		"commondatastorage.googleapis.com",
-		"storage.cloud.google.com",
-	}
-)
-
 // IsGCSHost determines if the hostname matches Google Cloud Storage patterns.
 func IsGCSHost(host string) bool {
 	h := normalizeHost(host)
-	return hasGCSSuffix(h) || isGCSRegionalHost(h) || isGCSPSCHost(h)
+	_, hasSuffix := gcsSuffixOf(h)
+
+	return hasSuffix || isGCSRegionalHost(h) || isGCSPSCHost(h)
 }
 
 // isGCSServiceLabel recognizes the supported storage service spellings.
@@ -47,13 +36,6 @@ func hasGCSPSCPrefix(label string) bool {
 // isGCSPSCLabel recognizes both default and named PSC service labels.
 func isGCSPSCLabel(label string) bool {
 	return isGCSServiceLabel(label) || hasGCSPSCPrefix(label)
-}
-
-// hasGCSSuffix reports whether host ends in an accepted GCS service domain.
-func hasGCSSuffix(host string) bool {
-	return slices.ContainsFunc(gcsSuffixPatterns, func(pattern string) bool {
-		return matchesDomainOrSubdomain(host, pattern)
-	})
 }
 
 // isGCSRegionalHost matches [bucket.]storage.<region>.rep.googleapis.com.
@@ -89,14 +71,21 @@ func firstLabel(labels []string) (string, bool) {
 
 // gcsSuffixOf returns the matching GCS service suffix, if any.
 func gcsSuffixOf(host string) (string, bool) {
-	idx := slices.IndexFunc(gcsSuffixPatterns, func(suffix string) bool {
-		return matchesDomainOrSubdomain(host, suffix)
-	})
-	if idx < 0 {
-		return "", false
+	suffixes := [...]string{
+		"storage.googleapis.com",
+		"storage.googleapis",
+		"stroage.googleapis.com",
+		"stroage.googleapis",
+		"commondatastorage.googleapis.com",
+		"storage.cloud.google.com",
+	}
+	for _, suffix := range suffixes {
+		if matchesDomainOrSubdomain(host, suffix) {
+			return suffix, true
+		}
 	}
 
-	return gcsSuffixPatterns[idx], true
+	return "", false
 }
 
 // gcsRegionalBucket extracts the bucket label from a regional host.

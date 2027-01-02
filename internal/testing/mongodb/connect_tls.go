@@ -4,9 +4,9 @@ import (
 	"strings"
 )
 
-var (
-	// The tlsErrorPatterns identify errors that trigger a TLS retry.
-	tlsErrorPatterns = []string{
+// matchTLSPattern matches error message substrings against known TLS error indicators.
+func matchTLSPattern(msg string) bool {
+	patterns := [...]string{
 		"server requires tls",
 		"server requires ssl",
 		"ssl handshake",
@@ -24,11 +24,7 @@ var (
 		"broken pipe",
 		"server selection error",
 	}
-)
-
-// matchTLSPattern matches error message substrings against known TLS error indicators.
-func matchTLSPattern(msg string) bool {
-	for _, pattern := range tlsErrorPatterns {
+	for _, pattern := range patterns {
 		if strings.Contains(msg, pattern) {
 			return true
 		}

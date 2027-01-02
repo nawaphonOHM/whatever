@@ -14,8 +14,6 @@ const (
 )
 
 var (
-	// awsSuffixPatterns contains the supported AWS endpoint DNS suffixes.
-	awsSuffixPatterns = []string{"amazonaws.com", "amazonaws.com.cn", "api.aws"}
 	// awsRegionLabel recognizes regional labels following an S3 service label.
 	awsRegionLabel = regexp.MustCompile(`^[a-z]{2}(-[a-z]+)+-\d+$`)
 )
@@ -61,14 +59,14 @@ func endsWithAWSS3Label(labels []string) bool {
 
 // awsSuffixOf returns the matching AWS DNS suffix, if any.
 func awsSuffixOf(host string) (string, bool) {
-	idx := slices.IndexFunc(awsSuffixPatterns, func(suffix string) bool {
-		return matchesDomainOrSubdomain(host, suffix)
-	})
-	if idx < 0 {
-		return "", false
+	suffixes := [...]string{"amazonaws.com", "amazonaws.com.cn", "api.aws"}
+	for _, suffix := range suffixes {
+		if matchesDomainOrSubdomain(host, suffix) {
+			return suffix, true
+		}
 	}
 
-	return awsSuffixPatterns[idx], true
+	return "", false
 }
 
 // dropBucketAlias removes the optional bucket alias from a VPCE prefix.

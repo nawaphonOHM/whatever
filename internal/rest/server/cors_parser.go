@@ -18,27 +18,15 @@ type (
 	}
 )
 
-var (
-	// validMethods is the set of HTTP methods accepted in CORS configuration.
-	validMethods = map[string]struct{}{
-		http.MethodGet:     {},
-		http.MethodHead:    {},
-		http.MethodPost:    {},
-		http.MethodPut:     {},
-		http.MethodPatch:   {},
-		http.MethodDelete:  {},
-		http.MethodOptions: {},
-		http.MethodConnect: {},
-		http.MethodTrace:   {},
-	}
-)
-
 // filterValidMethods normalizes methods and discards unrecognized values.
 func filterValidMethods(methods []string) []string {
 	out := make([]string, 0, len(methods))
 	for _, m := range methods {
 		trimmed := strings.ToUpper(strings.TrimSpace(m))
-		if _, ok := validMethods[trimmed]; ok {
+		switch trimmed {
+		case http.MethodGet, http.MethodHead, http.MethodPost, http.MethodPut,
+			http.MethodPatch, http.MethodDelete, http.MethodOptions, http.MethodConnect,
+			http.MethodTrace:
 			out = append(out, trimmed)
 		}
 	}
