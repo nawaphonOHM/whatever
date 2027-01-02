@@ -12,7 +12,7 @@ import (
 
 // Connect loads configuration and establishes a PostgreSQL connection pool.
 func Connect(ctx context.Context) (*Client, error) {
-	cfg, err := config.LoadConfig()
+	cfg, err := config.LoadConfigContext(ctx)
 	if err != nil {
 		return nil, err
 	}

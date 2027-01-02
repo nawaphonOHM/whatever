@@ -3,6 +3,7 @@
 package postgres
 
 import (
+	"context"
 	"testing"
 	"time"
 
@@ -26,6 +27,21 @@ func TestBuildPoolConfigAppliesConfigValues(t *testing.T) {
 	parsed, err := buildPoolConfig(poolTestConfig())
 	require.NoError(t, err)
 	assertPoolConfig(t, parsed)
+}
+
+func TestConnectMissingHostWithCanceledContext(t *testing.T) {
+	t.Setenv("OHM9996_POSTGRES_HOST", "")
+
+	previousExitFunc := config.SetExitFunc(func(int) {})
+	t.Cleanup(func() { config.SetExitFunc(previousExitFunc) })
+
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+
+	client, err := Connect(ctx)
+
+	require.Nil(t, client)
+	require.ErrorIs(t, err, config.ErrMissingHost)
 }
 
 // poolTestConfig supplies connection settings with non-default pool values.

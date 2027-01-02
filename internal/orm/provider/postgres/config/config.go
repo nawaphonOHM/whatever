@@ -46,12 +46,22 @@ func (c *Config) SetDefaults() {
 
 // LoadConfig loads and validates PostgreSQL settings from the supplied files and environment.
 func LoadConfig(filenames ...string) (*Config, error) {
+	cfg, err := LoadConfigContext(context.Background(), filenames...)
+	if err != nil {
+		return nil, fmt.Errorf("%w", err)
+	}
+
+	return cfg, nil
+}
+
+// LoadConfigContext loads and validates PostgreSQL settings using ctx for graceful-exit logging.
+func LoadConfigContext(ctx context.Context, filenames ...string) (*Config, error) {
 	cfg, err := intcfg.Load[Config](filenames...)
 	if err != nil {
 		return nil, fmt.Errorf("failed to load postgres config: %w", err)
 	}
 
-	err = verifyLoadedConfig(cfg)
+	err = verifyLoadedConfig(ctx, cfg)
 	if err != nil {
 		return nil, err
 	}
@@ -60,10 +70,10 @@ func LoadConfig(filenames ...string) (*Config, error) {
 }
 
 // verifyLoadedConfig reports a missing host through the graceful-exit hook and validates the settings.
-func verifyLoadedConfig(cfg *Config) error {
+func verifyLoadedConfig(ctx context.Context, cfg *Config) error {
 	if cfg.Host == "" {
 		central.ExitWithGraceful(
-			context.Background(), "missing required postgres configuration key: OHM9996_POSTGRES_HOST",
+			context.WithoutCancel(ctx), "missing required postgres configuration key: OHM9996_POSTGRES_HOST",
 		)
 
 		return ErrMissingHost
