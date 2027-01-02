@@ -4,7 +4,6 @@ import (
 	"errors"
 	"io"
 	"net/http"
-	"sync"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -20,37 +19,19 @@ var (
 	errDenied = contracts.ErrAccessDenied
 )
 
-func newStatusClient(responder func(recordedRequest) *http.Response) (*client.Client, func() error) {
-	var (
-		responsesMu sync.Mutex
-		responses   []*http.Response
-	)
+func newStatusClient(
+	responder func(recordedRequest) *http.Response,
+	responses *[]*http.Response,
+) *client.Client {
 	rec := &recorder{respond: func(request recordedRequest) *http.Response {
 		response := responder(request)
-		responsesMu.Lock()
-		responses = append(responses, response)
-		responsesMu.Unlock()
+		*responses = append(*responses, response)
 		return response
 	}}
-	statusClient := client.NewClient(client.ClientParams{
+	return client.NewClient(client.ClientParams{
 		Raw:           buildRawClientForTest(rec.httpClient()),
 		DefaultBucket: "my-bucket",
 	})
-	return statusClient, func() error {
-		responsesMu.Lock()
-		responsesToClose := append([]*http.Response(nil), responses...)
-		responsesMu.Unlock()
-		var closeErrors []error
-		for _, response := range responsesToClose {
-			if _, err := io.Copy(io.Discard, response.Body); err != nil {
-				closeErrors = append(closeErrors, err)
-			}
-			if err := response.Body.Close(); err != nil {
-				closeErrors = append(closeErrors, err)
-			}
-		}
-		return errors.Join(closeErrors...)
-	}
 }
 
 func xmlError(status int, code string) func(recordedRequest) *http.Response {
@@ -95,10 +76,14 @@ func TestErrorMapping_ObjectVersusBucketVersusAccess(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			statusClient, closeResponses := newStatusClient(tc.respond)
+			var responses []*http.Response
+			statusClient := newStatusClient(tc.respond, &responses)
 			err := tc.call(t.Context(), statusClient)
-			closeErr := closeResponses()
-			require.NoError(t, closeErr)
+			for _, response := range responses {
+				_, readErr := io.Copy(io.Discard, response.Body)
+				closeErr := response.Body.Close()
+				require.NoError(t, errors.Join(readErr, closeErr))
+			}
 			require.ErrorIs(t, err, tc.want)
 			assertNotOtherSentinels(t, err, tc.want)
 		})
@@ -117,10 +102,14 @@ func assertNotOtherSentinels(t *testing.T, err, want error) {
 func TestExists_FalseOnlyWhenObjectIsMissing(t *testing.T) {
 	t.Parallel()
 
-	statusClient, closeResponses := newStatusClient(headRoute(http.StatusNotFound, http.StatusOK))
+	var responses []*http.Response
+	statusClient := newStatusClient(headRoute(http.StatusNotFound, http.StatusOK), &responses)
 	exists, err := statusClient.Exists(t.Context(), "", testObjectKey)
-	closeErr := closeResponses()
 	require.NoError(t, err)
-	require.NoError(t, closeErr)
+	for _, response := range responses {
+		_, readErr := io.Copy(io.Discard, response.Body)
+		closeErr := response.Body.Close()
+		require.NoError(t, errors.Join(readErr, closeErr))
+	}
 	assert.False(t, exists)
 }

@@ -1,6 +1,8 @@
 package client_test
 
 import (
+	"errors"
+	"io"
 	"net/http"
 	"testing"
 
@@ -13,10 +15,11 @@ import (
 )
 
 type capturedRequest struct {
-	Host   string
-	Path   string
-	Scheme string
-	Auth   string
+	Host     string
+	Path     string
+	Scheme   string
+	Auth     string
+	Response *http.Response
 }
 
 func captureRequest(dst *capturedRequest) func(*http.Request) (*http.Response, error) {
@@ -25,7 +28,9 @@ func captureRequest(dst *capturedRequest) func(*http.Request) (*http.Response, e
 		dst.Path = req.URL.Path
 		dst.Scheme = req.URL.Scheme
 		dst.Auth = req.Header.Get("Authorization")
-		return newHTTPResponse(http.StatusOK, "", nil), nil
+		response := newHTTPResponse(http.StatusOK, "", nil)
+		dst.Response = response
+		return response, nil
 	}
 }
 
@@ -48,6 +53,11 @@ func headWithConfig(t *testing.T, cfg *config.Config, got *capturedRequest) *cli
 	)
 	require.NoError(t, err)
 	_, err = c.HeadObject(t.Context(), contracts.HeadObjectInput{Key: testObjectKey})
+	if got.Response != nil {
+		_, readErr := io.Copy(io.Discard, got.Response.Body)
+		closeErr := got.Response.Body.Close()
+		err = errors.Join(err, readErr, closeErr)
+	}
 	require.NoError(t, err)
 	return c
 }
