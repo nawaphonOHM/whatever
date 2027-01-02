@@ -19,7 +19,7 @@ func setupConcurrentRouter() *gin.Engine {
 	router := setupTestEngine(Middleware(&config.Config{Enabled: true}))
 	router.GET("/concurrent/:id", func(c *gin.Context) {
 		id := c.Param("id")
-		c.Header("X-Trace-ID", GetTraceID(c))
+		c.Header("X-Trace-Id", GetTraceID(c))
 		c.JSON(http.StatusOK, gin.H{"id": id})
 	})
 	return router
@@ -30,7 +30,7 @@ func sendSingleConcurrentRequest(t *testing.T, router *gin.Engine, index int) {
 	rec := httptest.NewRecorder()
 	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
 	assert.Equal(t, http.StatusOK, rec.Code)
-	assert.NotEmpty(t, rec.Header().Get("X-Trace-ID"))
+	assert.NotEmpty(t, rec.Header().Get("X-Trace-Id"))
 }
 
 func TestMiddleware_Concurrency(t *testing.T) {
