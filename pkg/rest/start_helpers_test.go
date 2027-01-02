@@ -15,6 +15,14 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+type (
+	// RestServerRun controls an asynchronous REST server used by tests.
+	restServerRun struct {
+		errCh  <-chan error
+		cancel context.CancelFunc
+	}
+)
+
 // Test helpers for E2E tests.
 
 const (
@@ -64,12 +72,6 @@ func setStartEnv(t *testing.T, port int) {
 	t.Setenv(envServerPort, fmt.Sprintf("%d", port))
 	t.Setenv(envAppVersion, "1.0.0")
 	t.Setenv("OHM9996_SERVER_CORS_PATH", "")
-}
-
-// restServerRun controls an asynchronous REST server used by tests.
-type restServerRun struct {
-	errCh  <-chan error
-	cancel context.CancelFunc
 }
 
 // startRESTAsync launches StartREST and waits for bind.

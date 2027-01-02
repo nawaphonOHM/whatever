@@ -21,11 +21,11 @@ func localStackObjectKey(t *testing.T, suffix string) string {
 	return fmt.Sprintf("integration/%s/%s", strings.ReplaceAll(t.Name(), "/", "-"), suffix)
 }
 
-// cleanupLocalStackObject removes a test key with a context that survives test cancellation.
-func cleanupLocalStackObject(t *testing.T, key string) {
+// cleanupLocalStackObject removes a test key with cancellation detached from the operation context.
+func cleanupLocalStackObject(t *testing.T, ctx context.Context, key string) {
 	t.Helper()
 	t.Cleanup(func() {
-		_, err := sharedStorage.DeleteObject(context.Background(), storage.DeleteObjectInput{Key: key})
+		_, err := sharedStorage.DeleteObject(context.WithoutCancel(ctx), storage.DeleteObjectInput{Key: key})
 		if err != nil {
 			t.Errorf("delete integration object %q during cleanup: %v", key, err)
 		}

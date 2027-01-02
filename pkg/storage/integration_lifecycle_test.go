@@ -54,7 +54,7 @@ func putLocalStackLifecycleObject(t *testing.T, object localStackLifecycleObject
 		Metadata:    object.metadata,
 	})
 	require.NoError(t, err)
-	cleanupLocalStackObject(t, object.key)
+	cleanupLocalStackObject(t, t.Context(), object.key)
 }
 
 // assertLocalStackObjectExists checks that the uploaded key can be found.

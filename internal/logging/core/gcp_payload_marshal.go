@@ -7,19 +7,19 @@ import (
 	"strings"
 )
 
-const (
-	// panicPrefix distinguishes recovered panics from ordinary marshaling errors in output.
-	panicPrefix = "!PANIC:"
-)
-
 // recoveredPanicError: This formats a recovered panic value for log output.
 type recoveredPanicError struct {
 	value any
 }
 
+const (
+	// PanicPrefix distinguishes recovered panics from ordinary marshaling errors in output.
+	PanicPrefix = "!PANIC:"
+)
+
 // Error returns a stable marker for the recovered panic value.
 func (panicErr recoveredPanicError) Error() string {
-	return fmt.Sprintf("%s %v", panicPrefix, panicErr.value)
+	return fmt.Sprintf("%s %v", PanicPrefix, panicErr.value)
 }
 
 // isJSONMarshaler reports whether a value has custom JSON encoding.
@@ -59,7 +59,7 @@ func marshalLeaf(input any) (value any, err error) {
 func safeErrorText(err error) (text string) {
 	defer func() {
 		if r := recover(); r != nil {
-			text = fmt.Sprintf("%s %v", panicPrefix, r)
+			text = fmt.Sprintf("%s %v", PanicPrefix, r)
 		}
 	}()
 
@@ -80,7 +80,7 @@ func formatErrorObject(err error, raw any) (any, bool) {
 
 // formatMarshalError preserves panic markers and prefixes ordinary errors for log output.
 func formatMarshalError(err error) string {
-	if strings.HasPrefix(err.Error(), panicPrefix) {
+	if strings.HasPrefix(err.Error(), PanicPrefix) {
 		return err.Error()
 	}
 

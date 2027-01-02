@@ -43,7 +43,7 @@ func putLocalStackListingObjects(t *testing.T, ctx context.Context, keys []strin
 			Key: key, Body: strings.NewReader("listing payload"),
 		})
 		require.NoError(t, err)
-		cleanupLocalStackObject(t, key)
+		cleanupLocalStackObject(t, ctx, key)
 	}
 }
 

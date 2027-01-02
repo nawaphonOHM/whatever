@@ -20,11 +20,6 @@ type (
 	}
 )
 
-// errInvalidSeek marks a rejected simulated seek operation.
-var (
-	errInvalidSeek = errors.New("invalid seek")
-)
-
 const (
 	// largeSeekerSize forces multipart routing without allocating the full body.
 	largeSeekerSize = 6 * 1024 * 1024 * 1024
@@ -32,6 +27,11 @@ const (
 	oversizedSeekerSize = 100 * 1024 * 1024 * 1024
 	// fakeSeekerBytes is the small backing stream for the oversized fixture.
 	fakeSeekerBytes = 100
+)
+
+var (
+	// ErrInvalidSeek marks a rejected simulated seek operation.
+	errInvalidSeek = errors.New("invalid seek")
 )
 
 // Read advances the simulated position by the number of bytes read.

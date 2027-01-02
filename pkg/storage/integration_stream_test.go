@@ -41,7 +41,7 @@ func uploadAndVerifyLocalStackObject(t *testing.T, body io.Reader, want []byte) 
 	key := localStackObjectKey(t, "stream")
 	_, err := sharedStorage.PutObject(t.Context(), storage.PutObjectInput{Key: key, Body: body})
 	require.NoError(t, err)
-	cleanupLocalStackObject(t, key)
+	cleanupLocalStackObject(t, t.Context(), key)
 
 	object, err := sharedStorage.GetObject(t.Context(), storage.GetObjectInput{Key: key})
 	require.NoError(t, err)

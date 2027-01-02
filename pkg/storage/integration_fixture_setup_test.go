@@ -46,7 +46,7 @@ func setupSharedLocalStack() error {
 // startLocalStackContainer also registers cleanup for partially started containers.
 func startLocalStackContainer(ctx context.Context) (*localstack.LocalStackContainer, error) {
 	container, err := localstack.Run(ctx, localStackImage)
-	registerLocalStackCleanup(container)
+	registerLocalStackCleanup(ctx, container)
 
 	if err != nil {
 		return nil, fmt.Errorf("start LocalStack container: %w", err)
@@ -60,16 +60,16 @@ func startLocalStackContainer(ctx context.Context) (*localstack.LocalStackContai
 }
 
 // registerLocalStackCleanup retains the termination function when a container exists.
-func registerLocalStackCleanup(container *localstack.LocalStackContainer) {
+func registerLocalStackCleanup(ctx context.Context, container *localstack.LocalStackContainer) {
 	if container != nil {
-		sharedStorageCleanup = localStackCleanup(container)
+		sharedStorageCleanup = localStackCleanup(ctx, container)
 	}
 }
 
-// localStackCleanup terminates the fixture with a context independent of any test.
-func localStackCleanup(container *localstack.LocalStackContainer) func() {
+// localStackCleanup terminates the fixture with a context independent of cancellation.
+func localStackCleanup(ctx context.Context, container *localstack.LocalStackContainer) func() {
 	return func() {
-		err := container.Terminate(context.Background())
+		err := container.Terminate(context.WithoutCancel(ctx))
 		if err != nil {
 			log.Printf("failed to terminate LocalStack container: %v", err)
 		}

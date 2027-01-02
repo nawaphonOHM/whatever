@@ -21,7 +21,7 @@ func TestLocalStackPresignedHTTPRoundTrip(t *testing.T) {
 	requireSharedLocalStack(t)
 
 	key := localStackObjectKey(t, "presigned")
-	cleanupLocalStackObject(t, key)
+	cleanupLocalStackObject(t, t.Context(), key)
 
 	payload := []byte("uploaded through a presigned URL")
 	put := createLocalStackPresignedPut(t, key)
