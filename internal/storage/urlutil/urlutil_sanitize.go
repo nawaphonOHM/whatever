@@ -6,6 +6,11 @@ import (
 	"strings"
 )
 
+var (
+	// ErrInvalidSchemelessURL identifies an ambiguous schemeless URL.
+	ErrInvalidSchemelessURL = errors.New("invalid schemeless url")
+)
+
 // sanitizeParsedURL removes credentials and request-specific URL components.
 func sanitizeParsedURL(u *url.URL) {
 	u.User = nil
@@ -17,7 +22,7 @@ func sanitizeParsedURL(u *url.URL) {
 // parseSchemelessURL supplies a temporary scheme to parse an authority.
 func parseSchemelessURL(raw string) (*url.URL, error) {
 	if strings.HasPrefix(raw, "/") && strings.Contains(raw, atChar) {
-		return nil, errors.New("invalid schemeless url")
+		return nil, ErrInvalidSchemelessURL
 	}
 
 	return url.Parse(defaultSchemePrefix + raw)

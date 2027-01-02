@@ -8,6 +8,19 @@ import (
 	"github.com/nawaphonOHM/whatever/v3/internal/storage/urlutil"
 )
 
+var (
+	// ErrEmptyTarget identifies an empty URL target.
+	ErrEmptyTarget = errors.New("invalid URL: empty target")
+	// ErrTargetContainsWhitespace identifies a URL target with whitespace.
+	ErrTargetContainsWhitespace = errors.New("invalid URL: contains whitespace")
+	// ErrTargetLeadingSlash identifies an ambiguous leading slash.
+	ErrTargetLeadingSlash = errors.New("invalid URL: leading slash")
+	// ErrTargetInvalidSchemeFormat identifies a malformed scheme prefix.
+	ErrTargetInvalidSchemeFormat = errors.New("invalid URL: invalid scheme format")
+	// ErrInvalidURLFormat identifies a URL that cannot be parsed.
+	ErrInvalidURLFormat = errors.New("invalid URL format")
+)
+
 // ParseTarget validates raw target string and returns parsed URL with non-empty host and valid scheme and port.
 func ParseTarget(target string) (*url.URL, error) {
 	err := checkTargetRaw(target)
@@ -26,11 +39,11 @@ func ParseTarget(target string) (*url.URL, error) {
 // checkTargetRawBasic rejects empty targets and whitespace before parsing.
 func checkTargetRawBasic(target string) error {
 	if target == "" {
-		return errors.New("invalid URL: empty target")
+		return ErrEmptyTarget
 	}
 
 	if strings.ContainsAny(target, " \t\r\n") {
-		return errors.New("invalid URL: contains whitespace")
+		return ErrTargetContainsWhitespace
 	}
 
 	return nil
@@ -44,11 +57,11 @@ func hasLeadingSlash(target string) bool {
 // checkTargetRawPrefixes rejects malformed scheme and path prefixes.
 func checkTargetRawPrefixes(target string) error {
 	if hasLeadingSlash(target) {
-		return errors.New("invalid URL: leading slash")
+		return ErrTargetLeadingSlash
 	}
 
 	if urlutil.HasSchemeSingleSlash(target) {
-		return errors.New("invalid URL: invalid scheme format")
+		return ErrTargetInvalidSchemeFormat
 	}
 
 	return nil
@@ -79,7 +92,7 @@ func parseRawURL(target string) (*url.URL, error) {
 
 	u, err := url.Parse(raw)
 	if err != nil {
-		return nil, errors.New("invalid URL format")
+		return nil, ErrInvalidURLFormat
 	}
 
 	return u, nil

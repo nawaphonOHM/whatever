@@ -15,6 +15,21 @@ const (
 	maxPort = 65535
 )
 
+var (
+	// ErrUnsupportedURLScheme identifies a scheme outside the HTTP and HTTPS set.
+	ErrUnsupportedURLScheme = errors.New("unsupported URL scheme")
+	// ErrInvalidPortNotNumeric identifies a nonnumeric port component.
+	ErrInvalidPortNotNumeric = errors.New("invalid port in URL: must be numeric")
+	// ErrPortOutOfRange identifies a port outside the valid range.
+	ErrPortOutOfRange = errors.New("invalid port in URL")
+	// ErrInvalidHostFormat identifies an ambiguous or malformed URL host.
+	ErrInvalidHostFormat = errors.New("invalid URL: invalid host")
+	// ErrMissingHost identifies a URL without a hostname.
+	ErrMissingHost = errors.New("invalid URL: missing host")
+	// ErrInvalidPathCredentials identifies credentials hidden in a URL path.
+	ErrInvalidPathCredentials = errors.New("invalid URL: invalid path credentials")
+)
+
 // validateTargetScheme permits HTTP and HTTPS endpoint schemes.
 func validateTargetScheme(scheme string) error {
 	lower := strings.ToLower(scheme)
@@ -22,7 +37,7 @@ func validateTargetScheme(scheme string) error {
 		return nil
 	}
 
-	return fmt.Errorf("unsupported URL scheme %q: only http and https are supported", scheme)
+	return fmt.Errorf("%w %q: only http and https are supported", ErrUnsupportedURLScheme, scheme)
 }
 
 // isPortOutOfRange reports whether p is outside the TCP port range.
@@ -32,11 +47,11 @@ func isPortOutOfRange(p int) bool { return p < minPort || p > maxPort }
 func parsePortNumber(portStr string) error {
 	p, err := strconv.Atoi(portStr)
 	if err != nil {
-		return errors.New("invalid port in URL: must be numeric")
+		return ErrInvalidPortNotNumeric
 	}
 
 	if isPortOutOfRange(p) {
-		return fmt.Errorf("invalid port in URL %d: must be between %d and %d", p, minPort, maxPort)
+		return fmt.Errorf("%w %d: must be between %d and %d", ErrPortOutOfRange, p, minPort, maxPort)
 	}
 
 	return nil
@@ -80,7 +95,7 @@ func isInvalidHostFormat(u *url.URL) bool {
 // checkHostFormat rejects opaque URLs and ambiguous hosts.
 func checkHostFormat(u *url.URL) error {
 	if u.Opaque != "" || isInvalidHostFormat(u) {
-		return errors.New("invalid URL: invalid host")
+		return ErrInvalidHostFormat
 	}
 
 	return nil
@@ -89,7 +104,7 @@ func checkHostFormat(u *url.URL) error {
 // validateTargetHost requires a hostname and a well-formed authority.
 func validateTargetHost(u *url.URL) error {
 	if u.Hostname() == "" {
-		return errors.New("invalid URL: missing host")
+		return ErrMissingHost
 	}
 
 	return checkHostFormat(u)
@@ -100,7 +115,7 @@ func validateTargetPath(path string) error {
 	// A literal @ is valid in a path; reject the nested scheme://userinfo@host
 	// shape, where parsing can otherwise hide credentials outside the authority.
 	if strings.Contains(path, "@") && strings.Contains(path, "://") {
-		return errors.New("invalid URL: invalid path credentials")
+		return ErrInvalidPathCredentials
 	}
 
 	return nil
