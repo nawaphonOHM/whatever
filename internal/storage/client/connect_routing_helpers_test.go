@@ -37,7 +37,7 @@ func buildRoutingOptions(
 	t.Helper()
 	options, err := client.BuildS3Options(cfg, provider, nil)
 	require.NoError(t, err)
-	return options
+	return &options
 }
 
 func captureRequest(dst *capturedRequest) func(*http.Request) (*http.Response, error) {
