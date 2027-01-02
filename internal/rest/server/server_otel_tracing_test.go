@@ -61,11 +61,11 @@ func verifyCorrelatedLog(t *testing.T, data []byte, span sdktrace.ReadOnlySpan) 
 func executeTracedRequest(t *testing.T, srv *Server) {
 	t.Helper()
 	req := httptest.NewRequest(http.MethodGet, "/api/v1/items/42", nil)
-	req.Header.Set("traceparent", otelTraceParent)
+	req.Header.Set("Traceparent", otelTraceParent)
 	w := httptest.NewRecorder()
 	srv.Engine.ServeHTTP(w, req)
 	assert.Equal(t, http.StatusOK, w.Code)
-	assert.Contains(t, w.Header().Get("traceparent"), otelTestTraceID)
+	assert.Contains(t, w.Header().Get("Traceparent"), otelTestTraceID)
 }
 
 // assertRecordedSpan validates span identifiers, route name, and attributes.
