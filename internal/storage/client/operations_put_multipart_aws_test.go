@@ -14,8 +14,8 @@ import (
 
 const (
 	headerETag          = "ETag"
-	headerChecksumCRC32 = "x-amz-checksum-crc32"
-	headerChecksumAlgo  = "x-amz-checksum-algorithm"
+	headerChecksumCRC32 = "X-Amz-Checksum-Crc32"
+	headerChecksumAlgo  = "X-Amz-Checksum-Algorithm"
 	crcPart1            = "crc32-part-1"
 	crcPart2            = "crc32-part-2"
 )

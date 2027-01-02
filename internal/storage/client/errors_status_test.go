@@ -2,6 +2,7 @@ package client_test
 
 import (
 	"errors"
+	"io"
 	"net/http"
 	"testing"
 
@@ -18,6 +19,12 @@ var (
 	errDenied = contracts.ErrAccessDenied
 )
 
+const (
+	storageErrNoSuchKey    = "NoSuchKey"
+	storageErrNoSuchBucket = "NoSuchBucket"
+	storageErrAccessDenied = "AccessDenied"
+)
+
 func newStatusClient(responseErr error) *client.Client {
 	httpClient := newMockHTTPClient(func(*http.Request) (*http.Response, error) {
 		return nil, responseErr
@@ -28,8 +35,15 @@ func newStatusClient(responseErr error) *client.Client {
 	})
 }
 
-func newHeadStatusClient(responder func(recordedRequest) *http.Response) *client.Client {
-	rec := &recorder{respond: responder}
+func newHeadStatusClient(
+	responder func(recordedRequest) *http.Response,
+	responses *[]*http.Response,
+) *client.Client {
+	rec := &recorder{respond: func(request recordedRequest) *http.Response {
+		response := responder(request)
+		*responses = append(*responses, response)
+		return response
+	}}
 	return client.NewClient(client.ClientParams{
 		Raw:           buildRawClientForTest(rec.httpClient()),
 		DefaultBucket: "my-bucket",
@@ -63,13 +77,48 @@ func TestErrorMapping_ObjectVersusBucketVersusAccess(t *testing.T) {
 		want        error
 		name        string
 	}{
-		{responseErr: dummySmithyError{code: "NoSuchKey"}, call: callGet, want: errObject, name: "get no such key"},
-		{responseErr: dummySmithyError{code: "NoSuchBucket"}, call: callGet, want: errBucket, name: "get no such bucket"},
-		{responseErr: dummySmithyError{code: "AccessDenied"}, call: callGet, want: errDenied, name: "get access denied"},
-		{responseErr: dummySmithyError{code: "AccessDenied"}, call: callDelete, want: errDenied, name: "delete denied"},
-		{responseErr: dummySmithyError{code: "NoSuchBucket"}, call: callDelete, want: errBucket, name: "delete bucket"},
-		{responseErr: dummySmithyError{code: "NoSuchBucket"}, call: callList, want: errBucket, name: "list bucket"},
-		{responseErr: dummySmithyError{code: "AccessDenied"}, call: callList, want: errDenied, name: "list denied"},
+		{
+			responseErr: dummySmithyError{code: storageErrNoSuchKey},
+			call:        callGet,
+			want:        errObject,
+			name:        "get no such key",
+		},
+		{
+			responseErr: dummySmithyError{code: storageErrNoSuchBucket},
+			call:        callGet,
+			want:        errBucket,
+			name:        "get no such bucket",
+		},
+		{
+			responseErr: dummySmithyError{code: storageErrAccessDenied},
+			call:        callGet,
+			want:        errDenied,
+			name:        "get access denied",
+		},
+		{
+			responseErr: dummySmithyError{code: storageErrAccessDenied},
+			call:        callDelete,
+			want:        errDenied,
+			name:        "delete denied",
+		},
+		{
+			responseErr: dummySmithyError{code: storageErrNoSuchBucket},
+			call:        callDelete,
+			want:        errBucket,
+			name:        "delete bucket",
+		},
+		{
+			responseErr: dummySmithyError{code: storageErrNoSuchBucket},
+			call:        callList,
+			want:        errBucket,
+			name:        "list bucket",
+		},
+		{
+			responseErr: dummySmithyError{code: storageErrAccessDenied},
+			call:        callList,
+			want:        errDenied,
+			name:        "list denied",
+		},
 		{respond: headRoute(http.StatusNotFound, http.StatusOK), call: callHead, want: errObject, name: "head object"},
 		{respond: headRoute(http.StatusNotFound, http.StatusNotFound), call: callHead, want: errBucket, name: "head bucket"},
 		{respond: headRoute(http.StatusNotFound, http.StatusForbidden), call: callHead, want: errObject, name: "head 404 then 403"},
@@ -80,13 +129,19 @@ func TestErrorMapping_ObjectVersusBucketVersusAccess(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
+			var responses []*http.Response
 			var statusClient *client.Client
 			if tc.respond != nil {
-				statusClient = newHeadStatusClient(tc.respond)
+				statusClient = newHeadStatusClient(tc.respond, &responses)
 			} else {
 				statusClient = newStatusClient(tc.responseErr)
 			}
 			err := tc.call(t.Context(), statusClient)
+			for _, response := range responses {
+				_, readErr := io.Copy(io.Discard, response.Body)
+				closeErr := response.Body.Close()
+				require.NoError(t, errors.Join(readErr, closeErr))
+			}
 			require.ErrorIs(t, err, tc.want)
 			assertNotOtherSentinels(t, err, tc.want)
 		})
@@ -104,9 +159,14 @@ func assertNotOtherSentinels(t *testing.T, err, want error) {
 
 func TestExists_FalseOnlyWhenObjectIsMissing(t *testing.T) {
 	t.Parallel()
-
-	statusClient := newHeadStatusClient(headRoute(http.StatusNotFound, http.StatusOK))
+	var responses []*http.Response
+	statusClient := newHeadStatusClient(headRoute(http.StatusNotFound, http.StatusOK), &responses)
 	exists, err := statusClient.Exists(t.Context(), "", testObjectKey)
+	for _, response := range responses {
+		_, readErr := io.Copy(io.Discard, response.Body)
+		closeErr := response.Body.Close()
+		require.NoError(t, errors.Join(readErr, closeErr))
+	}
 	require.NoError(t, err)
 	assert.False(t, exists)
 }

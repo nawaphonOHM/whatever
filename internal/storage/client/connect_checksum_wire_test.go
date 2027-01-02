@@ -15,10 +15,10 @@ func assertNoChecksumHeaders(t *testing.T, req recordedRequest) {
 	t.Helper()
 	assert.Empty(t, req.Header.Get("X-Amz-Sdk-Checksum-Algorithm"))
 	assert.Empty(t, req.Header.Get("X-Amz-Trailer"))
-	assert.Empty(t, req.Header.Get("x-amz-checksum-crc32"))
-	assert.Empty(t, req.Header.Get("x-amz-checksum-crc32c"))
-	assert.Empty(t, req.Header.Get("x-amz-checksum-sha1"))
-	assert.Empty(t, req.Header.Get("x-amz-checksum-sha256"))
+	assert.Empty(t, req.Header.Get("X-Amz-Checksum-Crc32"))
+	assert.Empty(t, req.Header.Get("X-Amz-Checksum-Crc32c"))
+	assert.Empty(t, req.Header.Get("X-Amz-Checksum-Sha1"))
+	assert.Empty(t, req.Header.Get("X-Amz-Checksum-Sha256"))
 	assert.NotContains(t, req.Header.Get("Content-Encoding"), "aws-chunked")
 	assert.NotContains(t, req.Header.Get("X-Amz-Content-Sha256"), "TRAILER")
 	assert.Empty(t, req.Header.Get("X-Amz-Decoded-Content-Length"))
@@ -69,6 +69,6 @@ func TestPutObject_AWS_WireAddsChecksumTrailerContrast(t *testing.T) {
 	cfg.Region = "us-east-1"
 	req := executePut(t, cfg)
 	assert.Contains(t, req.Header.Get("Content-Encoding"), "aws-chunked")
-	assert.Equal(t, "x-amz-checksum-crc32", req.Header.Get("x-amz-trailer"))
+	assert.Equal(t, "x-amz-checksum-crc32", req.Header.Get("X-Amz-Trailer"))
 	assert.Equal(t, "STREAMING-UNSIGNED-PAYLOAD-TRAILER", req.Header.Get("X-Amz-Content-Sha256"))
 }
