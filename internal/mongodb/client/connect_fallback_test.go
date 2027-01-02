@@ -18,6 +18,13 @@ const (
 	testMockPort = 59999
 )
 
+var (
+	// ErrTestTLS simulates a TLS-related connection failure.
+	errTestTLS = errors.New(testErrMsgTLS)
+	// ErrTestNonTLS simulates a non-TLS connection failure.
+	errTestNonTLS = errors.New(testErrMsgNonTLS)
+)
+
 // TestConnect_TLSFallback_Success tests fallback to TLS when initial connect fails with TLS error.
 func TestConnect_TLSFallback_Success(t *testing.T) {
 	var attempts int
@@ -25,7 +32,7 @@ func TestConnect_TLSFallback_Success(t *testing.T) {
 	cleanup := setupMockPing(func(context.Context, *mongo.Client) error {
 		attempts++
 		if attempts == 1 {
-			return errors.New(testErrMsgTLS)
+			return errTestTLS
 		}
 
 		return nil
@@ -45,7 +52,7 @@ func TestConnect_TLSFallback_RetryFails(t *testing.T) {
 
 	cleanupPing := setupMockPing(func(context.Context, *mongo.Client) error {
 		attempts++
-		return errors.New(testErrMsgTLS)
+		return errTestTLS
 	})
 
 	defer cleanupPing()
@@ -66,7 +73,7 @@ func TestConnect_NonTLSError_NoRetry(t *testing.T) {
 
 	cleanupPing := setupMockPing(func(context.Context, *mongo.Client) error {
 		attempts++
-		return errors.New(testErrMsgNonTLS)
+		return errTestNonTLS
 	})
 
 	defer cleanupPing()

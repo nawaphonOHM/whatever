@@ -10,6 +10,13 @@ import (
 	"go.mongodb.org/mongo-driver/v2/mongo"
 )
 
+var (
+	// ErrFirestorePingFailure simulates a failed Firestore ping.
+	errFirestorePingFailure = errors.New("simulated firestore ping failed")
+	// ErrFirestoreProbeFailure simulates a failed Firestore probe.
+	errFirestoreProbeFailure = errors.New("simulated firestore probe failed")
+)
+
 // TestConnect_Firestore_Success tests successful connection initialization targeting Firestore.
 func TestConnect_Firestore_Success(t *testing.T) {
 	setupConnectFirestoreEnv(t)
@@ -34,7 +41,7 @@ func TestConnect_Firestore_PingFailure(t *testing.T) {
 
 	defer cleanupExit()
 
-	cleanup := setupMockFirestoreFail(errors.New("simulated firestore ping failed"), nil)
+	cleanup := setupMockFirestoreFail(errFirestorePingFailure, nil)
 	defer cleanup()
 
 	client, err := Connect(t.Context())
@@ -52,7 +59,7 @@ func TestConnect_Firestore_ProbeFailure(t *testing.T) {
 
 	defer cleanupExit()
 
-	cleanup := setupMockFirestoreFail(nil, errors.New("simulated firestore probe failed"))
+	cleanup := setupMockFirestoreFail(nil, errFirestoreProbeFailure)
 	defer cleanup()
 
 	client, err := Connect(t.Context())
