@@ -9,6 +9,18 @@ import (
 var (
 	// ErrBucketNameInvalidCharacters identifies forbidden bucket-name characters.
 	ErrBucketNameInvalidCharacters = errors.New("bucket name contains invalid characters")
+	// ErrBucketNameLength identifies a bucket name outside the supported length range.
+	ErrBucketNameLength = errors.New("bucket name length must be between")
+	// ErrStorageBucketEmpty identifies an empty bucket name.
+	ErrStorageBucketEmpty = errors.New("storage bucket cannot be empty")
+	// ErrStorageSecretAccessKeyMissing identifies a missing secret access key.
+	ErrStorageSecretAccessKeyMissing = errors.New(
+		"storage secret access key cannot be empty when access key id is provided",
+	)
+	// ErrStorageAccessKeyIDMissing identifies a missing access key ID.
+	ErrStorageAccessKeyIDMissing = errors.New(
+		"storage access key id cannot be empty when secret access key is provided",
+	)
 )
 
 // validateBucketNameChars verifies bucket name does not contain forbidden characters.
@@ -24,7 +36,8 @@ func validateBucketNameChars(bucket string) error {
 func validateBucketLength(bucket string) error {
 	if len(bucket) < MinBucketLength || len(bucket) > MaxBucketLength {
 		return fmt.Errorf(
-			"bucket name length must be between %d and %d characters: %q",
+			"%w %d and %d characters: %q",
+			ErrBucketNameLength,
 			MinBucketLength,
 			MaxBucketLength,
 			bucket,
@@ -37,7 +50,7 @@ func validateBucketLength(bucket string) error {
 // validateBucket checks bucket name presence, length, and valid characters.
 func (c *Config) validateBucket() error {
 	if c.Bucket == "" {
-		return errors.New("storage bucket cannot be empty")
+		return ErrStorageBucketEmpty
 	}
 
 	err := validateBucketLength(c.Bucket)
@@ -51,10 +64,10 @@ func (c *Config) validateBucket() error {
 // credentialMismatchError generates an error when only one credential field is set.
 func (c *Config) credentialMismatchError() error {
 	if c.AccessKeyID != "" {
-		return errors.New("storage secret access key cannot be empty when access key id is provided")
+		return ErrStorageSecretAccessKeyMissing
 	}
 
-	return errors.New("storage access key id cannot be empty when secret access key is provided")
+	return ErrStorageAccessKeyIDMissing
 }
 
 // validateCredentials checks that AccessKeyID and SecretAccessKey are provided as a consistent pair.
