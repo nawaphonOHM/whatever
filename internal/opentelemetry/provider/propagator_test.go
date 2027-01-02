@@ -56,7 +56,7 @@ func TestRegisterPropagators_InjectAndExtract(t *testing.T) {
 	ctx, traceID, spanID := createTestSpanContext(t)
 	header := make(http.Header)
 	globalProp.Inject(ctx, propagation.HeaderCarrier(header))
-	assert.NotEmpty(t, header.Get("traceparent"))
+	assert.NotEmpty(t, header.Get("Traceparent"))
 
 	extractedCtx := globalProp.Extract(context.Background(), propagation.HeaderCarrier(header))
 	assertSpanContextMatches(t, extractedCtx, traceID, spanID)
