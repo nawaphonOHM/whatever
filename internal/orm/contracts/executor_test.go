@@ -9,7 +9,7 @@ import (
 type (
 	// testTransactor verifies the executor exposes transaction execution.
 	testTransactor interface {
-		InTx(ctx context.Context, fn func(context.Context) error) error
+		InTx(context.Context, func(context.Context) error) error
 	}
 )
 
