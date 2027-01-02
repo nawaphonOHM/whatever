@@ -51,7 +51,8 @@ func validateCORSJSON(path string, jsonData []byte) error {
 func checkTrailingJSON(path string, dec *json.Decoder) error {
 	var extra any
 
-	if err := dec.Decode(&extra); !errors.Is(err, io.EOF) {
+	err := dec.Decode(&extra)
+	if !errors.Is(err, io.EOF) {
 		return fmt.Errorf("%w in %q", ErrMultipleJSONValues, path)
 	}
 
@@ -64,7 +65,8 @@ func decodeJSONDoc(path string, data []byte) error {
 
 	var doc any
 
-	if err := dec.Decode(&doc); err != nil {
+	err := dec.Decode(&doc)
+	if err != nil {
 		return fmt.Errorf("failed to parse JSON CORS configuration %q: %w", path, err)
 	}
 
@@ -73,13 +75,15 @@ func decodeJSONDoc(path string, data []byte) error {
 
 // unmarshalJSONCFG validates the document before decoding the CORS settings.
 func unmarshalJSONCFG(path string, data []byte) (*CORSFileConfig, error) {
-	if err := validateCORSJSON(path, data); err != nil {
+	err := validateCORSJSON(path, data)
+	if err != nil {
 		return nil, err
 	}
 
 	var fileCfg CORSFileConfig
 
-	if err := json.Unmarshal(data, &fileCfg); err != nil {
+	err = json.Unmarshal(data, &fileCfg)
+	if err != nil {
 		return nil, fmt.Errorf("failed to unmarshal JSON CORS configuration %q: %w", path, err)
 	}
 
@@ -88,7 +92,8 @@ func unmarshalJSONCFG(path string, data []byte) (*CORSFileConfig, error) {
 
 // parseJSONCORS validates syntax and schema and returns the decoded settings.
 func parseJSONCORS(path string, data []byte) ([]byte, *CORSFileConfig, error) {
-	if err := decodeJSONDoc(path, data); err != nil {
+	err := decodeJSONDoc(path, data)
+	if err != nil {
 		return nil, nil, err
 	}
 

@@ -12,7 +12,8 @@ func applyTrustedProxies(engine *gin.Engine, proxies []string) error {
 		return nil
 	}
 
-	if err := engine.SetTrustedProxies(proxies); err != nil {
+	err := engine.SetTrustedProxies(proxies)
+	if err != nil {
 		return fmt.Errorf("failed to set trusted proxies: %w", err)
 	}
 
@@ -41,7 +42,8 @@ func applyHTTPOptions(engine *gin.Engine, h HTTPFields) {
 
 // applyServerOptions applies configured proxy, HTTP, and resource options to engine.
 func applyServerOptions(engine *gin.Engine, c *Config) error {
-	if err := applyProxyOptions(engine, c.ProxyFields); err != nil {
+	err := applyProxyOptions(engine, c.ProxyFields)
+	if err != nil {
 		return err
 	}
 

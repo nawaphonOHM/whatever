@@ -66,7 +66,8 @@ func wrapMiddleware(mw contracts.Middleware) gin.HandlerFunc {
 			return nil
 		})
 
-		if err := decorated(reqCtx); err != nil {
+		err := decorated(reqCtx)
+		if err != nil {
 			logExecutionFailure(reqCtx, msgMiddlewareFailed, err)
 		}
 	}
@@ -100,7 +101,8 @@ func invokeHandler(ginCtx *gin.Context, h contracts.Handler) {
 		return nil
 	})
 
-	if err := decorated(reqCtx); err != nil {
+	err := decorated(reqCtx)
+	if err != nil {
 		logExecutionFailure(reqCtx, msgHandlerFailed, err)
 	}
 

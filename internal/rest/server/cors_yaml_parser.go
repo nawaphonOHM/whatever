@@ -23,7 +23,8 @@ var (
 func checkTrailingContent(path string, dec *yaml.Decoder) error {
 	var extra any
 
-	if err := dec.Decode(&extra); !errors.Is(err, io.EOF) {
+	err := dec.Decode(&extra)
+	if !errors.Is(err, io.EOF) {
 		return fmt.Errorf("%w in %q", ErrMultipleYAMLDocuments, path)
 	}
 
@@ -34,7 +35,8 @@ func checkTrailingContent(path string, dec *yaml.Decoder) error {
 func unmarshalYAMLCFG(path string, data []byte) (*CORSFileConfig, error) {
 	var fileCfg CORSFileConfig
 
-	if err := yaml.UnmarshalWithOptions(data, &fileCfg); err != nil {
+	err := yaml.UnmarshalWithOptions(data, &fileCfg)
+	if err != nil {
 		return nil, fmt.Errorf("failed to unmarshal YAML CORS configuration %q: %w", path, err)
 	}
 
@@ -47,11 +49,13 @@ func decodeYAMLCORS(path string, data []byte) (any, error) {
 
 	var doc any
 
-	if err := dec.Decode(&doc); err != nil {
+	err := dec.Decode(&doc)
+	if err != nil {
 		return nil, fmt.Errorf("failed to parse YAML CORS configuration %q: %w", path, err)
 	}
 
-	if err := checkTrailingContent(path, dec); err != nil {
+	err = checkTrailingContent(path, dec)
+	if err != nil {
 		return nil, err
 	}
 

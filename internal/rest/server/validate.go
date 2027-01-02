@@ -40,7 +40,8 @@ func (s *registrationScan) appendRoute(
 	api *contracts.ExportableAPI,
 	apiIdx int,
 ) error {
-	if err := validateAPIEntry(api, apiIdx, reg.Prefix); err != nil {
+	err := validateAPIEntry(api, apiIdx, reg.Prefix)
+	if err != nil {
 		return err
 	}
 
@@ -73,7 +74,8 @@ func requireRegistration(
 // scanAPIs validates every API entry in a registration group.
 func (s *registrationScan) scanAPIs(reg *contracts.RRestAPIRegistration) error {
 	for apiIdx, api := range reg.Apis {
-		if err := s.appendRoute(reg, api, apiIdx); err != nil {
+		err := s.appendRoute(reg, api, apiIdx)
+		if err != nil {
 			return err
 		}
 	}
@@ -86,11 +88,13 @@ func (s *registrationScan) scanRegistration(
 	reg *contracts.RRestAPIRegistration,
 	regIdx int,
 ) error {
-	if err := requireRegistration(reg, regIdx); err != nil {
+	err := requireRegistration(reg, regIdx)
+	if err != nil {
 		return err
 	}
 
-	if err := s.checkAPIGroup(reg, regIdx); err != nil {
+	err = s.checkAPIGroup(reg, regIdx)
+	if err != nil {
 		return err
 	}
 
@@ -106,7 +110,8 @@ func validateRegistrationsWithResult(
 		out:  make([]*validatedRoute, 0),
 	}
 	for regIdx, reg := range registrations {
-		if err := scan.scanRegistration(reg, regIdx); err != nil {
+		err := scan.scanRegistration(reg, regIdx)
+		if err != nil {
 			return nil, err
 		}
 	}

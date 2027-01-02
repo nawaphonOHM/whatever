@@ -94,7 +94,8 @@ func cancelAndWait(t *testing.T, cancel context.CancelFunc, errCh <-chan error) 
 func closeRespBody(t *testing.T, resp *http.Response) {
 	t.Helper()
 
-	if _, copyErr := io.Copy(io.Discard, resp.Body); copyErr != nil {
+	_, copyErr := io.Copy(io.Discard, resp.Body)
+	if copyErr != nil {
 		t.Logf("failed to discard body: %v", copyErr)
 	}
 

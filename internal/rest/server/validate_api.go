@@ -41,7 +41,8 @@ func checkAPINonNil(api *contracts.ExportableAPI, apiIdx int, prefix contracts.P
 
 // validateAPIEntry checks a single exportable API entry.
 func validateAPIEntry(api *contracts.ExportableAPI, apiIdx int, prefix contracts.Pathz) error {
-	if err := checkAPINonNil(api, apiIdx, prefix); err != nil {
+	err := checkAPINonNil(api, apiIdx, prefix)
+	if err != nil {
 		return err
 	}
 
@@ -70,12 +71,16 @@ func buildValidatedRoute(
 ) (*validatedRoute, error) {
 	fullPath := CalculateFullPath(reg.Group, reg.Version, reg.Prefix, api.Path)
 	methodStr := api.Method.GetName()
-	if err := checkReservedPath(methodStr, fullPath); err != nil {
+
+	err := checkReservedPath(methodStr, fullPath)
+	if err != nil {
 		return nil, err
 	}
 
 	key := routeKey(methodStr, fullPath)
-	if err := checkDuplicate(seen, key); err != nil {
+
+	err = checkDuplicate(seen, key)
+	if err != nil {
 		return nil, err
 	}
 

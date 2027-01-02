@@ -109,7 +109,8 @@ func adaptProperties(doc map[string]any) {
 func adaptCORSSchema(raw []byte) ([]byte, error) {
 	var doc map[string]any
 
-	if err := json.Unmarshal(raw, &doc); err != nil {
+	err := json.Unmarshal(raw, &doc)
+	if err != nil {
 		return nil, err
 	}
 

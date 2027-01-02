@@ -34,7 +34,8 @@ func gracefulShutdown(ctx context.Context, s *Server) error {
 	)
 	defer cancel()
 
-	if err := s.httpServer.Shutdown(shutdownCtx); err != nil {
+	err := s.httpServer.Shutdown(shutdownCtx)
+	if err != nil {
 		logging.ErrorContext(ctx, "REST server graceful shutdown failed", "error", err)
 
 		return fmt.Errorf("graceful shutdown failed: %w", err)
@@ -100,7 +101,9 @@ func (s *Server) Start(ctx context.Context) error {
 	)
 
 	errChan := listenAndServeAsync(s)
-	if err := waitForServerExit(notifyCtx, errChan, s); err != nil {
+
+	err := waitForServerExit(notifyCtx, errChan, s)
+	if err != nil {
 		return err
 	}
 
