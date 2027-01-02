@@ -2,6 +2,8 @@ package server
 
 import (
 	"context"
+	"errors"
+	"io"
 	"net/http"
 	"testing"
 	"time"
@@ -47,7 +49,9 @@ func triggerSlowRequest(ctx context.Context, port int) error {
 	if err != nil {
 		return err
 	}
-	return resp.Body.Close()
+	_, readErr := io.Copy(io.Discard, resp.Body)
+	closeErr := resp.Body.Close()
+	return errors.Join(readErr, closeErr)
 }
 
 func waitForStarted(t *testing.T, started <-chan struct{}) {
