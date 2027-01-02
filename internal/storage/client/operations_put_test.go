@@ -47,7 +47,7 @@ func TestClient_PutObject_Success(t *testing.T) {
 		assert.Equal(t, http.MethodPut, req.Method)
 		assert.Contains(t, req.URL.Path, "test-key.txt")
 		assert.Equal(t, "text/plain", req.Header.Get("Content-Type"))
-		assert.Equal(t, "custom-value", req.Header.Get("x-amz-meta-custom-meta"))
+		assert.Equal(t, "custom-value", req.Header.Get("X-Amz-Meta-Custom-Meta"))
 
 		return newHTTPResponse(http.StatusOK, "", map[string]string{
 			"ETag":             `"test-etag-123"`,

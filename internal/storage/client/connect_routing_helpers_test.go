@@ -2,7 +2,6 @@ package client_test
 
 import (
 	"errors"
-	"io"
 	"net/http"
 	"testing"
 
@@ -21,15 +20,13 @@ type capturedRequest struct {
 	Auth   string
 }
 
-func captureRequest(dst *capturedRequest, responseOut **http.Response) func(*http.Request) (*http.Response, error) {
+func captureRequest(dst *capturedRequest, captureErr error) func(*http.Request) (*http.Response, error) {
 	return func(req *http.Request) (*http.Response, error) {
 		dst.Host = req.URL.Host
 		dst.Path = req.URL.Path
 		dst.Scheme = req.URL.Scheme
 		dst.Auth = req.Header.Get("Authorization")
-		response := newHTTPResponse(http.StatusOK, "", nil)
-		*responseOut = response
-		return response, nil
+		return nil, captureErr
 	}
 }
 
@@ -43,8 +40,8 @@ func testConfigWithKeys() *config.Config {
 
 func headWithConfig(t *testing.T, cfg *config.Config, got *capturedRequest) *client.Client {
 	t.Helper()
-	var response *http.Response
-	httpClient := newMockHTTPClient(captureRequest(got, &response))
+	captureErr := errors.New("request captured")
+	httpClient := newMockHTTPClient(captureRequest(got, captureErr))
 	c, err := client.ConnectWithConfig(
 		t.Context(),
 		cfg,
@@ -53,12 +50,7 @@ func headWithConfig(t *testing.T, cfg *config.Config, got *capturedRequest) *cli
 	)
 	require.NoError(t, err)
 	_, err = c.HeadObject(t.Context(), contracts.HeadObjectInput{Key: testObjectKey})
-	if response != nil {
-		_, readErr := io.Copy(io.Discard, response.Body)
-		closeErr := response.Body.Close()
-		err = errors.Join(err, readErr, closeErr)
-	}
-	require.NoError(t, err)
+	require.ErrorIs(t, err, captureErr)
 	return c
 }
 

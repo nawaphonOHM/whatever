@@ -35,13 +35,15 @@ func newStatusClient(responseErr error) *client.Client {
 	})
 }
 
-func newHeadStatusClient(
-	responder func(recordedRequest) *http.Response,
-	responses *[]*http.Response,
-) *client.Client {
+func newHeadStatusClient(responder func(recordedRequest) *http.Response) *client.Client {
 	rec := &recorder{respond: func(request recordedRequest) *http.Response {
 		response := responder(request)
-		*responses = append(*responses, response)
+		if _, err := io.Copy(io.Discard, response.Body); err != nil {
+			panic(err)
+		}
+		if err := response.Body.Close(); err != nil {
+			panic(err)
+		}
 		return response
 	}}
 	return client.NewClient(client.ClientParams{
@@ -129,19 +131,13 @@ func TestErrorMapping_ObjectVersusBucketVersusAccess(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			var responses []*http.Response
 			var statusClient *client.Client
 			if tc.respond != nil {
-				statusClient = newHeadStatusClient(tc.respond, &responses)
+				statusClient = newHeadStatusClient(tc.respond)
 			} else {
 				statusClient = newStatusClient(tc.responseErr)
 			}
 			err := tc.call(t.Context(), statusClient)
-			for _, response := range responses {
-				_, readErr := io.Copy(io.Discard, response.Body)
-				closeErr := response.Body.Close()
-				require.NoError(t, errors.Join(readErr, closeErr))
-			}
 			require.ErrorIs(t, err, tc.want)
 			assertNotOtherSentinels(t, err, tc.want)
 		})
@@ -159,14 +155,8 @@ func assertNotOtherSentinels(t *testing.T, err, want error) {
 
 func TestExists_FalseOnlyWhenObjectIsMissing(t *testing.T) {
 	t.Parallel()
-	var responses []*http.Response
-	statusClient := newHeadStatusClient(headRoute(http.StatusNotFound, http.StatusOK), &responses)
+	statusClient := newHeadStatusClient(headRoute(http.StatusNotFound, http.StatusOK))
 	exists, err := statusClient.Exists(t.Context(), "", testObjectKey)
-	for _, response := range responses {
-		_, readErr := io.Copy(io.Discard, response.Body)
-		closeErr := response.Body.Close()
-		require.NoError(t, errors.Join(readErr, closeErr))
-	}
 	require.NoError(t, err)
 	assert.False(t, exists)
 }
