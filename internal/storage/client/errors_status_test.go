@@ -28,6 +28,13 @@ func newStatusClient(responseErr error) *client.Client {
 	})
 }
 
+func xmlError(status int, code string) func(recordedRequest) *http.Response {
+	return func(recordedRequest) *http.Response {
+		body := "<Error><Code>" + code + "</Code><Message>m</Message></Error>"
+		return newHTTPResponse(status, body, nil)
+	}
+}
+
 func TestErrorMapping_ObjectVersusBucketVersusAccess(t *testing.T) {
 	t.Parallel()
 
