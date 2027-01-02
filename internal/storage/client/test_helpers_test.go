@@ -29,7 +29,7 @@ func newMockHTTPClient(fn func(*http.Request) (*http.Response, error)) *http.Cli
 }
 
 func newHTTPResponse(statusCode int, body string, headers map[string]string) *http.Response {
-	responseBody := http.NoBody
+	var responseBody io.ReadCloser = http.NoBody
 	if body != "" {
 		responseBody = io.NopCloser(bytes.NewBufferString(body))
 	}
