@@ -12,7 +12,7 @@ import (
 )
 
 type bindingPayload struct {
-	Name string `json:"name" form:"name" uri:"name" header:"X-Name"`
+	Name string `json:"name" form:"name" header:"X-Name" uri:"name"`
 	Age  int    `json:"age" form:"age" uri:"age"`
 }
 

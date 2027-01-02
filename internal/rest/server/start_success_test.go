@@ -2,7 +2,6 @@ package server
 
 import (
 	"encoding/json"
-	"fmt"
 	"io"
 	"net/http"
 	"syscall"
@@ -64,7 +63,9 @@ func closeRespBody(t *testing.T, resp *http.Response) {
 // assertStatusOK performs GET and asserts status OK.
 func assertStatusOK(t *testing.T, url string) {
 	t.Helper()
-	resp, err := http.Get(url)
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, url, nil)
+	require.NoError(t, err)
+	resp, err := http.DefaultClient.Do(req)
 	require.NoError(t, err)
 	defer closeRespBody(t, resp)
 	assert.Equal(t, http.StatusOK, resp.StatusCode)
@@ -76,10 +77,14 @@ func fetchHealth(
 	port int,
 ) testSuccessResponse[health.Status] {
 	t.Helper()
-	url := fmt.Sprintf(
-		"http://%s:%d%s", testHost, port, ReservedHealthPath,
+	req, err := http.NewRequestWithContext(
+		t.Context(),
+		http.MethodGet,
+		serverTestURL(port, ReservedHealthPath),
+		nil,
 	)
-	resp, err := http.Get(url)
+	require.NoError(t, err)
+	resp, err := http.DefaultClient.Do(req)
 	require.NoError(t, err)
 	defer closeRespBody(t, resp)
 	assert.Equal(t, http.StatusOK, resp.StatusCode)
@@ -96,9 +101,7 @@ func TestStartREST_Success(t *testing.T) {
 	errCh := startRESTAsync(pingBlueprint())
 
 	// Act
-	url := fmt.Sprintf(
-		"http://%s:%d/api/v1/ping", testHost, port,
-	)
+	url := serverTestURL(port, "/api/v1/ping")
 	assertStatusOK(t, url)
 
 	// Shutdown via signal

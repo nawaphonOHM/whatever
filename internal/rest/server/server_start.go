@@ -21,13 +21,14 @@ func listenAndServeAsync(s *Server) <-chan error {
 		}
 		close(errChan)
 	}()
+
 	return errChan
 }
 
 // gracefulShutdown shuts down the HTTP server using ShutdownTimeout.
 func gracefulShutdown(ctx context.Context, s *Server) error {
 	shutdownCtx, cancel := context.WithTimeout(
-		context.Background(),
+		context.WithoutCancel(ctx),
 		s.Config.ShutdownTimeout,
 	)
 	defer cancel()
@@ -52,7 +53,7 @@ func handleServeErr(ctx context.Context, err error) error {
 func waitForServerExit(
 	ctx context.Context,
 	errChan <-chan error,
-	s *Server,
+	server *Server,
 ) error {
 	select {
 	case err := <-errChan:
@@ -61,7 +62,7 @@ func waitForServerExit(
 		logging.InfoContext(
 			ctx,
 			"shutting down REST server gracefully",
-			"shutdown_timeout", s.Config.ShutdownTimeout.String(),
+			"shutdown_timeout", server.Config.ShutdownTimeout.String(),
 		)
 		return nil
 	}

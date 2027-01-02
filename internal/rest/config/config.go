@@ -67,10 +67,17 @@ type defaulter interface {
 	SetDefaults()
 }
 
+type environmentParser interface {
+	ParseEnv() error
+}
+
 // parseTarget applies defaults if available and parses environment variables.
 func parseTarget[T any](target *T) error {
 	if d, ok := any(target).(defaulter); ok {
 		d.SetDefaults()
+	}
+	if parser, ok := any(target).(environmentParser); ok {
+		return parser.ParseEnv()
 	}
 	return env.Parse(target)
 }

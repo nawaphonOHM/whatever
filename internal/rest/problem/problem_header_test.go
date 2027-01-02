@@ -34,7 +34,7 @@ func TestPProblemDetails_WithHeader(t *testing.T) {
 		prob := New(http.StatusBadRequest, "BAD_REQ", "Invalid input").
 			WithHeader("X-Error-Code", "1001").
 			WithHeaderInt("X-Error-Num", testProbErrNum).
-			WithHeaderStringer("X-Trace-ID", probTraceID{id: "trace-999"})
+			WithHeaderStringer("X-Trace-Id", probTraceID{id: "trace-999"})
 
 		prob.Write(gc)
 
@@ -42,7 +42,7 @@ func TestPProblemDetails_WithHeader(t *testing.T) {
 		assert.Equal(t, MediaTypeProblemJSON, w.Header().Get("Content-Type"))
 		assert.Equal(t, "1001", w.Header().Get("X-Error-Code"))
 		assert.Equal(t, "1001", w.Header().Get("X-Error-Num"))
-		assert.Equal(t, "trace-999", w.Header().Get("X-Trace-ID"))
+		assert.Equal(t, "trace-999", w.Header().Get("X-Trace-Id"))
 
 		var decoded PProblemDetails
 		require.NoError(t, json.Unmarshal(w.Body.Bytes(), &decoded))
@@ -96,7 +96,7 @@ func TestPProblemDetails_HeaderEdgeCases(t *testing.T) {
 		var typedNil *probTraceID
 		prob := New(http.StatusInternalServerError, "INTERNAL", "server error").
 			WithHeaderStringer("X-Nil", nil).
-			WithHeaderStringer("X-TypedNil", typedNil).
+			WithHeaderStringer("X-Typednil", typedNil).
 			WithHeader("", "ignored-empty-key").
 			WithHeaderInt("", testProbNum500).
 			WithHeader("X-Empty-Val", "").
@@ -105,7 +105,7 @@ func TestPProblemDetails_HeaderEdgeCases(t *testing.T) {
 		prob.Write(gc)
 
 		assert.Empty(t, w.Header().Get("X-Nil"))
-		assert.Empty(t, w.Header().Get("X-TypedNil"))
+		assert.Empty(t, w.Header().Get("X-Typednil"))
 		assert.NotContains(t, w.Header(), "")
 		assert.Contains(t, w.Header(), "X-Empty-Val")
 		assert.Equal(t, "0", w.Header().Get("X-Count"))

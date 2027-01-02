@@ -22,26 +22,31 @@ const (
 	TRACE
 )
 
-var httpMethodNames = map[HTTPMethod]string{
-	GET:     http.MethodGet,
-	HEAD:    http.MethodHead,
-	POST:    http.MethodPost,
-	PUT:     http.MethodPut,
-	PATCH:   http.MethodPatch,
-	DELETE:  http.MethodDelete,
-	OPTIONS: http.MethodOptions,
-	CONNECT: http.MethodConnect,
-	TRACE:   http.MethodTrace,
-}
-
 // GetName returns the standard uppercase HTTP method string.
 // Panics if the method is unrecognized.
 func (m HTTPMethod) GetName() string {
-	name, ok := httpMethodNames[m]
-	if !ok {
+	switch m {
+	case GET:
+		return http.MethodGet
+	case HEAD:
+		return http.MethodHead
+	case POST:
+		return http.MethodPost
+	case PUT:
+		return http.MethodPut
+	case PATCH:
+		return http.MethodPatch
+	case DELETE:
+		return http.MethodDelete
+	case OPTIONS:
+		return http.MethodOptions
+	case CONNECT:
+		return http.MethodConnect
+	case TRACE:
+		return http.MethodTrace
+	default:
 		panic(fmt.Sprintf("unknown HTTP method: %d", m))
 	}
-	return name
 }
 
 // String implements fmt.Stringer for HTTPMethod.

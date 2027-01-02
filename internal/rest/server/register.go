@@ -33,17 +33,17 @@ func RegisterRoutesWithConfig(
 	cfg *Config,
 ) error {
 	decorated := callstack.DecorateErr("server.RegisterRoutesWithConfig", func() error {
-		c := resolveConfig(cfg)
+		resolvedConfig := resolveConfig(cfg)
 		res, err := validateRegistrationsWithResult(registrations)
 		if err != nil {
 			return err
 		}
 		logging.Info("registering REST routes",
 			"route_count", len(res.routes),
-			"version", c.AppVersion,
+			"version", resolvedConfig.AppVersion,
 			"api_group", string(res.group),
 		)
-		mountHealthEndpoints(engine, c.AppVersion)
+		mountHealthEndpoints(engine, resolvedConfig.AppVersion)
 		logging.Info("registered reserved health endpoints",
 			"paths", []string{ReservedHealthPath, ReservedReadyPath},
 		)

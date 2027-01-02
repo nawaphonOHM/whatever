@@ -6,13 +6,13 @@ import (
 )
 
 // HeaderXRequestID is the standard HTTP header key for request tracing.
-const HeaderXRequestID = "X-Request-ID"
+const HeaderXRequestID = "X-Request-Id"
 
 // RequestIDKey is the gin.Context key where the request ID is stored.
 const RequestIDKey = "RequestID"
 
 // RequestID returns a middleware that injects or propagates an
-// X-Request-ID header.
+// X-Request-Id header.
 func RequestID() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		reqID := c.GetHeader(HeaderXRequestID)

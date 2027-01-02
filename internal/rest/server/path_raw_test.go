@@ -1,6 +1,9 @@
-package server
+package server_test
 
-import "github.com/nawaphonOHM/whatever/v3/internal/rest/contracts"
+import (
+	"github.com/nawaphonOHM/whatever/v3/internal/rest/contracts"
+	"github.com/nawaphonOHM/whatever/v3/internal/rest/server"
+)
 
 // rawPathCases returns raw group coverage rows.
 func rawPathCases() []*pathCase {
@@ -47,19 +50,19 @@ func rawPathCases() []*pathCase {
 		},
 		{
 			name: "raw reserved health exact", group: raw,
-			path: ReservedHealthPath, expected: ReservedHealthPath,
+			path: server.ReservedHealthPath, expected: server.ReservedHealthPath,
 		},
 		{
 			name: "raw reserved health prefix", group: raw,
-			prefix: ReservedHealthPath, expected: ReservedHealthPath,
+			prefix: server.ReservedHealthPath, expected: server.ReservedHealthPath,
 		},
 		{
 			name: "raw reserved ready exact", group: raw,
-			path: ReservedReadyPath, expected: ReservedReadyPath,
+			path: server.ReservedReadyPath, expected: server.ReservedReadyPath,
 		},
 		{
 			name: "raw reserved ready prefix", group: raw,
-			prefix: ReservedReadyPath, expected: ReservedReadyPath,
+			prefix: server.ReservedReadyPath, expected: server.ReservedReadyPath,
 		},
 	}
 }

@@ -2,7 +2,6 @@ package server
 
 import (
 	"context"
-	"fmt"
 	"net/http"
 	"testing"
 	"time"
@@ -36,9 +35,9 @@ func createSlowServer(t *testing.T, started, block chan struct{}) (*Server, int)
 func triggerSlowRequest(t *testing.T, port int) {
 	t.Helper()
 	req, err := http.NewRequestWithContext(
-		context.Background(),
+		t.Context(),
 		http.MethodGet,
-		fmt.Sprintf("http://%s:%d/slow", testHost, port),
+		serverTestURL(port, "/slow"),
 		nil,
 	)
 	if err != nil {

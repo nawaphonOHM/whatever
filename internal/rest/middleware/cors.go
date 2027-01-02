@@ -35,6 +35,7 @@ func resolveCORSConfig(cfg *CORSConfig) *CORSConfig {
 // CORS returns a Cross-Origin Resource Sharing middleware.
 func CORS(cfg *CORSConfig) gin.HandlerFunc {
 	resolved := resolveCORSConfig(cfg)
+
 	return func(c *gin.Context) {
 		applied := setCORSHeaders(c, resolved)
 		if applied && c.Request.Method == http.MethodOptions {

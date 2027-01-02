@@ -2,7 +2,6 @@ package server
 
 import (
 	"context"
-	"fmt"
 	"io"
 	"net"
 	"net/http"
@@ -17,8 +16,9 @@ import (
 // assertPingOK checks the /ping endpoint body.
 func assertPingOK(t *testing.T, port int) {
 	t.Helper()
-	url := fmt.Sprintf("http://%s:%d/ping", testHost, port)
-	resp, err := http.Get(url)
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, serverTestURL(port, "/ping"), nil)
+	require.NoError(t, err)
+	resp, err := http.DefaultClient.Do(req)
 	require.NoError(t, err)
 	body, err := io.ReadAll(resp.Body)
 	require.NoError(t, err)
@@ -54,7 +54,8 @@ func TestServer_StartAndGracefulShutdown(t *testing.T) {
 // occupyPort listens on an ephemeral port and returns it.
 func occupyPort(t *testing.T) (net.Listener, int) {
 	t.Helper()
-	l, err := net.Listen("tcp", testHost+":0")
+	var listenConfig net.ListenConfig
+	l, err := listenConfig.Listen(t.Context(), "tcp", net.JoinHostPort(testHost, "0"))
 	require.NoError(t, err)
 	tcpAddr, ok := l.Addr().(*net.TCPAddr)
 	require.True(t, ok)

@@ -1,6 +1,9 @@
-package server
+package server_test
 
-import "github.com/nawaphonOHM/whatever/v3/internal/rest/contracts"
+import (
+	"github.com/nawaphonOHM/whatever/v3/internal/rest/contracts"
+	"github.com/nawaphonOHM/whatever/v3/internal/rest/server"
+)
 
 // standardPathCases returns standard and default group coverage rows.
 func standardPathCases() []*pathCase {
@@ -73,19 +76,19 @@ func standardPathCases() []*pathCase {
 		},
 		{
 			name: "standard reserved health exact", group: std,
-			path: ReservedHealthPath, expected: ReservedHealthPath,
+			path: server.ReservedHealthPath, expected: server.ReservedHealthPath,
 		},
 		{
 			name: "standard reserved health prefix", group: std,
-			prefix: ReservedHealthPath, expected: ReservedHealthPath,
+			prefix: server.ReservedHealthPath, expected: server.ReservedHealthPath,
 		},
 		{
 			name: "standard reserved ready exact", group: std,
-			path: ReservedReadyPath, expected: ReservedReadyPath,
+			path: server.ReservedReadyPath, expected: server.ReservedReadyPath,
 		},
 		{
 			name: "standard reserved ready prefix", group: std,
-			prefix: ReservedReadyPath, expected: ReservedReadyPath,
+			prefix: server.ReservedReadyPath, expected: server.ReservedReadyPath,
 		},
 	}
 }

@@ -97,7 +97,7 @@ func TestWriteHeaders(t *testing.T) {
 		}
 		WriteHeaders(c, headers)
 		assert.Equal(t, "value", w.Header().Get("X-Custom"))
-		assert.Equal(t, "", w.Header().Get("X-Empty"))
+		assert.Empty(t, w.Header().Get("X-Empty"))
 		assert.Contains(t, w.Header(), "X-Empty")
 		assert.NotContains(t, w.Header(), "")
 	})

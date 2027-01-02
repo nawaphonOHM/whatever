@@ -1,5 +1,5 @@
-// Package health provides unit tests for internal health probe endpoints.
-package health
+// Package health_test provides unit tests for internal health probe endpoints.
+package health_test
 
 import (
 	"encoding/json"
@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"github.com/nawaphonOHM/whatever/v3/internal/rest/health"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -22,16 +23,16 @@ func init() {
 }
 
 // performProbeRequest executes a GET request against the given path.
-func performProbeRequest(h *Handler, path string) *httptest.ResponseRecorder {
-	r := gin.New()
+func performProbeRequest(handler *health.Handler, path string) *httptest.ResponseRecorder {
+	router := gin.New()
 	if path == "/health" {
-		r.GET("/health", h.Health)
+		router.GET("/health", handler.Health)
 	} else {
-		r.GET("/ready", h.Ready)
+		router.GET("/ready", handler.Ready)
 	}
 	req := httptest.NewRequest(http.MethodGet, path, nil)
 	w := httptest.NewRecorder()
-	r.ServeHTTP(w, req)
+	router.ServeHTTP(w, req)
 	return w
 }
 
@@ -49,7 +50,7 @@ func verifyProbeResponse(
 	expectedStatus string,
 ) {
 	assert.Equal(t, http.StatusOK, w.Code)
-	var resp testResponseEnvelope[Status]
+	var resp testResponseEnvelope[health.Status]
 	err := json.Unmarshal(w.Body.Bytes(), &resp)
 	require.NoError(t, err)
 
@@ -61,14 +62,14 @@ func verifyProbeResponse(
 
 // TestHealthHandler_Health tests the liveness probe endpoint.
 func TestHealthHandler_Health(t *testing.T) {
-	h := New(testVersion)
-	w := performProbeRequest(h, "/health")
+	handler := health.New(testVersion)
+	w := performProbeRequest(handler, "/health")
 	verifyProbeResponse(t, w, "up")
 }
 
 // TestHealthHandler_Ready tests the readiness probe endpoint.
 func TestHealthHandler_Ready(t *testing.T) {
-	h := New(testVersion)
-	w := performProbeRequest(h, "/ready")
+	handler := health.New(testVersion)
+	w := performProbeRequest(handler, "/ready")
 	verifyProbeResponse(t, w, "ready")
 }

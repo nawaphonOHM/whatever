@@ -1,9 +1,9 @@
 package server
 
 import (
-	"fmt"
 	"net"
 	"net/http"
+	"strconv"
 	"testing"
 	"time"
 
@@ -30,7 +30,8 @@ const (
 // getFreePort reserves an ephemeral local TCP port for tests.
 func getFreePort(t *testing.T) int {
 	t.Helper()
-	l, err := net.Listen("tcp", testHost+":0")
+	var listenConfig net.ListenConfig
+	l, err := listenConfig.Listen(t.Context(), "tcp", net.JoinHostPort(testHost, "0"))
 	require.NoError(t, err)
 	defer func() {
 		assert.NoError(t, l.Close())
@@ -38,6 +39,11 @@ func getFreePort(t *testing.T) int {
 	tcpAddr, ok := l.Addr().(*net.TCPAddr)
 	require.True(t, ok)
 	return tcpAddr.Port
+}
+
+// serverTestURL builds a localhost URL with a correctly formatted host and port.
+func serverTestURL(port int, path string) string {
+	return "http://" + net.JoinHostPort(testHost, strconv.Itoa(port)) + path
 }
 
 // newBoundServer builds a test server on a free port with /ping.
@@ -75,6 +81,6 @@ func setStartEnv(t *testing.T, port int) {
 	// OHM9996_ keys match production config loading.
 	t.Setenv(envGinMode, gin.TestMode)
 	t.Setenv(envServerHost, testHost)
-	t.Setenv(envServerPort, fmt.Sprintf("%d", port))
+	t.Setenv(envServerPort, strconv.Itoa(port))
 	t.Setenv(envAppVersion, appVersionValue)
 }

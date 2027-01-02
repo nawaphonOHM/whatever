@@ -16,27 +16,32 @@ type CORSFileConfig struct {
 	RequestHeaders []string `json:"request-headers" yaml:"request-headers"`
 }
 
-var validMethods = map[string]struct{}{
-	http.MethodGet:     {},
-	http.MethodHead:    {},
-	http.MethodPost:    {},
-	http.MethodPut:     {},
-	http.MethodPatch:   {},
-	http.MethodDelete:  {},
-	http.MethodOptions: {},
-	http.MethodConnect: {},
-	http.MethodTrace:   {},
-}
-
 func filterValidMethods(methods []string) []string {
 	out := make([]string, 0, len(methods))
 	for _, m := range methods {
 		trimmed := strings.ToUpper(strings.TrimSpace(m))
-		if _, ok := validMethods[trimmed]; ok {
+		if isValidHTTPMethod(trimmed) {
 			out = append(out, trimmed)
 		}
 	}
 	return out
+}
+
+func isValidHTTPMethod(method string) bool {
+	switch method {
+	case http.MethodGet,
+		http.MethodHead,
+		http.MethodPost,
+		http.MethodPut,
+		http.MethodPatch,
+		http.MethodDelete,
+		http.MethodOptions,
+		http.MethodConnect,
+		http.MethodTrace:
+		return true
+	default:
+		return false
+	}
 }
 
 func applyAllowFields(cfg *middleware.CORSConfig, fileCfg *CORSFileConfig) {
