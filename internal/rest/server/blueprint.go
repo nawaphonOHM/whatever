@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"errors"
 
 	"github.com/nawaphonOHM/whatever/v3/internal/logging/callstack"
 	"github.com/nawaphonOHM/whatever/v3/internal/rest/contracts"
@@ -13,6 +14,16 @@ func NewFromBluePrint(
 	bluePrint *contracts.BluePrint,
 ) (*Server, error) {
 	return newFromBluePrintContext(context.Background(), bluePrint)
+}
+
+// NewFromBluePrintContext loads config and prepares a Server using the caller context.
+func NewFromBluePrintContext(ctx context.Context, bluePrint *contracts.BluePrint) (*Server, error) {
+	srv, err := newFromBluePrintContext(ctx, bluePrint)
+	if err != nil {
+		return nil, errors.Join(err)
+	}
+
+	return srv, nil
 }
 
 // NewFromRegistrations loads config and prepares a Server.

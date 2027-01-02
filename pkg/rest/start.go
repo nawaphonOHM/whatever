@@ -38,7 +38,7 @@ func StartREST(bluePrint *BluePrint) error {
 }
 
 func startREST(ctx context.Context, bluePrint *BluePrint) error {
-	srv, err := server.NewFromBluePrint(bluePrint)
+	srv, err := server.NewFromBluePrintContext(ctx, bluePrint)
 	if err != nil {
 		return err
 	}

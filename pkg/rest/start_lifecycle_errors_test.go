@@ -6,6 +6,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"go.opentelemetry.io/otel/trace"
 )
 
 const (
@@ -23,6 +24,22 @@ func TestStartREST_LifecycleLogging_Errors(t *testing.T) {
 	t.Run("DuplicateRouteConflict", testPublicDuplicateRoute)
 }
 
+func TestStartREST_NilBlueprintLogging_TraceCorrelation(t *testing.T) {
+	buf, reset := setupTestLogger(t)
+	defer reset()
+
+	spanContext := newTraceTestSpanContext(t)
+	ctx := trace.ContextWithSpanContext(t.Context(), spanContext)
+
+	require.ErrorIs(t, startREST(ctx, nil), ErrNilBluePrint)
+
+	entries := parseJSONLogEntries(t, buf.Bytes())
+	nilEntry := findLogByMsg(entries, "failed to initialize REST server: blueprint is nil")
+	require.NotNil(t, nilEntry)
+	assert.Equal(t, spanContext.TraceID().String(), nilEntry["trace_id"])
+	assert.Equal(t, spanContext.SpanID().String(), nilEntry["span_id"])
+}
+
 func TestStartREST_LifecycleLogging_PortInUse(t *testing.T) {
 	buf, reset := setupTestLogger(t)
 	defer reset()
@@ -33,6 +50,23 @@ func TestStartREST_LifecycleLogging_PortInUse(t *testing.T) {
 	setStartEnv(t, port)
 	require.Error(t, StartREST(NewBluePrint()))
 	assertPublicPortInUseLog(t, buf.Bytes())
+}
+
+// newTraceTestSpanContext returns a deterministic span context for log assertions.
+func newTraceTestSpanContext(t *testing.T) trace.SpanContext {
+	t.Helper()
+
+	traceID, err := trace.TraceIDFromHex("0102030405060708090a0b0c0d0e0f10")
+	require.NoError(t, err)
+
+	spanID, err := trace.SpanIDFromHex("0102030405060708")
+	require.NoError(t, err)
+
+	return trace.NewSpanContext(trace.SpanContextConfig{
+		TraceID:    traceID,
+		SpanID:     spanID,
+		TraceFlags: trace.FlagsSampled,
+	})
 }
 
 // assertPublicRouteRegError checks the severity and error detail of a route registration log.
