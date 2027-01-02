@@ -29,8 +29,8 @@ func assertPingOK(t *testing.T, port int) {
 }
 
 // startWithCancel runs Start under a cancelable context.
-func startWithCancel(srv *Server) (context.CancelFunc, <-chan error) {
-	ctx, cancel := context.WithCancel(context.Background())
+func startWithCancel(t *testing.T, srv *Server) (context.CancelFunc, <-chan error) {
+	ctx, cancel := context.WithCancel(t.Context())
 	errCh := make(chan error, 1)
 	go func() { errCh <- srv.Start(ctx) }()
 	time.Sleep(startWait)
@@ -41,7 +41,7 @@ func startWithCancel(srv *Server) (context.CancelFunc, <-chan error) {
 func TestServer_StartAndGracefulShutdown(t *testing.T) {
 	// Arrange
 	srv, port := newBoundServer(t)
-	cancel, errCh := startWithCancel(srv)
+	cancel, errCh := startWithCancel(t, srv)
 
 	// Act / Assert request path
 	assertPingOK(t, port)
@@ -75,7 +75,7 @@ func TestServer_StartPortInUse(t *testing.T) {
 	require.NoError(t, err)
 
 	// Act
-	err = srv.Start(context.Background())
+	err = srv.Start(t.Context())
 
 	// Assert
 	require.Error(t, err)
@@ -83,11 +83,12 @@ func TestServer_StartPortInUse(t *testing.T) {
 }
 
 // startInBackground runs Start and returns its error channel.
-func startInBackground(srv *Server) <-chan error {
+func startInBackground(t *testing.T, srv *Server) <-chan error {
 	errCh := make(chan error, 1)
 	go func() {
-		errCh <- srv.Start(context.Background())
+		errCh <- srv.Start(t.Context())
 	}()
+
 	time.Sleep(startWait)
 	return errCh
 }
@@ -96,11 +97,11 @@ func startInBackground(srv *Server) <-chan error {
 func TestServer_Shutdown(t *testing.T) {
 	// Arrange
 	srv, _ := newBoundServer(t)
-	errCh := startInBackground(srv)
+	errCh := startInBackground(t, srv)
 
 	// Act
 	ctx, cancel := context.WithTimeout(
-		context.Background(),
+		t.Context(),
 		shutdownWait,
 	)
 	defer cancel()

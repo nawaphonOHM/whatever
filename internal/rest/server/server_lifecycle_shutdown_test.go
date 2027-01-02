@@ -32,29 +32,27 @@ func createSlowServer(t *testing.T, started, block chan struct{}) (*Server, int)
 	return srv, port
 }
 
-func triggerSlowRequest(t *testing.T, port int) {
-	t.Helper()
+func triggerSlowRequest(ctx context.Context, port int) error {
 	req, err := http.NewRequestWithContext(
-		t.Context(),
+		ctx,
 		http.MethodGet,
 		serverTestURL(port, "/slow"),
 		nil,
 	)
 	if err != nil {
-		return
+		return err
 	}
 	client := &http.Client{Timeout: 2 * time.Second}
 	resp, err := client.Do(req)
 	if err != nil {
-		return
+		return err
 	}
-	defer func() {
-		require.NoError(t, resp.Body.Close())
-	}()
+	return resp.Body.Close()
 }
 
 func waitForStarted(t *testing.T, started <-chan struct{}) {
 	t.Helper()
+
 	select {
 	case <-started:
 	case <-time.After(1 * time.Second):
@@ -75,12 +73,16 @@ func runSlowShutdown(t *testing.T, sst *slowServerTest) error {
 	if sst == nil {
 		return nil
 	}
-	go triggerSlowRequest(t, sst.port)
+	requestDone := make(chan error, 1)
+	go func() {
+		requestDone <- triggerSlowRequest(t.Context(), sst.port)
+	}()
 	waitForStarted(t, sst.started)
 
 	sst.cancel()
 	err := waitErr(t, sst.errCh)
 	close(sst.block)
+	require.NoError(t, <-requestDone)
 	return err
 }
 
@@ -103,7 +105,7 @@ func TestServer_LifecycleLogging_GracefulShutdownTimeout(t *testing.T) {
 	started, block := make(chan struct{}), make(chan struct{})
 	srv, port := createSlowServer(t, started, block)
 
-	cancel, errCh := startWithCancel(srv)
+	cancel, errCh := startWithCancel(t, srv)
 	sst := &slowServerTest{cancel: cancel, errCh: errCh, started: started, block: block, port: port}
 	err := runSlowShutdown(t, sst)
 

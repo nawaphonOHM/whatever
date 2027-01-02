@@ -63,7 +63,7 @@ func TestServer_LifecycleLogging_GCPFormat(t *testing.T) {
 	defer reset()
 
 	srv, port := newBoundServer(t)
-	cancel, errCh := startWithCancel(srv)
+	cancel, errCh := startWithCancel(t, srv)
 
 	assertPingOK(t, port)
 	cancel()

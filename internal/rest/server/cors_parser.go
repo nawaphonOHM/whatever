@@ -9,11 +9,11 @@ import (
 
 // CORSFileConfig represents the deserialized cors.schema.json structure.
 type CORSFileConfig struct {
-	AllowMethods   []string `json:"allow-methods" yaml:"allow-methods"`
-	RequestMethods []string `json:"request-methods" yaml:"request-methods"`
-	AllowOrigins   []string `json:"allow-origins" yaml:"allow-origins"`
-	AllowHeaders   []string `json:"allow-headers" yaml:"allow-headers"`
-	RequestHeaders []string `json:"request-headers" yaml:"request-headers"`
+	AllowMethods   []string `json:"allowMethods" yaml:"allow-methods"`
+	RequestMethods []string `json:"requestMethods" yaml:"request-methods"`
+	AllowOrigins   []string `json:"allowOrigins" yaml:"allow-origins"`
+	AllowHeaders   []string `json:"allowHeaders" yaml:"allow-headers"`
+	RequestHeaders []string `json:"requestHeaders" yaml:"request-headers"`
 }
 
 func filterValidMethods(methods []string) []string {

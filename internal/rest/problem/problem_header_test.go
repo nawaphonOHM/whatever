@@ -20,11 +20,18 @@ const (
 
 type probTraceID struct{ id string }
 
-func (p probTraceID) String() string { return p.id }
+func (traceID probTraceID) String() string { return traceID.id }
 
 type probPanicStringer struct{}
 
 func (probPanicStringer) String() string { panic("prob panic") }
+
+func assertProblemContentType(t *testing.T, headers http.Header) {
+	t.Helper()
+	if got := headers.Get("Content-Type"); got != MediaTypeProblemJSON {
+		t.Errorf("Content-Type = %q, want %q", got, MediaTypeProblemJSON)
+	}
+}
 
 func TestPProblemDetails_WithHeader(t *testing.T) {
 	t.Run("sets custom headers and preserves content type", func(t *testing.T) {
@@ -39,7 +46,7 @@ func TestPProblemDetails_WithHeader(t *testing.T) {
 		prob.Write(gc)
 
 		assert.Equal(t, http.StatusBadRequest, w.Code)
-		assert.Equal(t, MediaTypeProblemJSON, w.Header().Get("Content-Type"))
+		assertProblemContentType(t, w.Header())
 		assert.Equal(t, "1001", w.Header().Get("X-Error-Code"))
 		assert.Equal(t, "1001", w.Header().Get("X-Error-Num"))
 		assert.Equal(t, "trace-999", w.Header().Get("X-Trace-Id"))
@@ -60,7 +67,7 @@ func TestPProblemDetails_WithHeader(t *testing.T) {
 
 		prob.Write(gc)
 
-		assert.Equal(t, MediaTypeProblemJSON, w.Header().Get("Content-Type"))
+		assertProblemContentType(t, w.Header())
 	})
 
 	t.Run("overwrites duplicate headers with mixed case and ints", func(t *testing.T) {

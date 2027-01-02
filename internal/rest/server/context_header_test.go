@@ -28,66 +28,78 @@ const (
 	testFloatValue   = 3.14
 )
 
-func newTestContext() (*gin.Context, *httptest.ResponseRecorder) {
+func newTestContext(t *testing.T) (*gin.Context, *httptest.ResponseRecorder) {
 	gin.SetMode(gin.TestMode)
 	w := httptest.NewRecorder()
-	c, _ := gin.CreateTestContext(w)
-	c.Request = httptest.NewRequest(http.MethodGet, "/", nil)
-	return c, w
+	requestContext, _ := gin.CreateTestContext(w)
+	requestContext.Request = httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/", nil)
+	return requestContext, w
 }
 
 func TestContext_HeadersAndCookies(t *testing.T) {
-	r := gin.New()
-	r.GET("/headers", func(gc *gin.Context) {
-		c := newContext(gc)
-		assert.Equal(t, "Bearer xyz", c.GetHeader("Authorization"))
-		cookie, err := c.Cookie("session")
+	router := gin.New()
+	router.GET("/headers", func(gc *gin.Context) {
+		requestContext := newContext(gc)
+		assert.Equal(t, "Bearer xyz", requestContext.GetHeader("Authorization"))
+		cookie, err := requestContext.Cookie("session")
 		assert.NoError(t, err)
 		assert.Equal(t, "session-val", cookie)
-		c.Header("X-Custom", testValue)
-		c.SetHeader("X-Alias", testValue)
-		c.SetCookie(&http.Cookie{Name: "remember", Value: testValue})
-		c.Status(testAccepted)
+		requestContext.Header("X-Custom", testValue)
+		requestContext.SetHeader("X-Alias", testValue)
+		requestContext.SetCookie(&http.Cookie{
+			Name:     "remember",
+			Value:    testValue,
+			Secure:   true,
+			HttpOnly: true,
+			SameSite: http.SameSiteStrictMode,
+		})
+		requestContext.Status(testAccepted)
 	})
-	req := httptest.NewRequest(http.MethodGet, "/headers", nil)
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/headers", nil)
 	req.Header.Set("Authorization", "Bearer xyz")
-	req.AddCookie(&http.Cookie{Name: "session", Value: "session-val"})
+	req.AddCookie(&http.Cookie{
+		Name:     "session",
+		Value:    "session-val",
+		Secure:   true,
+		HttpOnly: true,
+		SameSite: http.SameSiteStrictMode,
+	})
 	w := httptest.NewRecorder()
-	r.ServeHTTP(w, req)
+	router.ServeHTTP(w, req)
 	assert.Equal(t, testAccepted, w.Code)
 	assert.Equal(t, testValue, w.Header().Get("X-Custom"))
 	assert.Contains(t, w.Header().Get("Set-Cookie"), "remember=value")
 }
 
 func TestContext_ParamsQueriesAndForms(t *testing.T) {
-	r := gin.New()
-	r.POST("/users/:id", func(gc *gin.Context) {
-		c := newContext(gc)
-		assert.Equal(t, "42", c.Param("id"))
-		assert.Equal(t, "asc", c.Query("sort"))
-		assert.Equal(t, testDefault, c.DefaultQuery("missing", testDefault))
-		assert.Equal(t, []string{"1", "2"}, c.QueryArray("filter"))
-		assert.Equal(t, map[string]string{"a": "1"}, c.QueryMap("tags"))
-		assert.Equal(t, "formVal", c.PostForm("field"))
-		assert.Equal(t, []string{"x", "y"}, c.PostFormArray("items"))
+	router := gin.New()
+	router.POST("/users/:id", func(gc *gin.Context) {
+		requestContext := newContext(gc)
+		assert.Equal(t, "42", requestContext.Param("id"))
+		assert.Equal(t, "asc", requestContext.Query("sort"))
+		assert.Equal(t, testDefault, requestContext.DefaultQuery("missing", testDefault))
+		assert.Equal(t, []string{"1", "2"}, requestContext.QueryArray("filter"))
+		assert.Equal(t, map[string]string{"a": "1"}, requestContext.QueryMap("tags"))
+		assert.Equal(t, "formVal", requestContext.PostForm("field"))
+		assert.Equal(t, []string{"x", "y"}, requestContext.PostFormArray("items"))
 		props := map[string]string{testKey: testValue}
-		assert.Equal(t, props, c.PostFormMap("props"))
+		assert.Equal(t, props, requestContext.PostFormMap("props"))
 		gc.Status(testStatus)
 	})
 	path := "/users/42?sort=asc&filter=1&filter=2&tags[a]=1"
 	body := "field=formVal&items=x&items=y&props[key]=value"
-	req := httptest.NewRequest(http.MethodPost, path, strings.NewReader(body))
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, path, strings.NewReader(body))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	w := httptest.NewRecorder()
-	r.ServeHTTP(w, req)
+	router.ServeHTTP(w, req)
 	assert.Equal(t, testStatus, w.Code)
 }
 
 func TestContext_DefaultForms(t *testing.T) {
-	gc, _ := newTestContext()
-	c := newContext(gc)
-	assert.Equal(t, testDefault, c.DefaultPostForm(testKey, testDefault))
-	assert.Empty(t, c.PostForm(testKey))
-	assert.Nil(t, c.PostFormArray(testKey))
-	assert.Empty(t, c.PostFormMap(testKey))
+	gc, _ := newTestContext(t)
+	requestContext := newContext(gc)
+	assert.Equal(t, testDefault, requestContext.DefaultPostForm(testKey, testDefault))
+	assert.Empty(t, requestContext.PostForm(testKey))
+	assert.Nil(t, requestContext.PostFormArray(testKey))
+	assert.Empty(t, requestContext.PostFormMap(testKey))
 }

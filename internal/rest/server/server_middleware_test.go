@@ -1,4 +1,4 @@
-package server
+package server_test
 
 import (
 	"encoding/json"
@@ -8,6 +8,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/nawaphonOHM/whatever/v3/internal/rest/problem"
+	"github.com/nawaphonOHM/whatever/v3/internal/rest/server"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -23,10 +24,10 @@ const (
 func newMiddlewareEngine(t *testing.T, enableAccessLog bool) *gin.Engine {
 	t.Helper()
 	gin.SetMode(gin.TestMode)
-	cfg := DefaultConfig()
+	cfg := server.DefaultConfig()
 	cfg.Mode = gin.TestMode
 	cfg.EnableAccessLog = enableAccessLog
-	srv, err := New(cfg)
+	srv, err := server.New(cfg)
 	require.NoError(t, err)
 	srv.SetupDefaultMiddlewares()
 	srv.Engine.GET("/only-get", func(c *gin.Context) {
@@ -55,7 +56,7 @@ func TestSetupDefaultMiddlewares_NoRoute(t *testing.T) {
 	// Act
 	engine.ServeHTTP(
 		w,
-		httptest.NewRequest(http.MethodGet, missingPath, nil),
+		httptest.NewRequestWithContext(t.Context(), http.MethodGet, missingPath, nil),
 	)
 
 	// Assert
@@ -74,7 +75,7 @@ func TestSetupDefaultMiddlewares_NoMethod(t *testing.T) {
 	// Act
 	engine.ServeHTTP(
 		w,
-		httptest.NewRequest(http.MethodPost, "/only-get", nil),
+		httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/only-get", nil),
 	)
 
 	// Assert

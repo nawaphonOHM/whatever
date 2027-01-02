@@ -19,12 +19,12 @@ func setupCustomCORSEngine() *gin.Engine {
 		MaxAge:           "3600",
 	}
 
-	r := gin.New()
-	r.Use(CORS(cfg))
-	r.GET(testAPIData, func(c *gin.Context) {
+	router := gin.New()
+	router.Use(CORS(cfg))
+	router.GET(testAPIData, func(c *gin.Context) {
 		c.String(http.StatusOK, "data")
 	})
-	return r
+	return router
 }
 
 func assertMatchingOriginHeaders(t *testing.T, w *httptest.ResponseRecorder) {
@@ -35,13 +35,13 @@ func assertMatchingOriginHeaders(t *testing.T, w *httptest.ResponseRecorder) {
 }
 
 func TestCORS_CustomConfig_MatchingOrigin(t *testing.T) {
-	r := setupCustomCORSEngine()
+	router := setupCustomCORSEngine()
 
-	w := executeTestRequest(t, r, testAPIData, testOriginApp)
+	w := executeTestRequest(t, router, testAPIData, testOriginApp)
 	assert.Equal(t, http.StatusOK, w.Code)
 	assertMatchingOriginHeaders(t, w)
 
-	wPreflight := executePreflightRequest(t, r, testAPIData, testOriginApp)
+	wPreflight := executePreflightRequest(t, router, testAPIData, testOriginApp)
 	assert.Equal(t, http.StatusNoContent, wPreflight.Code)
 	assert.Equal(t, testOriginApp, wPreflight.Header().Get(headerAllowOrg))
 	assert.Equal(t, headerValOrg, wPreflight.Header().Get(hdrVary))
@@ -53,17 +53,17 @@ func assertDisallowedHeaders(t *testing.T, w *httptest.ResponseRecorder) {
 }
 
 func TestCORS_CustomConfig_DisallowedOrigin(t *testing.T) {
-	r := setupCustomCORSEngine()
+	router := setupCustomCORSEngine()
 
-	w := executeTestRequest(t, r, testAPIData, testOriginEvil)
+	w := executeTestRequest(t, router, testAPIData, testOriginEvil)
 	assert.Equal(t, http.StatusOK, w.Code)
 	assertDisallowedHeaders(t, w)
 
-	wPre := executePreflightRequest(t, r, testAPIData, testOriginEvil)
+	wPre := executePreflightRequest(t, router, testAPIData, testOriginEvil)
 	assert.NotEqual(t, http.StatusNoContent, wPre.Code)
 	assertDisallowedHeaders(t, wPre)
 
-	wNoOrigin := executeTestRequest(t, r, testAPIData, "")
+	wNoOrigin := executeTestRequest(t, router, testAPIData, "")
 	assert.Equal(t, http.StatusOK, wNoOrigin.Code)
 	assertDisallowedHeaders(t, wNoOrigin)
 }
@@ -73,11 +73,11 @@ func TestCORS_EmptySliceConfig(t *testing.T) {
 		AllowOrigins: make([]string, 0),
 		AllowMethods: []string{methodGet, "POST"},
 	}
-	r := gin.New()
-	r.Use(CORS(cfg))
-	r.GET(testPath, func(c *gin.Context) { c.String(http.StatusOK, "ok") })
+	router := gin.New()
+	router.Use(CORS(cfg))
+	router.GET(testPath, func(c *gin.Context) { c.String(http.StatusOK, "ok") })
 
-	wGet := executeTestRequest(t, r, testPath, testOriginEx)
+	wGet := executeTestRequest(t, router, testPath, testOriginEx)
 	assert.Equal(t, http.StatusOK, wGet.Code)
 	assertNoCORSResponse(t, wGet)
 }

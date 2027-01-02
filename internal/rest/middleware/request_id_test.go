@@ -25,13 +25,13 @@ func init() {
 
 // setupTestIDRouter creates router with request ID middleware.
 func setupTestIDRouter(capturedCtxID *string) *gin.Engine {
-	r := gin.New()
-	r.Use(middleware.RequestID())
-	r.GET(testRouteReqID, func(c *gin.Context) {
+	router := gin.New()
+	router.Use(middleware.RequestID())
+	router.GET(testRouteReqID, func(c *gin.Context) {
 		*capturedCtxID = middleware.GetRequestID(c)
 		c.String(http.StatusOK, "ok")
 	})
-	return r
+	return router
 }
 
 // executeRequestIDRoute sets up a test engine and returns recorded response
@@ -41,7 +41,7 @@ func executeRequestIDRoute(
 	headerVal string,
 ) (*httptest.ResponseRecorder, string) {
 	var capturedCtxID string
-	r := setupTestIDRouter(&capturedCtxID)
+	router := setupTestIDRouter(&capturedCtxID)
 
 	w := httptest.NewRecorder()
 	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, testRouteReqID, nil)
@@ -49,7 +49,7 @@ func executeRequestIDRoute(
 	if headerVal != "" {
 		req.Header.Set(middleware.HeaderXRequestID, headerVal)
 	}
-	r.ServeHTTP(w, req)
+	router.ServeHTTP(w, req)
 	return w, capturedCtxID
 }
 
@@ -79,11 +79,11 @@ func TestRequestID_PropagatesExistingID(t *testing.T) {
 
 // TestGetRequestID_Fallback tests reading ID from header if context key absent.
 func TestGetRequestID_Fallback(t *testing.T) {
-	c, _ := gin.CreateTestContext(httptest.NewRecorder())
+	ginContext, _ := gin.CreateTestContext(httptest.NewRecorder())
 	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, testRouteReqID, nil)
 	require.NoError(t, err)
 	req.Header.Set(middleware.HeaderXRequestID, fallbackTestID)
-	c.Request = req
+	ginContext.Request = req
 
-	assert.Equal(t, fallbackTestID, middleware.GetRequestID(c))
+	assert.Equal(t, fallbackTestID, middleware.GetRequestID(ginContext))
 }

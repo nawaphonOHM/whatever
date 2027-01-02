@@ -5,7 +5,7 @@ type HTTPFields struct {
 	// Deprecated: CORSPath is retained for compatibility and no longer configures server CORS.
 	CORSPath               string `env:"CORS_PATH" envDefault:""`
 	CORSYAML               string `env:"-"`
-	CORSJSON               string `env:"CORS_JSON" envDefault:""`
+	CORSJSON               string `env:"-"`
 	RedirectTrailingSlash  bool   `env:"REDIRECT_TRAILING_SLASH" envDefault:"true"`
 	RedirectFixedPath      bool   `env:"REDIRECT_FIXED_PATH" envDefault:"false"`
 	HandleMethodNotAllowed bool   `env:"HANDLE_METHOD_NOT_ALLOWED" envDefault:"true"`
