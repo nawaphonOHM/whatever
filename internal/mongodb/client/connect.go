@@ -26,7 +26,7 @@ const (
 // and random collection/doc probe, and returns a managed Client.
 func Connect(ctx context.Context, opts ...Option) (*Client, error) {
 	fn := callstack.DecorateContextFunc("Connect", func(ctx context.Context) (*Client, error) {
-		cfg, err := config.LoadConfig()
+		cfg, err := config.LoadConfigContext(ctx)
 		if err != nil {
 			return nil, err
 		}

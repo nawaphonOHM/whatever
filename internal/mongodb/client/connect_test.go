@@ -35,6 +35,22 @@ func TestConnect_LoadConfigFailure(t *testing.T) {
 	assert.Nil(t, client)
 }
 
+func TestConnect_MissingConfig_CanceledContext(t *testing.T) {
+	t.Setenv(envMongoHost, "")
+
+	exitCalled, cleanup := setupExitCapture()
+	defer cleanup()
+
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+
+	client, err := Connect(ctx)
+	require.Error(t, err)
+	assert.ErrorContains(t, err, "required mongodb configuration keys")
+	assert.Nil(t, client)
+	assert.True(t, *exitCalled)
+}
+
 // TestConnect_PingFailure tests connection timeout with environment variables.
 func TestConnect_PingFailure(t *testing.T) {
 	setupConnectPingEnv(t)

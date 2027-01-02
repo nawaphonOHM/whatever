@@ -21,12 +21,6 @@ type (
 		TimeoutFields
 		PoolFields
 	}
-
-	// requiredKeyCheck associates an environment key with its presence check.
-	requiredKeyCheck struct {
-		key     string
-		missing bool
-	}
 )
 
 const (
@@ -49,6 +43,9 @@ const (
 var (
 	// ErrNilConfig is returned when operations receive a nil configuration.
 	ErrNilConfig = errors.New("mongodb config cannot be nil")
+
+	// errMissingRequiredKeys identifies missing required configuration.
+	errMissingRequiredKeys = errors.New("missing required mongodb configuration keys")
 )
 
 // SetExitFunc overrides the process exit hook used by the central logger worker
@@ -92,54 +89,40 @@ func LoadConfig(filenames ...string) (*Config, error) {
 		return nil, fmt.Errorf("failed to load mongodb config: %w", err)
 	}
 
-	err = verifyLoadedConfig(cfg)
+	err = verifyLoadedConfig(context.Background(), cfg)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%w", err)
 	}
 
 	return cfg, nil
 }
 
-// buildRequiredKeyChecks returns presence checks for mandatory configuration keys.
-func (c *Config) buildRequiredKeyChecks() []requiredKeyCheck {
-	return []requiredKeyCheck{
-		{key: "OHM9996_MONGODB_HOST", missing: c.Host == ""},
-	}
-}
-
-// checkMissingRequiredKeys checks whether any required environment keys are unset.
-func checkMissingRequiredKeys(cfg *Config) []string {
-	var missing []string
-
-	for _, check := range cfg.buildRequiredKeyChecks() {
-		if check.missing {
-			missing = append(missing, check.key)
-		}
+// LoadConfigContext loads MongoDB configuration and uses ctx for validation logging.
+func LoadConfigContext(ctx context.Context, filenames ...string) (*Config, error) {
+	cfg, err := intcfg.Load[Config](filenames...)
+	if err != nil {
+		return nil, fmt.Errorf("failed to load mongodb config: %w", err)
 	}
 
-	return missing
-}
-
-// handleMissingKeys inspects missing keys and initiates peaceful termination via Central Log if any are missing.
-func handleMissingKeys(missing []string) error {
-	if len(missing) == 0 {
-		return nil
+	err = verifyLoadedConfig(ctx, cfg)
+	if err != nil {
+		return nil, fmt.Errorf("%w", err)
 	}
 
-	msg := fmt.Sprintf("missing required mongodb configuration keys: %v; exiting peacefully", missing)
-	central.ExitWithGraceful(context.Background(), msg)
-
-	return fmt.Errorf("missing required mongodb configuration keys: %v", missing)
+	return cfg, nil
 }
 
 // verifyLoadedConfig ensures required environment keys are present and settings are valid.
-func verifyLoadedConfig(cfg *Config) error {
-	err := handleMissingKeys(checkMissingRequiredKeys(cfg))
-	if err != nil {
-		return err
+func verifyLoadedConfig(ctx context.Context, cfg *Config) error {
+	missing := checkMissingRequiredKeys(cfg)
+	if len(missing) > 0 {
+		msg := fmt.Sprintf("missing required mongodb configuration keys: %v; exiting peacefully", missing)
+		central.ExitWithGraceful(context.WithoutCancel(ctx), msg)
+
+		return fmt.Errorf("%w: %v", errMissingRequiredKeys, missing)
 	}
 
-	err = cfg.Validate()
+	err := cfg.Validate()
 	if err != nil {
 		return fmt.Errorf("invalid mongodb config: %w", err)
 	}
