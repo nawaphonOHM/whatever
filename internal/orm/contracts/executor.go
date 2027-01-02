@@ -16,15 +16,15 @@ type (
 	// Transactor runs a callback within a transaction and supplies its context.
 	Transactor interface {
 		// InTx executes fn atomically and supplies a transaction-scoped context.
-		InTx(context.Context, func(context.Context) error) error
+		InTx(_ context.Context, _ func(context.Context) error) error
 	}
 
 	// Executor executes statements and queries within or outside transactions.
 	Executor interface {
 		Transactor
 		// Exec executes a statement and returns the number of affected rows.
-		Exec(context.Context, string, ...any) (int64, error)
+		Exec(_ context.Context, _ string, _ ...any) (int64, error)
 		// Query executes a query and calls each for every returned row.
-		Query(context.Context, string, []any, func(Row) error) error
+		Query(_ context.Context, _ string, _ []any, _ func(Row) error) error
 	}
 )

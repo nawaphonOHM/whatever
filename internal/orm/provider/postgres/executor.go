@@ -12,8 +12,8 @@ import (
 type (
 	// queryExecutor is the pgx query surface shared by pools and transactions.
 	queryExecutor interface {
-		Exec(context.Context, string, ...any) (pgconn.CommandTag, error)
-		Query(context.Context, string, ...any) (pgx.Rows, error)
+		Exec(_ context.Context, _ string, _ ...any) (pgconn.CommandTag, error)
+		Query(_ context.Context, _ string, _ ...any) (pgx.Rows, error)
 	}
 	// postgresQuery executes and visits rows on a selected query target.
 	postgresQuery struct {

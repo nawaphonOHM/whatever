@@ -18,28 +18,28 @@ type (
 		// PutObject uploads an object from an io.Reader stream with optional metadata.
 		// Any io.Reader is accepted: seekable bodies are sent as-is, other streams are buffered in
 		// bounded parts (multipart upload for large or unknown-length streams).
-		PutObject(context.Context, PutObjectInput) (*PutObjectOutput, error)
+		PutObject(_ context.Context, _ PutObjectInput) (*PutObjectOutput, error)
 		// GetObject retrieves an object stream and its associated metadata.
 		// The caller owns GetObjectOutput.Body and must Close it. The request timeout covers the time
 		// until response headers arrive; reading the body is bounded only by the caller's context.
-		GetObject(context.Context, GetObjectInput) (*GetObjectOutput, error)
+		GetObject(_ context.Context, _ GetObjectInput) (*GetObjectOutput, error)
 		// DeleteObject deletes an object from the specified bucket.
-		DeleteObject(context.Context, DeleteObjectInput) (*DeleteObjectOutput, error)
+		DeleteObject(_ context.Context, _ DeleteObjectInput) (*DeleteObjectOutput, error)
 		// HeadObject retrieves object metadata without downloading the payload body.
-		HeadObject(context.Context, HeadObjectInput) (*HeadObjectOutput, error)
+		HeadObject(_ context.Context, _ HeadObjectInput) (*HeadObjectOutput, error)
 		// ListObjects enumerates object summaries and common prefixes in a bucket.
-		ListObjects(context.Context, ListObjectsInput) (*ListObjectsOutput, error)
+		ListObjects(_ context.Context, _ ListObjectsInput) (*ListObjectsOutput, error)
 		// Exists checks whether a specific object key exists in the bucket.
 		// The string arguments are bucket, then key; a missing object yields (false, nil).
 		// A missing bucket or access denial yields an error.
-		Exists(context.Context, string, string) (bool, error)
+		Exists(_ context.Context, _, _ string) (bool, error)
 		// PresignGetObject generates a pre-signed URL for downloading an object.
 		// ExpiresIn of 0 uses the configured default; values above 7 days are rejected (ErrInvalidExpiry).
-		PresignGetObject(context.Context, PresignGetObjectInput) (*PresignedURL, error)
+		PresignGetObject(_ context.Context, _ PresignGetObjectInput) (*PresignedURL, error)
 		// PresignPutObject generates a pre-signed URL for uploading an object.
-		PresignPutObject(context.Context, PresignPutObjectInput) (*PresignedURL, error)
+		PresignPutObject(_ context.Context, _ PresignPutObjectInput) (*PresignedURL, error)
 		// Ping probes connectivity and accessibility of the object storage service.
-		Ping(context.Context) error
+		Ping(_ context.Context) error
 		// Provider returns the cloud provider type (AWS, GCS, or S3-compatible).
 		Provider() Provider
 		// DefaultBucket returns the default bucket configured for this storage client.
