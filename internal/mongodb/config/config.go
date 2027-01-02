@@ -44,6 +44,30 @@ var (
 
 	// errMissingRequiredKeys identifies missing required configuration.
 	errMissingRequiredKeys = errors.New("missing required mongodb configuration keys")
+	// ErrEmptyHost identifies a missing MongoDB host.
+	ErrEmptyHost = errors.New("mongodb host cannot be empty")
+	// ErrPasswordMissing identifies a missing password when the username is set.
+	ErrPasswordMissing = errors.New("mongodb password cannot be empty when username is provided")
+	// ErrUsernameMissing identifies a missing username when the password is set.
+	ErrUsernameMissing = errors.New("mongodb username cannot be empty when password is provided")
+	// ErrPortOutOfRange identifies a port outside the supported range.
+	ErrPortOutOfRange = errors.New("mongodb port must be between 1 and 65535")
+	// ErrConnectTimeoutNegative identifies a negative connect timeout.
+	ErrConnectTimeoutNegative = errors.New("mongodb connect timeout cannot be negative")
+	// ErrServerSelectionTimeoutNegative identifies a negative server-selection timeout.
+	ErrServerSelectionTimeoutNegative = errors.New("mongodb server selection timeout cannot be negative")
+	// ErrSocketTimeoutNegative identifies a negative socket timeout.
+	ErrSocketTimeoutNegative = errors.New("mongodb socket timeout cannot be negative")
+	// ErrMaxConnIdleTimeNegative identifies a negative maximum connection idle time.
+	ErrMaxConnIdleTimeNegative = errors.New("mongodb max conn idle time cannot be negative")
+	// ErrMaxPoolSizeZero identifies a zero maximum connection pool size.
+	ErrMaxPoolSizeZero = errors.New("mongodb max pool size must be greater than 0")
+	// ErrMinPoolSizeExceedsMax identifies a minimum pool size above the maximum.
+	ErrMinPoolSizeExceedsMax = errors.New("mongodb min pool size cannot exceed max pool size")
+	// ErrInvalidProtocol identifies a protocol value that MongoDB does not support.
+	ErrInvalidProtocol = errors.New("invalid mongodb protocol")
+	// ErrInvalidUUIDRepresentation identifies an unsupported UUID representation.
+	ErrInvalidUUIDRepresentation = errors.New("invalid mongodb uuid representation")
 )
 
 // SetExitFunc overrides the process exit hook used by the central logger worker

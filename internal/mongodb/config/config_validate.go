@@ -15,7 +15,7 @@ const (
 // validateHost checks that Host is non-empty.
 func (mc *Config) validateHost() error {
 	if mc.Host == "" {
-		return errors.New("mongodb host cannot be empty")
+		return ErrEmptyHost
 	}
 
 	return nil
@@ -24,10 +24,10 @@ func (mc *Config) validateHost() error {
 // credentialMismatchError generates an error when only one credential field is set.
 func (mc *Config) credentialMismatchError() error {
 	if mc.Username != "" {
-		return errors.New("mongodb password cannot be empty when username is provided")
+		return ErrPasswordMissing
 	}
 
-	return errors.New("mongodb username cannot be empty when password is provided")
+	return ErrUsernameMissing
 }
 
 // validateCredentials checks that username and password are provided as a consistent pair.
@@ -35,7 +35,7 @@ func (mc *Config) validateCredentials() error {
 	hasUser := mc.Username != ""
 	hasPass := mc.Password != ""
 	if hasUser != hasPass {
-		return mc.credentialMismatchError()
+		return errors.Join(mc.credentialMismatchError())
 	}
 
 	return nil
@@ -44,7 +44,7 @@ func (mc *Config) validateCredentials() error {
 // checkPortRange checks that the port is within the valid range (1-65535).
 func (mc *Config) checkPortRange() error {
 	if mc.Port < MinPort || mc.Port > MaxPort {
-		return errors.New("mongodb port must be between 1 and 65535")
+		return ErrPortOutOfRange
 	}
 
 	return nil
@@ -66,17 +66,17 @@ func (mc *Config) validatePort() error {
 		return nil
 	}
 
-	return mc.checkPortRange()
+	return errors.Join(mc.checkPortRange())
 }
 
 // validateIdentity checks host and credentials configuration.
 func (mc *Config) validateIdentity() error {
 	err := mc.validateHost()
 	if err != nil {
-		return err
+		return errors.Join(err)
 	}
 
-	return mc.validateCredentials()
+	return errors.Join(mc.validateCredentials())
 }
 
 // Validate checks that the configuration values are valid.
@@ -87,8 +87,8 @@ func (mc *Config) Validate() error {
 
 	err := mc.validateIdentity()
 	if err != nil {
-		return err
+		return errors.Join(err)
 	}
 
-	return mc.validateSettings()
+	return errors.Join(mc.validateSettings())
 }

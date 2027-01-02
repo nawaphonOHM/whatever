@@ -11,7 +11,7 @@ func (mc *Config) validateProtocol() error {
 	case ProtocolMongoDB, ProtocolMongoDBSrv:
 		return nil
 	default:
-		return fmt.Errorf("invalid mongodb protocol: %s", mc.Protocol)
+		return fmt.Errorf("%w: %s", ErrInvalidProtocol, mc.Protocol)
 	}
 }
 
@@ -25,18 +25,18 @@ func (mc *Config) validateUUIDRepresentation() error {
 		UUIDRepresentationPythonLegacy:
 		return nil
 	default:
-		return fmt.Errorf("invalid mongodb uuid representation: %s", mc.UUIDRepresentation)
+		return fmt.Errorf("%w: %s", ErrInvalidUUIDRepresentation, mc.UUIDRepresentation)
 	}
 }
 
 // validateConnectionTimeouts ensures connect and server selection timeouts are non-negative.
 func (mc *Config) validateConnectionTimeouts() error {
 	if mc.ConnectTimeout < 0 {
-		return errors.New("mongodb connect timeout cannot be negative")
+		return ErrConnectTimeoutNegative
 	}
 
 	if mc.ServerSelectionTimeout < 0 {
-		return errors.New("mongodb server selection timeout cannot be negative")
+		return ErrServerSelectionTimeoutNegative
 	}
 
 	return nil
@@ -45,11 +45,11 @@ func (mc *Config) validateConnectionTimeouts() error {
 // validateOperationTimeouts ensures socket and idle timeouts are non-negative.
 func (mc *Config) validateOperationTimeouts() error {
 	if mc.SocketTimeout < 0 {
-		return errors.New("mongodb socket timeout cannot be negative")
+		return ErrSocketTimeoutNegative
 	}
 
 	if mc.MaxConnIdleTime < 0 {
-		return errors.New("mongodb max conn idle time cannot be negative")
+		return ErrMaxConnIdleTimeNegative
 	}
 
 	return nil
@@ -59,20 +59,25 @@ func (mc *Config) validateOperationTimeouts() error {
 func (mc *Config) validateTimeouts() error {
 	err := mc.validateConnectionTimeouts()
 	if err != nil {
-		return err
+		return errors.Join(err)
 	}
 
-	return mc.validateOperationTimeouts()
+	err = mc.validateOperationTimeouts()
+	if err != nil {
+		return errors.Join(err)
+	}
+
+	return nil
 }
 
 // validatePool ensures connection pool capacity bounds are valid.
 func (mc *Config) validatePool() error {
 	if mc.MaxPoolSize == 0 {
-		return errors.New("mongodb max pool size must be greater than 0")
+		return ErrMaxPoolSizeZero
 	}
 
 	if mc.MinPoolSize > mc.MaxPoolSize {
-		return errors.New("mongodb min pool size cannot exceed max pool size")
+		return ErrMinPoolSizeExceedsMax
 	}
 
 	return nil
@@ -82,33 +87,43 @@ func (mc *Config) validatePool() error {
 func (mc *Config) validateNetworkSettings() error {
 	err := mc.validatePort()
 	if err != nil {
-		return err
+		return errors.Join(err)
 	}
 
 	err = mc.validateProtocol()
 	if err != nil {
-		return err
+		return errors.Join(err)
 	}
 
-	return mc.validateUUIDRepresentation()
+	return errors.Join(mc.validateUUIDRepresentation())
 }
 
 // validateLifecycleSettings verifies timeout and pool limits.
 func (mc *Config) validateLifecycleSettings() error {
 	err := mc.validateTimeouts()
 	if err != nil {
-		return err
+		return errors.Join(err)
 	}
 
-	return mc.validatePool()
+	err = mc.validatePool()
+	if err != nil {
+		return errors.Join(err)
+	}
+
+	return nil
 }
 
 // validateSettings verifies port, protocol, UUID representation, timeout, and pool settings.
 func (mc *Config) validateSettings() error {
 	err := mc.validateNetworkSettings()
 	if err != nil {
-		return err
+		return errors.Join(err)
 	}
 
-	return mc.validateLifecycleSettings()
+	err = mc.validateLifecycleSettings()
+	if err != nil {
+		return errors.Join(err)
+	}
+
+	return nil
 }
