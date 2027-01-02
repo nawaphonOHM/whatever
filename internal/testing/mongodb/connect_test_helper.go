@@ -82,7 +82,8 @@ func SetMockProbe(fn func(context.Context, *intclient.Client, string) error) fun
 func registerCleanup(tb testing.TB, client *TestClient) {
 	tb.Helper()
 	tb.Cleanup(func() {
-		if err := client.Close(); err != nil {
+		err := client.Close()
+		if err != nil {
 			tb.Logf("failed to close mongodb test client: %v", err)
 		}
 	})

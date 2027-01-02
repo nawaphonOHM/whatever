@@ -76,7 +76,8 @@ func fallbackTLSAttempt(ctx context.Context, o *Options, err error) (*TestClient
 
 // connectWithOptions handles connection with two-phase TLS fallback.
 func connectWithOptions(ctx context.Context, o *Options) (*TestClient, error) {
-	if err := validateOptions(o); err != nil {
+	err := validateOptions(o)
+	if err != nil {
 		return nil, err
 	}
 

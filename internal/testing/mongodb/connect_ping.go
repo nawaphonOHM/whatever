@@ -39,7 +39,8 @@ func defaultPingFirestoreClient(ctx context.Context, rawClient *mongo.Client, db
 	db := rawClient.Database(resolveDBName(dbName))
 	res := db.Collection("ping").FindOne(ctx, bson.D{})
 
-	if err := res.Err(); err != nil && !errors.Is(err, mongo.ErrNoDocuments) {
+	err := res.Err()
+	if err != nil && !errors.Is(err, mongo.ErrNoDocuments) {
 		return err
 	}
 
@@ -71,8 +72,10 @@ func dispatchPing(ctx context.Context, o *Options, rawClient *mongo.Client) erro
 
 // verifyClientPing disconnects the client if its connectivity check fails.
 func verifyClientPing(ctx context.Context, o *Options, rawClient *mongo.Client) error {
-	if err := dispatchPing(ctx, o, rawClient); err != nil {
-		if disconnectErr := rawClient.Disconnect(ctx); disconnectErr != nil {
+	err := dispatchPing(ctx, o, rawClient)
+	if err != nil {
+		disconnectErr := rawClient.Disconnect(ctx)
+		if disconnectErr != nil {
 			return errors.Join(fmt.Errorf(errPingFormat, err), disconnectErr)
 		}
 
@@ -85,8 +88,11 @@ func verifyClientPing(ctx context.Context, o *Options, rawClient *mongo.Client) 
 // verifyClientProbe disconnects the client if the collection probe fails.
 func verifyClientProbe(ctx context.Context, rawClient *mongo.Client, database string, isFirestore ...bool) error {
 	managedClient := client.NewClient(rawClient, database, isFirestore...)
-	if err := probeClient(ctx, managedClient, database); err != nil {
-		if disconnectErr := rawClient.Disconnect(ctx); disconnectErr != nil {
+
+	err := probeClient(ctx, managedClient, database)
+	if err != nil {
+		disconnectErr := rawClient.Disconnect(ctx)
+		if disconnectErr != nil {
 			return errors.Join(fmt.Errorf(errProbeFormat, err), disconnectErr)
 		}
 
@@ -99,7 +105,8 @@ func verifyClientProbe(ctx context.Context, rawClient *mongo.Client, database st
 // verifyClientPingAndProbe verifies mandatory ping and collection/document probe,
 // disconnecting the client if either fails.
 func verifyClientPingAndProbe(ctx context.Context, o *Options, rawClient *mongo.Client) error {
-	if err := verifyClientPing(ctx, o, rawClient); err != nil {
+	err := verifyClientPing(ctx, o, rawClient)
+	if err != nil {
 		return err
 	}
 

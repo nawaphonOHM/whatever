@@ -42,7 +42,8 @@ func resolveProbeDuration(d, defaultDur time.Duration) time.Duration {
 // probeDocument reads one document and accepts an empty collection.
 func probeDocument(ctx context.Context, db *mongo.Database, coll string) error {
 	res := db.Collection(coll).FindOne(ctx, bson.D{})
-	if err := res.Err(); err != nil && !errors.Is(err, mongo.ErrNoDocuments) {
+	err := res.Err()
+	if err != nil && !errors.Is(err, mongo.ErrNoDocuments) {
 		return fmt.Errorf("failed to probe document in collection %q: %w", coll, err)
 	}
 

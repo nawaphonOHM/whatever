@@ -95,7 +95,8 @@ func (c *TestClient) resolveTruncateTargets(ctx context.Context, collections []s
 // truncateAll deletes all documents across the provided collection names.
 func (c *TestClient) truncateAll(ctx context.Context, targets []string) error {
 	for _, name := range targets {
-		if err := c.truncateNamed(ctx, name); err != nil {
+		err := c.truncateNamed(ctx, name)
+		if err != nil {
 			return err
 		}
 	}

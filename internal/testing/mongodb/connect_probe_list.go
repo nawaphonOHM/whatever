@@ -70,7 +70,9 @@ func probeListCollectionsWithMaxTime(ctx context.Context, db *mongo.Database, ti
 	defer cancel()
 
 	cmd := bson.D{{Key: "listCollections", Value: 1}}
-	if err := db.RunCommand(timeoutCtx, cmd).Err(); err != nil {
+
+	err := db.RunCommand(timeoutCtx, cmd).Err()
+	if err != nil {
 		return fmt.Errorf("failed to list collections with maxTimeMS: %w", err)
 	}
 

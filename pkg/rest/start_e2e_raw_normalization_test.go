@@ -52,11 +52,13 @@ func assertRawGetAndPost(t *testing.T, baseURL string) {
 
 // assertRawPut checks the raw PUT route's response status.
 func assertRawPut(t *testing.T, baseURL string) {
+	t.Helper()
 	assertRawMethod(t, baseURL, http.MethodPut, http.StatusOK)
 }
 
 // assertRawDelete checks the raw DELETE route's response status.
 func assertRawDelete(t *testing.T, baseURL string) {
+	t.Helper()
 	assertRawMethod(t, baseURL, http.MethodDelete, http.StatusNoContent)
 }
 
