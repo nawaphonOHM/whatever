@@ -1,8 +1,10 @@
 package client_test
 
 import (
+	"errors"
 	"io"
 	"net/http"
+	"sync"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -21,21 +23,6 @@ type mockLargeSeeker struct {
 	reader io.Reader
 	size   int64
 	pos    int64
-}
-
-// closedMultipartResponder drains and closes the empty fixture responses.
-func closedMultipartResponder() func(recordedRequest) *http.Response {
-	responder := multipartResponder("0")
-	return func(request recordedRequest) *http.Response {
-		response := responder(request)
-		if _, err := io.Copy(io.Discard, response.Body); err != nil {
-			panic(err)
-		}
-		if err := response.Body.Close(); err != nil {
-			panic(err)
-		}
-		return response
-	}
 }
 
 func (s *mockLargeSeeker) Read(p []byte) (int, error) {
@@ -71,7 +58,18 @@ func assertLargeSeekableResult(t *testing.T, rec *recorder, body *mockLargeSeeke
 func TestPutObject_LargeSeekableRoutesToMultipart(t *testing.T) {
 	t.Parallel()
 
-	rec := &recorder{respond: closedMultipartResponder()}
+	var (
+		responsesMu sync.Mutex
+		responses   []*http.Response
+	)
+	multipartResponse := multipartResponder("0")
+	rec := &recorder{respond: func(request recordedRequest) *http.Response {
+		response := multipartResponse(request)
+		responsesMu.Lock()
+		responses = append(responses, response)
+		responsesMu.Unlock()
+		return response
+	}}
 	c := connectRecorded(t, endpointConfig(testHTTPEndpoint), rec)
 	largeBody := &mockLargeSeeker{
 		reader: &zeroReader{left: partSize + 1},
@@ -80,14 +78,33 @@ func TestPutObject_LargeSeekableRoutesToMultipart(t *testing.T) {
 	out, err := c.PutObject(t.Context(), contracts.PutObjectInput{
 		Key: testObjectKey, Body: largeBody,
 	})
-	assert.Equal(t, `"final-etag"`, out.ETag)
+	responsesMu.Lock()
+	responsesToClose := append([]*http.Response(nil), responses...)
+	responsesMu.Unlock()
+	for _, response := range responsesToClose {
+		_, readErr := io.Copy(io.Discard, response.Body)
+		closeErr := response.Body.Close()
+		require.NoError(t, errors.Join(readErr, closeErr))
+	}
 	assertLargeSeekableResult(t, rec, largeBody, err)
+	assert.Equal(t, `"final-etag"`, out.ETag)
 }
 
 func TestPutObject_OversizedSeekablePreflightGuard(t *testing.T) {
 	t.Parallel()
 
-	rec := &recorder{respond: closedMultipartResponder()}
+	var (
+		responsesMu sync.Mutex
+		responses   []*http.Response
+	)
+	multipartResponse := multipartResponder("0")
+	rec := &recorder{respond: func(request recordedRequest) *http.Response {
+		response := multipartResponse(request)
+		responsesMu.Lock()
+		responses = append(responses, response)
+		responsesMu.Unlock()
+		return response
+	}}
 	c := connectRecorded(t, endpointConfig(testHTTPEndpoint), rec)
 	oversizedBody := &mockLargeSeeker{
 		reader: &zeroReader{left: fakeSeekerBytes},
@@ -96,6 +113,14 @@ func TestPutObject_OversizedSeekablePreflightGuard(t *testing.T) {
 	_, err := c.PutObject(t.Context(), contracts.PutObjectInput{
 		Key: testObjectKey, Body: oversizedBody,
 	})
+	responsesMu.Lock()
+	responsesToClose := append([]*http.Response(nil), responses...)
+	responsesMu.Unlock()
+	for _, response := range responsesToClose {
+		_, readErr := io.Copy(io.Discard, response.Body)
+		closeErr := response.Body.Close()
+		require.NoError(t, errors.Join(readErr, closeErr))
+	}
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "exceeds the maximum number of multipart parts")
 	assert.Empty(t, rec.all())
