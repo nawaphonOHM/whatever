@@ -21,8 +21,8 @@ var (
 	compiledCORSSchema *gojsonschema.Schema
 	// compiledCORSSchemaOnce ensures the schema is compiled only once.
 	compiledCORSSchemaOnce sync.Once
-	// compiledCORSSchemaErr caches any schema compilation error.
-	compiledCORSSchemaErr error
+	// ErrCompiledCORSSchema caches any schema compilation error.
+	ErrCompiledCORSSchema error
 )
 
 // extractEnumVal reads the legacy header enum from the schema definition.
@@ -125,14 +125,18 @@ func getCompiledCORSSchema() (*gojsonschema.Schema, error) {
 	compiledCORSSchemaOnce.Do(func() {
 		adapted, err := adaptCORSSchema(jsonschema.CORSSchema)
 		if err != nil {
-			compiledCORSSchemaErr = fmt.Errorf("failed to adapt CORS schema: %w", err)
+			ErrCompiledCORSSchema = fmt.Errorf("failed to adapt CORS schema: %w", err)
 			return
 		}
 
 		loader := gojsonschema.NewBytesLoader(adapted)
 
-		compiledCORSSchema, compiledCORSSchemaErr = gojsonschema.NewSchema(loader)
+		compiledCORSSchema, ErrCompiledCORSSchema = gojsonschema.NewSchema(loader)
 	})
 
-	return compiledCORSSchema, compiledCORSSchemaErr
+	if ErrCompiledCORSSchema != nil {
+		return nil, fmt.Errorf("%w", ErrCompiledCORSSchema)
+	}
+
+	return compiledCORSSchema, nil
 }

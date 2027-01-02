@@ -15,8 +15,8 @@ import (
 var (
 	// sharedLocalStack is the container used by all tagged tests in this package.
 	sharedLocalStack *localstack.LocalStackContainer
-	// sharedLocalStackErr retains fixture initialization failures for individual tests.
-	sharedLocalStackErr error
+	// ErrSharedLocalStack retains fixture initialization failures for individual tests.
+	errSharedLocalStack error
 	// sharedStorage is the connected client used by the integration tests.
 	sharedStorage *storage.Client
 	// sharedStorageCleanup terminates a container, including one that only partially started.
@@ -25,7 +25,7 @@ var (
 
 func TestMain(m *testing.M) {
 	if os.Getenv(envStorageEagerHelper) != "1" {
-		sharedLocalStackErr = setupSharedLocalStack()
+		errSharedLocalStack = setupSharedLocalStack()
 	}
 
 	m.Run()
@@ -38,7 +38,7 @@ func TestMain(m *testing.M) {
 // requireSharedLocalStack fails a test if the shared container or client is unavailable.
 func requireSharedLocalStack(t *testing.T) {
 	t.Helper()
-	require.NoErrorf(t, sharedLocalStackErr, "shared LocalStack fixture failed to initialize")
+	require.NoErrorf(t, errSharedLocalStack, "shared LocalStack fixture failed to initialize")
 	require.NotNil(t, sharedLocalStack)
 	require.NotNil(t, sharedStorage)
 }
