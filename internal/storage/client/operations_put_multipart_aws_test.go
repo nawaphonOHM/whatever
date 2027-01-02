@@ -76,6 +76,7 @@ func TestPutObject_AWSDefaultChainMultipartChecksums(t *testing.T) {
 	out, err := c.PutObject(t.Context(), contracts.PutObjectInput{
 		Key: testObjectKey, Body: &zeroReader{left: partSize + 1},
 	})
+	require.NoError(t, rec.closeResponseBodies())
 	require.NoError(t, err)
 	assert.Equal(t, `"final-etag"`, out.ETag)
 	reqs := rec.all()

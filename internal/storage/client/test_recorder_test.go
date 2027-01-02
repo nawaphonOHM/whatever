@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"io"
 	"net/http"
 	"net/url"
@@ -58,6 +59,7 @@ type recorder struct {
 	respond    func(recordedRequest) *http.Response
 	respondErr func(recordedRequest) error
 	reqs       []recordedRequest
+	responses  []*http.Response
 	mu         sync.Mutex
 }
 
@@ -69,13 +71,36 @@ func (r *recorder) roundTrip(req *http.Request) (*http.Response, error) {
 	if r.respondErr != nil {
 		return nil, r.respondErr(rec)
 	}
-	return r.respond(rec), nil
+	response := r.respond(rec)
+	r.mu.Lock()
+	r.responses = append(r.responses, response)
+	r.mu.Unlock()
+	return response, nil
 }
 
 func (r *recorder) all() []recordedRequest {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	return append([]recordedRequest(nil), r.reqs...)
+}
+
+func (r *recorder) closeResponseBodies() error {
+	r.mu.Lock()
+	responses := append([]*http.Response(nil), r.responses...)
+	r.mu.Unlock()
+	var closeErrors []error
+	for _, response := range responses {
+		if response == nil || response.Body == nil {
+			continue
+		}
+		if _, err := io.Copy(io.Discard, response.Body); err != nil {
+			closeErrors = append(closeErrors, err)
+		}
+		if err := response.Body.Close(); err != nil {
+			closeErrors = append(closeErrors, err)
+		}
+	}
+	return errors.Join(closeErrors...)
 }
 
 func (r *recorder) httpClient() *http.Client {
