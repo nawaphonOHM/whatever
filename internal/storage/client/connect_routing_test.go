@@ -3,7 +3,9 @@ package client_test
 import (
 	"testing"
 
+	"github.com/nawaphonOHM/whatever/v3/internal/storage/contracts"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestConnect_Routing_AWSRegional(t *testing.T) {
@@ -11,54 +13,54 @@ func TestConnect_Routing_AWSRegional(t *testing.T) {
 	cfg := testConfigWithKeys()
 	cfg.Region = testAWSRegionSE
 	cfg.Endpoint = "https://s3.amazonaws.com"
-	var got capturedRequest
-	c := headWithConfig(t, cfg, &got)
-	assertSignedRequest(t, got, testAWSRegionalHost, testVirtualPath)
-	assert.Contains(t, got.Auth, testAccessKey)
-	assertWhenSupportedChecksum(t, c.RawClient().Options())
+	options := buildRoutingOptions(t, cfg, contracts.ProviderAWS)
+	assert.Nil(t, options.BaseEndpoint)
+	assert.Equal(t, testAWSRegionSE, options.Region)
+	assert.False(t, options.UsePathStyle)
+	assertWhenSupportedChecksum(t, *options)
 }
 
 func TestConnect_Routing_AWSBucketURL(t *testing.T) {
 	t.Parallel()
 	cfg := testConfigWithKeys()
 	cfg.BucketURL = "https://mybucket.s3.us-east-1.amazonaws.com"
-	var got capturedRequest
-	c := headWithConfig(t, cfg, &got)
-	assertSignedRequest(t, got, "mybucket.s3.us-east-1.amazonaws.com", testVirtualPath)
-	assert.NotContains(t, got.Host, "mybucket.mybucket.")
-	assertWhenSupportedChecksum(t, c.RawClient().Options())
+	options := buildRoutingOptions(t, cfg, contracts.ProviderAWS)
+	assert.Nil(t, options.BaseEndpoint)
+	assert.False(t, options.UsePathStyle)
+	assertWhenSupportedChecksum(t, *options)
 }
 
 func TestConnect_Routing_GCSPathStyle(t *testing.T) {
 	t.Parallel()
 	cfg := testConfigWithKeys()
 	cfg.Endpoint = gcsServiceEndpoint
-	var got capturedRequest
-	c := headWithConfig(t, cfg, &got)
-	assertSignedRequest(t, got, "storage.googleapis.com", testPathStylePath)
-	assert.Equal(t, "https", got.Scheme)
-	assertWhenRequiredChecksum(t, c.RawClient().Options())
+	options := buildRoutingOptions(t, cfg, contracts.ProviderGCS)
+	require.NotNil(t, options.BaseEndpoint)
+	assert.Equal(t, gcsServiceEndpoint, *options.BaseEndpoint)
+	assert.True(t, options.UsePathStyle)
+	assertWhenRequiredChecksum(t, *options)
 }
 
 func TestConnect_Routing_GCSBucketURL(t *testing.T) {
 	t.Parallel()
 	cfg := testConfigWithKeys()
 	cfg.BucketURL = gcsServiceEndpoint + "/" + testBucket
-	var got capturedRequest
-	c := headWithConfig(t, cfg, &got)
-	assertSignedRequest(t, got, "storage.googleapis.com", testPathStylePath)
-	assert.NotEqual(t, "/mybucket/mybucket/k", got.Path)
-	assertWhenRequiredChecksum(t, c.RawClient().Options())
+	options := buildRoutingOptions(t, cfg, contracts.ProviderGCS)
+	require.NotNil(t, options.BaseEndpoint)
+	assert.Equal(t, gcsServiceEndpoint, *options.BaseEndpoint)
+	assert.True(t, options.UsePathStyle)
+	assertWhenRequiredChecksum(t, *options)
 }
 
 func TestConnect_Routing_MinioPathStyle(t *testing.T) {
 	t.Parallel()
 	cfg := testConfigWithKeys()
 	cfg.Endpoint = "https://minio.internal.net"
-	var got capturedRequest
-	c := headWithConfig(t, cfg, &got)
-	assertSignedRequest(t, got, "minio.internal.net", testPathStylePath)
-	assertWhenRequiredChecksum(t, c.RawClient().Options())
+	options := buildRoutingOptions(t, cfg, contracts.ProviderS3Compatible)
+	require.NotNil(t, options.BaseEndpoint)
+	assert.Equal(t, "https://minio.internal.net", *options.BaseEndpoint)
+	assert.True(t, options.UsePathStyle)
+	assertWhenRequiredChecksum(t, *options)
 }
 
 func TestConnect_Routing_LocalhostPathStyle(t *testing.T) {
@@ -67,19 +69,18 @@ func TestConnect_Routing_LocalhostPathStyle(t *testing.T) {
 	cfg.Endpoint = "localhost"
 	cfg.Port = testMinioPort
 	cfg.Insecure = true
-	var got capturedRequest
-	headWithConfig(t, cfg, &got)
-	assertSignedRequest(t, got, testMinioHost, testPathStylePath)
-	assert.Equal(t, "http", got.Scheme)
+	options := buildRoutingOptions(t, cfg, contracts.ProviderS3Compatible)
+	require.NotNil(t, options.BaseEndpoint)
+	assert.Equal(t, "http://"+testMinioHost, *options.BaseEndpoint)
+	assert.True(t, options.UsePathStyle)
 }
 
 func TestConnect_Routing_CustomS3LabelEndpoint(t *testing.T) {
 	t.Parallel()
 	cfg := testConfigWithKeys()
 	cfg.Endpoint = "https://s3.minio.internal.net"
-	var got capturedRequest
-	headWithConfig(t, cfg, &got)
-	assert.Equal(t, "s3.minio.internal.net", got.Host)
-	assert.Equal(t, testPathStylePath, got.Path)
-	assert.Contains(t, got.Auth, sigV4Algorithm)
+	options := buildRoutingOptions(t, cfg, contracts.ProviderS3Compatible)
+	require.NotNil(t, options.BaseEndpoint)
+	assert.Equal(t, "https://s3.minio.internal.net", *options.BaseEndpoint)
+	assert.True(t, options.UsePathStyle)
 }

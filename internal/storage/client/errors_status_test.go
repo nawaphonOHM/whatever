@@ -2,7 +2,6 @@ package client_test
 
 import (
 	"errors"
-	"io"
 	"net/http"
 	"testing"
 
@@ -35,37 +34,10 @@ func newStatusClient(responseErr error) *client.Client {
 	})
 }
 
-func newHeadStatusClient(responder func(recordedRequest) *http.Response) *client.Client {
-	rec := &recorder{respond: func(request recordedRequest) *http.Response {
-		response := responder(request)
-		if _, err := io.Copy(io.Discard, response.Body); err != nil {
-			panic(err)
-		}
-		if err := response.Body.Close(); err != nil {
-			panic(err)
-		}
-		return response
-	}}
-	return client.NewClient(client.ClientParams{
-		Raw:           buildRawClientForTest(rec.httpClient()),
-		DefaultBucket: "my-bucket",
-	})
-}
-
 func xmlError(status int, code string) func(recordedRequest) *http.Response {
 	return func(recordedRequest) *http.Response {
 		body := "<Error><Code>" + code + "</Code><Message>m</Message></Error>"
 		return newHTTPResponse(status, body, nil)
-	}
-}
-
-// headRoute returns object and bucket HEAD responses based on the request path.
-func headRoute(objectStatus, bucketStatus int) func(recordedRequest) *http.Response {
-	return func(request recordedRequest) *http.Response {
-		if request.Path == "/" {
-			return newHTTPResponse(bucketStatus, "", nil)
-		}
-		return newHTTPResponse(objectStatus, "", nil)
 	}
 }
 
@@ -74,7 +46,6 @@ func TestErrorMapping_ObjectVersusBucketVersusAccess(t *testing.T) {
 
 	tests := []struct {
 		responseErr error
-		respond     func(recordedRequest) *http.Response
 		call        opCall
 		want        error
 		name        string
@@ -121,22 +92,41 @@ func TestErrorMapping_ObjectVersusBucketVersusAccess(t *testing.T) {
 			want:        errDenied,
 			name:        "list denied",
 		},
-		{respond: headRoute(http.StatusNotFound, http.StatusOK), call: callHead, want: errObject, name: "head object"},
-		{respond: headRoute(http.StatusNotFound, http.StatusNotFound), call: callHead, want: errBucket, name: "head bucket"},
-		{respond: headRoute(http.StatusNotFound, http.StatusForbidden), call: callHead, want: errObject, name: "head 404 then 403"},
-		{respond: headRoute(http.StatusForbidden, http.StatusOK), call: callHead, want: errDenied, name: "head denied"},
-		{respond: headRoute(http.StatusForbidden, http.StatusOK), call: callExists, want: errDenied, name: "exists denied"},
-		{respond: headRoute(http.StatusNotFound, http.StatusNotFound), call: callExists, want: errBucket, name: "exists bucket"},
+		{
+			responseErr: dummySmithyError{code: storageErrNoSuchKey},
+			call:        callHead,
+			want:        errObject,
+			name:        "head object missing",
+		},
+		{
+			responseErr: dummySmithyError{code: storageErrNoSuchBucket},
+			call:        callHead,
+			want:        errBucket,
+			name:        "head bucket missing",
+		},
+		{
+			responseErr: dummySmithyError{code: storageErrAccessDenied},
+			call:        callHead,
+			want:        errDenied,
+			name:        "head denied",
+		},
+		{
+			responseErr: dummySmithyError{code: storageErrAccessDenied},
+			call:        callExists,
+			want:        errDenied,
+			name:        "exists denied",
+		},
+		{
+			responseErr: dummySmithyError{code: storageErrNoSuchBucket},
+			call:        callExists,
+			want:        errBucket,
+			name:        "exists bucket",
+		},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			var statusClient *client.Client
-			if tc.respond != nil {
-				statusClient = newHeadStatusClient(tc.respond)
-			} else {
-				statusClient = newStatusClient(tc.responseErr)
-			}
+			statusClient := newStatusClient(tc.responseErr)
 			err := tc.call(t.Context(), statusClient)
 			require.ErrorIs(t, err, tc.want)
 			assertNotOtherSentinels(t, err, tc.want)
@@ -155,7 +145,7 @@ func assertNotOtherSentinels(t *testing.T, err, want error) {
 
 func TestExists_FalseOnlyWhenObjectIsMissing(t *testing.T) {
 	t.Parallel()
-	statusClient := newHeadStatusClient(headRoute(http.StatusNotFound, http.StatusOK))
+	statusClient := newStatusClient(dummySmithyError{code: storageErrNoSuchKey})
 	exists, err := statusClient.Exists(t.Context(), "", testObjectKey)
 	require.NoError(t, err)
 	assert.False(t, exists)

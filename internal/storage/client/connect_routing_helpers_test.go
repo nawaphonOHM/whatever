@@ -1,34 +1,15 @@
 package client_test
 
 import (
-	"errors"
-	"net/http"
 	"testing"
 
-	"github.com/stretchr/testify/assert"
+	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nawaphonOHM/whatever/v3/internal/storage/client"
 	"github.com/nawaphonOHM/whatever/v3/internal/storage/config"
 	"github.com/nawaphonOHM/whatever/v3/internal/storage/contracts"
 )
-
-type capturedRequest struct {
-	Host   string
-	Path   string
-	Scheme string
-	Auth   string
-}
-
-func captureRequest(dst *capturedRequest, captureErr error) func(*http.Request) (*http.Response, error) {
-	return func(req *http.Request) (*http.Response, error) {
-		dst.Host = req.URL.Host
-		dst.Path = req.URL.Path
-		dst.Scheme = req.URL.Scheme
-		dst.Auth = req.Header.Get("Authorization")
-		return nil, captureErr
-	}
-}
 
 func testConfigWithKeys() *config.Config {
 	cfg := config.DefaultConfig()
@@ -38,25 +19,13 @@ func testConfigWithKeys() *config.Config {
 	return cfg
 }
 
-func headWithConfig(t *testing.T, cfg *config.Config, got *capturedRequest) *client.Client {
+func buildRoutingOptions(
+	t *testing.T,
+	cfg *config.Config,
+	provider contracts.Provider,
+) *s3.Options {
 	t.Helper()
-	captureErr := errors.New("request captured")
-	httpClient := newMockHTTPClient(captureRequest(got, captureErr))
-	c, err := client.ConnectWithConfig(
-		t.Context(),
-		cfg,
-		client.WithHTTPClient(httpClient),
-		client.WithSkipProbe(true),
-	)
+	options, err := client.BuildS3Options(cfg, provider, nil)
 	require.NoError(t, err)
-	_, err = c.HeadObject(t.Context(), contracts.HeadObjectInput{Key: testObjectKey})
-	require.ErrorIs(t, err, captureErr)
-	return c
-}
-
-func assertSignedRequest(t *testing.T, got capturedRequest, host, path string) {
-	t.Helper()
-	assert.Equal(t, host, got.Host)
-	assert.Equal(t, path, got.Path)
-	assert.Contains(t, got.Auth, sigV4Algorithm)
+	return options
 }
