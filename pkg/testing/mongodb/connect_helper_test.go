@@ -2,7 +2,6 @@ package mongodb_test
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"testing"
 
@@ -94,9 +93,8 @@ func TestSetMockProbe_NewTestClient_Failure(t *testing.T) {
 		return nil
 	}))
 
-	probeErr := errors.New("probe failure during NewTestClient")
 	restore := mongodb.SetMockProbe(func(context.Context, *mongodb.Client, string) error {
-		return probeErr
+		return ErrPkgMongoTestClientProbeFailure
 	})
 
 	defer restore()

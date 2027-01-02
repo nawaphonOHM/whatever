@@ -20,19 +20,31 @@ const (
 	testTimeout50ms = 50 * time.Millisecond
 )
 
+var (
+	// ErrPkgMongoCustomMockProbeFailure is a custom mock probe failure.
+	ErrPkgMongoCustomMockProbeFailure = errors.New("custom mock probe failure")
+	// ErrPkgMongoTemporaryFailure is a temporary probe failure.
+	ErrPkgMongoTemporaryFailure = errors.New("temporary failure")
+	// ErrPkgMongoTemporaryProbeError is a temporary probe error.
+	ErrPkgMongoTemporaryProbeError = errors.New("temporary probe error")
+	// ErrPkgMongoCustomPingFailure is a custom mock ping failure.
+	ErrPkgMongoCustomPingFailure = errors.New("custom mock ping failure")
+	// ErrPkgMongoTestClientProbeFailure is the NewTestClient mock probe failure.
+	ErrPkgMongoTestClientProbeFailure = errors.New("probe failure during NewTestClient")
+)
+
 func TestSetMockProbe_OverridesAndRestores(t *testing.T) {
 	t.Cleanup(mongodb.SetMockPing(func(context.Context, *mongo.Client) error {
 		return nil
 	}))
 
 	t.Run("override probe fails connection", func(t *testing.T) {
-		customErr := errors.New("custom mock probe failure")
 		restore := mongodb.SetMockProbe(func(ctx context.Context, c *mongodb.Client, db string) error {
 			assert.NotNil(t, ctx)
 			assert.NotNil(t, c)
 			assert.Equal(t, testOverrideDB, db)
 
-			return customErr
+			return ErrPkgMongoCustomMockProbeFailure
 		})
 
 		defer restore()
@@ -45,7 +57,7 @@ func TestSetMockProbe_OverridesAndRestores(t *testing.T) {
 
 	t.Run("restore probe allows connection", func(t *testing.T) {
 		restore := mongodb.SetMockProbe(func(context.Context, *mongodb.Client, string) error {
-			return errors.New("temporary failure")
+			return ErrPkgMongoTemporaryFailure
 		})
 		restore()
 
@@ -75,7 +87,7 @@ func TestSetMockProbe_NilRestoresDefault(t *testing.T) {
 	}))
 
 	restore := mongodb.SetMockProbe(func(context.Context, *mongodb.Client, string) error {
-		return errors.New("temporary probe error")
+		return ErrPkgMongoTemporaryProbeError
 	})
 	defer restore()
 
@@ -98,9 +110,8 @@ func TestSetMockPing_OverridesAndRestores(t *testing.T) {
 		return nil
 	}))
 
-	customErr := errors.New("custom mock ping failure")
 	restore := mongodb.SetMockPing(func(context.Context, *mongo.Client) error {
-		return customErr
+		return ErrPkgMongoCustomPingFailure
 	})
 
 	ctx := context.Background()
