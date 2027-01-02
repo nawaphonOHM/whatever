@@ -58,13 +58,13 @@ func runManager(ctx context.Context, manager *Manager) (*Session, error) {
 		return nil, err
 	}
 
-	return sessionForMode(manager), nil
+	return sessionForMode(ctx, manager), nil
 }
 
 // sessionForMode enables signal-triggered table cleanup only for create-drop mode.
-func sessionForMode(manager *Manager) *Session {
+func sessionForMode(ctx context.Context, manager *Manager) *Session {
 	if manager.mode == modeCreateDrop {
-		return newSignalSession(func(ctx context.Context) error {
+		return newSignalSession(ctx, func(ctx context.Context) error {
 			return dropTablesInTx(ctx, manager)
 		}, nil, nil)
 	}

@@ -25,7 +25,8 @@ const (
 // newSignalSession registers termination signals and starts a cleanup watcher.
 // Nil notify and raise functions use the operating system implementations.
 func newSignalSession(
-	drop func(context.Context) error, notify func(chan<- os.Signal, ...os.Signal), raise signalRaiser,
+	ctx context.Context, drop func(context.Context) error,
+	notify func(chan<- os.Signal, ...os.Signal), raise signalRaiser,
 ) *Session {
 
 	notifyFunction := notify
@@ -43,31 +44,31 @@ func newSignalSession(
 	}
 	notifyFunction(session.signals, os.Interrupt, syscall.SIGTERM)
 
-	go watchSessionSignals(session, raiseFunction)
+	go watchSessionSignals(context.WithoutCancel(ctx), session, raiseFunction)
 
 	return session
 }
 
 // watchSessionSignals handles one signal or stops when the session is closed.
-func watchSessionSignals(session *Session, raise signalRaiser) {
+func watchSessionSignals(ctx context.Context, session *Session, raise signalRaiser) {
 	select {
 	case received := <-session.signals:
-		handleReceivedSignal(session, received, raise)
+		handleReceivedSignal(ctx, session, received, raise)
 	case <-session.watchStop:
 		signal.Stop(session.signals)
 	}
 }
 
 // handleReceivedSignal ignores nil signals and delegates real signals to cleanup.
-func handleReceivedSignal(session *Session, received os.Signal, raise signalRaiser) {
+func handleReceivedSignal(ctx context.Context, session *Session, received os.Signal, raise signalRaiser) {
 	if received != nil {
-		handleSessionSignal(session, received, raise)
+		handleSessionSignal(ctx, session, received, raise)
 	}
 }
 
 // handleSessionSignal attempts cleanup, stops the watcher, and re-raises the signal.
-func handleSessionSignal(session *Session, received os.Signal, raise signalRaiser) {
-	ctx, cancel := context.WithTimeout(context.Background(), signalDropTimeout)
+func handleSessionSignal(parent context.Context, session *Session, received os.Signal, raise signalRaiser) {
+	ctx, cancel := context.WithTimeout(parent, signalDropTimeout)
 	defer cancel()
 
 	err := session.dropTables(ctx)
