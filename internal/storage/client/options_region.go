@@ -1,6 +1,7 @@
 package client
 
 import (
+	"errors"
 	"fmt"
 
 	"github.com/nawaphonOHM/whatever/v3/internal/storage/config"
@@ -10,8 +11,11 @@ import (
 const (
 	// defaultRegion is used when no region is configured or detected.
 	defaultRegion = "us-east-1"
-	// errRegionMismatch formats a conflict between configured and detected regions.
-	errRegionMismatch = "region mismatch: config region %q conflicts with endpoint region %q"
+)
+
+var (
+	// ErrRegionMismatch identifies a conflict between configured and endpoint regions.
+	ErrRegionMismatch = errors.New("region mismatch")
 )
 
 // detectURLRegion extracts an AWS region from a valid target hostname, if possible.
@@ -52,7 +56,7 @@ func checkRegionConflict(configured, detected string) error {
 		return nil
 	}
 
-	return fmt.Errorf(errRegionMismatch, configured, detected)
+	return fmt.Errorf("%w: config region %q conflicts with endpoint region %q", ErrRegionMismatch, configured, detected)
 }
 
 // resolveRegionWithDetected validates and prefers a detected region over the configured default.

@@ -4,6 +4,7 @@ package config
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -28,6 +29,11 @@ const (
 	defaultPingTimeoutSec = 5
 	// defaultPresignExpiryMin is the default lifetime of presigned URLs.
 	defaultPresignExpiryMin = 15
+)
+
+var (
+	// ErrMissingRequiredStorageConfigKeys identifies missing required storage settings.
+	ErrMissingRequiredStorageConfigKeys = errors.New("missing required storage configuration keys")
 )
 
 // SetExitFunc overrides the process exit hook used by the central logger worker
@@ -117,7 +123,7 @@ func handleMissingKeys(ctx context.Context, missing []string) error {
 	msg := fmt.Sprintf("missing required storage configuration keys: %v; exiting peacefully", missing)
 	central.ExitWithGraceful(context.WithoutCancel(ctx), msg)
 
-	return fmt.Errorf("missing required storage configuration keys: %v", missing)
+	return fmt.Errorf("%w: %v", ErrMissingRequiredStorageConfigKeys, missing)
 }
 
 // verifyLoadedConfig ensures required environment keys are present and settings are valid.

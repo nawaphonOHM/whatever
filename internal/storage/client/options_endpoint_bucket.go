@@ -1,6 +1,7 @@
 package client
 
 import (
+	"errors"
 	"fmt"
 	"net"
 	"net/url"
@@ -12,6 +13,13 @@ import (
 const (
 	// pathSep separates URL path segments.
 	pathSep = "/"
+)
+
+var (
+	// ErrBucketHostMismatch identifies a bucket configuration that conflicts with the URL host.
+	ErrBucketHostMismatch = errors.New("does not match bucket")
+	// ErrBucketPathMismatch identifies a bucket configuration that conflicts with the URL path.
+	ErrBucketPathMismatch = errors.New("does not match bucket in URL path")
 )
 
 // joinHostPort preserves a bare host when no port was supplied.
@@ -32,7 +40,7 @@ func isMultiTenantHost(host string) bool {
 func checkHostSubdomainMismatch(parts []string, bucket string) error {
 	subdomain, hasBucket := detector.BucketSubdomain(strings.Join(parts, "."))
 	if hasBucket && !strings.EqualFold(subdomain, bucket) {
-		return fmt.Errorf("bucket %q in configuration does not match bucket %q in URL", bucket, subdomain)
+		return fmt.Errorf("bucket %q in configuration %w %q in URL", bucket, ErrBucketHostMismatch, subdomain)
 	}
 
 	return nil
@@ -60,7 +68,7 @@ func stripBucketSubdomain(endpointURL *url.URL, bucket, hostname string) bool {
 
 	remainder := hostname[len(prefix):]
 
-endpointURL.Host = joinHostPort(remainder, endpointURL.Port())
+	endpointURL.Host = joinHostPort(remainder, endpointURL.Port())
 
 	return true
 }

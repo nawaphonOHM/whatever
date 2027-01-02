@@ -6,10 +6,15 @@ import (
 	"strings"
 )
 
+var (
+	// ErrBucketNameInvalidCharacters identifies forbidden bucket-name characters.
+	ErrBucketNameInvalidCharacters = errors.New("bucket name contains invalid characters")
+)
+
 // validateBucketNameChars verifies bucket name does not contain forbidden characters.
 func validateBucketNameChars(bucket string) error {
 	if strings.ContainsAny(bucket, " \t\r\n/\\") {
-		return fmt.Errorf("bucket name contains invalid characters: %q", bucket)
+		return fmt.Errorf("%w: %q", ErrBucketNameInvalidCharacters, bucket)
 	}
 
 	return nil

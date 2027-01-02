@@ -43,7 +43,7 @@ func normalizeMultiTenantEndpoint(endpointURL *url.URL, bucket string) error {
 // checkMultiTenantPathMismatch rejects a nonempty path that did not match the bucket.
 func checkMultiTenantPathMismatch(u *url.URL, bucket string) error {
 	if strings.Trim(u.Path, pathSep) != "" {
-		return fmt.Errorf("bucket %q in configuration does not match bucket in URL path %q", bucket, u.Path)
+		return fmt.Errorf("bucket %q in configuration %w %q", bucket, ErrBucketPathMismatch, u.Path)
 	}
 
 	return nil
