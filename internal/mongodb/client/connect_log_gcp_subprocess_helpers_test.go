@@ -18,6 +18,11 @@ const (
 	errSubprocessMongoFail     = "mongodb subprocess network error"
 )
 
+// ErrSubprocessMongoFailure simulates a network failure in the helper process.
+var (
+	errSubprocessMongoFailure = errors.New(errSubprocessMongoFail)
+)
+
 var (
 	rePlainTextDatePrefix = regexp.MustCompile(`^\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2}`)
 	reSlogTextPattern     = regexp.MustCompile(`(^|\s)level=(DEBUG|INFO|WARN|ERROR)`)
@@ -47,7 +52,7 @@ func TestMongoDBGCPFailureHelperProcess(t *testing.T) {
 	}
 
 	SetExitFunc(func(int) {})
-	require.Error(t, handleConnectionError(t.Context(), errors.New(errSubprocessMongoFail)))
+	require.Error(t, handleConnectionError(t.Context(), errSubprocessMongoFailure))
 }
 
 func hasFrameworkPrefix(trimmed string) bool {

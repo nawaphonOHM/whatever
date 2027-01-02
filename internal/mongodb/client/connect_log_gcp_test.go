@@ -18,6 +18,11 @@ const (
 	logLevelError  = "ERROR"
 )
 
+var (
+	// ErrMongoNetworkTimeout simulates an unreachable MongoDB server.
+	errMongoNetworkTimeout = errors.New("network timeout")
+)
+
 // TestHandleConnectionError_GCP verifies structured connection failure logs.
 func TestHandleConnectionError_GCP(t *testing.T) {
 	assertMongoFailureLogGCP(t)
@@ -54,8 +59,7 @@ func captureMongoFailureLogGCP(t *testing.T) map[string]any {
 	previousExit := SetExitFunc(func(int) {})
 	t.Cleanup(func() { SetExitFunc(previousExit) })
 
-	testErr := errors.New("network timeout")
-	require.ErrorIs(t, handleConnectionError(t.Context(), testErr), testErr)
+	require.ErrorIs(t, handleConnectionError(t.Context(), errMongoNetworkTimeout), errMongoNetworkTimeout)
 
 	return findClientEntry(parseClientLogs(t, output.Bytes()), msgMongoFail)
 }
