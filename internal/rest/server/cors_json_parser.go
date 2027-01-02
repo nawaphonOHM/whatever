@@ -11,6 +11,13 @@ import (
 	"github.com/xeipuuv/gojsonschema"
 )
 
+var (
+	// ErrCORSSchemaValidation identifies a CORS configuration that fails schema validation.
+	ErrCORSSchemaValidation = errors.New("CORS configuration file")
+	// ErrMultipleJSONValues identifies trailing content after the first JSON value.
+	ErrMultipleJSONValues = errors.New("multiple JSON values or trailing content detected")
+)
+
 // checkValidationErrors aggregates schema violations for the named file.
 func checkValidationErrors(path string, result *gojsonschema.Result) error {
 	if result.Valid() {
@@ -22,7 +29,7 @@ func checkValidationErrors(path string, result *gojsonschema.Result) error {
 		errMsgs = append(errMsgs, desc.String())
 	}
 
-	return fmt.Errorf("CORS configuration file %q failed schema validation: %s", path, strings.Join(errMsgs, "; "))
+	return fmt.Errorf("%w %q failed schema validation: %s", ErrCORSSchemaValidation, path, strings.Join(errMsgs, "; "))
 }
 
 // validateCORSJSON checks a JSON document against the compiled CORS schema.
@@ -45,7 +52,7 @@ func checkTrailingJSON(path string, dec *json.Decoder) error {
 	var extra any
 
 	if err := dec.Decode(&extra); !errors.Is(err, io.EOF) {
-		return fmt.Errorf("multiple JSON values or trailing content detected in %q", path)
+		return fmt.Errorf("%w in %q", ErrMultipleJSONValues, path)
 	}
 
 	return nil

@@ -69,7 +69,7 @@ func (schemaDialect) QuoteLiteral(text string) string {
 func (schemaDialect) ColumnType(t reflect.Type, isPrimaryKey bool) (string, error) {
 	name, ok := schemaColumnTypes[isPrimaryKey][t.Kind()]
 	if !ok {
-		return "", fmt.Errorf("unsupported: %s", t)
+		return "", fmt.Errorf("%w: %s", contracts.ErrUnsupportedType, t)
 	}
 
 	return name, nil

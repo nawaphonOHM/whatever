@@ -2,7 +2,6 @@ package server
 
 import (
 	"bytes"
-	"context"
 	"errors"
 	"testing"
 
@@ -22,6 +21,11 @@ type (
 const (
 	// testExecutionErrText is the error message logged by execution failure tests.
 	testExecutionErrText = "downstream failure"
+)
+
+var (
+	// ErrTestExecution is the failure logged by execution error tests.
+	ErrTestExecution = errors.New(testExecutionErrText)
 )
 
 func TestExecutionFailureLog_JSONHandler(t *testing.T) {
@@ -63,7 +67,7 @@ func captureJSONExecutionFailure(t *testing.T, msg string) map[string]any {
 
 	reset := core.CaptureLogs(&buf)
 
-	logExecutionFailure(context.Background(), msg, errors.New(testExecutionErrText))
+	logExecutionFailure(t.Context(), msg, ErrTestExecution)
 	reset()
 
 	entry := findLogEntry(parseJSONLogs(t, buf.Bytes()), msg)
@@ -80,7 +84,7 @@ func captureGCPExecutionFailure(t *testing.T, msg string) map[string]any {
 
 	reset := core.SetTestLogger(core.NewWithHandler(core.NewGCPHandler(&buf, nil)))
 
-	logExecutionFailure(context.Background(), msg, errors.New(testExecutionErrText))
+	logExecutionFailure(t.Context(), msg, ErrTestExecution)
 	reset()
 
 	entry := findGCPLogEntry(parseJSONLogs(t, buf.Bytes()), msg)

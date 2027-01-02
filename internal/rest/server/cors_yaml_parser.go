@@ -12,12 +12,19 @@ import (
 	"github.com/goccy/go-yaml"
 )
 
+var (
+	// ErrMultipleYAMLDocuments identifies trailing content after the first YAML document.
+	ErrMultipleYAMLDocuments = errors.New("multiple documents or trailing content detected")
+	// ErrUnsupportedCORSConfigFormat identifies an unsupported CORS configuration file suffix.
+	ErrUnsupportedCORSConfigFormat = errors.New("unsupported CORS configuration file format")
+)
+
 // checkTrailingContent rejects additional YAML documents or trailing content.
 func checkTrailingContent(path string, dec *yaml.Decoder) error {
 	var extra any
 
 	if err := dec.Decode(&extra); !errors.Is(err, io.EOF) {
-		return fmt.Errorf("multiple documents or trailing content detected in %q", path)
+		return fmt.Errorf("%w in %q", ErrMultipleYAMLDocuments, path)
 	}
 
 	return nil
@@ -94,5 +101,5 @@ func parseCORSFile(path string, data []byte) ([]byte, *CORSFileConfig, error) {
 		return parseYAMLCORS(path, data)
 	}
 
-	return nil, nil, fmt.Errorf("unsupported CORS configuration file format %q (expected .json or .yaml)", path)
+	return nil, nil, fmt.Errorf("%w %q (expected .json or .yaml)", ErrUnsupportedCORSConfigFormat, path)
 }
