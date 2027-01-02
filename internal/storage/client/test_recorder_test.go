@@ -56,11 +56,9 @@ func newRecordedRequest(req *http.Request) recordedRequest {
 
 // recorder is a mock S3 transport that records every request and answers through respond.
 type recorder struct {
-	respond    func(recordedRequest) *http.Response
-	respondErr func(recordedRequest) error
-	reqs       []recordedRequest
-	responses  []*http.Response
-	mu         sync.Mutex
+	respond func(recordedRequest) *http.Response
+	reqs    []recordedRequest
+	mu      sync.Mutex
 }
 
 func (r *recorder) roundTrip(req *http.Request) (*http.Response, error) {
@@ -68,14 +66,7 @@ func (r *recorder) roundTrip(req *http.Request) (*http.Response, error) {
 	r.mu.Lock()
 	r.reqs = append(r.reqs, rec)
 	r.mu.Unlock()
-	if r.respondErr != nil {
-		return nil, r.respondErr(rec)
-	}
-	response := r.respond(rec)
-	r.mu.Lock()
-	r.responses = append(r.responses, response)
-	r.mu.Unlock()
-	return response, nil
+	return r.respond(rec), nil
 }
 
 func (r *recorder) all() []recordedRequest {
@@ -84,27 +75,33 @@ func (r *recorder) all() []recordedRequest {
 	return append([]recordedRequest(nil), r.reqs...)
 }
 
-func (r *recorder) closeResponseBodies() error {
-	r.mu.Lock()
-	responses := append([]*http.Response(nil), r.responses...)
-	r.mu.Unlock()
-	var closeErrors []error
-	for _, response := range responses {
-		if response == nil || response.Body == nil {
-			continue
-		}
-		if _, err := io.Copy(io.Discard, response.Body); err != nil {
-			closeErrors = append(closeErrors, err)
-		}
-		if err := response.Body.Close(); err != nil {
-			closeErrors = append(closeErrors, err)
-		}
-	}
-	return errors.Join(closeErrors...)
-}
-
 func (r *recorder) httpClient() *http.Client {
 	return newMockHTTPClient(r.roundTrip)
+}
+
+// handler serves recorded requests through a local HTTP server and closes fixture bodies.
+func (r *recorder) handler() http.Handler {
+	return http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		recorded := newRecordedRequest(request)
+		r.mu.Lock()
+		r.reqs = append(r.reqs, recorded)
+		r.mu.Unlock()
+
+		response := r.respond(recorded)
+		for name, values := range response.Header {
+			for _, value := range values {
+				writer.Header().Add(name, value)
+			}
+		}
+		writer.WriteHeader(response.StatusCode)
+		if response.Body == nil {
+			return
+		}
+		_, copyErr := io.Copy(writer, response.Body)
+		if err := errors.Join(copyErr, response.Body.Close()); err != nil {
+			panic(err)
+		}
+	})
 }
 
 func sha256Hex(data []byte) string {

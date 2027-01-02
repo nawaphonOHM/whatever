@@ -77,7 +77,6 @@ func TestPutObject_MultipartInitiateFailureNeedsNoAbort(t *testing.T) {
 
 	rec := &recorder{respond: failingControl(isInitiate)}
 	_, err := putZeros(t, rec, partSize+1)
-	require.NoError(t, rec.closeResponseBodies())
 	require.ErrorIs(t, err, contracts.ErrAccessDenied)
 	assert.Len(t, rec.all(), 1)
 }
@@ -87,7 +86,6 @@ func TestPutObject_MultipartCompleteFailureAborts(t *testing.T) {
 
 	rec := &recorder{respond: failingControl(isComplete)}
 	_, err := putZeros(t, rec, partSize+1)
-	require.NoError(t, rec.closeResponseBodies())
 	require.ErrorIs(t, err, contracts.ErrAccessDenied)
 	reqs := rec.all()
 	assert.Equal(t, http.MethodDelete, reqs[len(reqs)-1].Method)

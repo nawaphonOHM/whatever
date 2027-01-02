@@ -56,9 +56,7 @@ func connectAWSDefaultRecorded(t *testing.T, rec *recorder) *client.Client {
 	cfg := config.DefaultConfig()
 	cfg.Bucket = testBucket
 	cfg.Region = "us-east-1"
-	c, err := client.ConnectWithConfig(t.Context(), cfg, connectOptions(rec.httpClient())...)
-	require.NoError(t, err)
-	return c
+	return connectRecordedHTTPServer(t, cfg, rec)
 }
 
 func assertCompleteChecksums(t *testing.T, req recordedRequest) {
@@ -76,7 +74,6 @@ func TestPutObject_AWSDefaultChainMultipartChecksums(t *testing.T) {
 	out, err := c.PutObject(t.Context(), contracts.PutObjectInput{
 		Key: testObjectKey, Body: &zeroReader{left: partSize + 1},
 	})
-	require.NoError(t, rec.closeResponseBodies())
 	require.NoError(t, err)
 	assert.Equal(t, `"final-etag"`, out.ETag)
 	reqs := rec.all()

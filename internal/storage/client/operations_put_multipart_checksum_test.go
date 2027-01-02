@@ -35,11 +35,10 @@ func runPutObjectMultipartOmissionTest(t *testing.T, endpoint string) {
 	rec := &recorder{respond: nonAWSMultipartResponder()}
 	cfg := testConfigWithKeys()
 	cfg.Endpoint = endpoint
-	c := connectRecorded(t, cfg, rec)
+	c := connectRecordedHTTPServer(t, cfg, rec)
 	out, err := c.PutObject(t.Context(), contracts.PutObjectInput{
 		Key: testObjectKey, Body: &zeroReader{left: partSize + 1},
 	})
-	require.NoError(t, rec.closeResponseBodies())
 	require.NoError(t, err)
 	assert.Equal(t, `"final-etag"`, out.ETag)
 	assertNonAWSMultipartOmissions(t, rec.all())

@@ -1,8 +1,8 @@
 package client_test
 
 import (
-	"errors"
 	"io"
+	"net/http"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -49,9 +49,8 @@ func (s *mockLargeSeeker) Seek(offset int64, whence int) (int64, error) {
 func TestPutObject_LargeSeekableRoutesToMultipart(t *testing.T) {
 	t.Parallel()
 
-	requestErr := errors.New("mock multipart initiation")
-	rec := &recorder{respondErr: func(recordedRequest) error { return requestErr }}
-	c := connectRecorded(t, endpointConfig(testHTTPEndpoint), rec)
+	rec := &recorder{respond: statusResponder(http.StatusInternalServerError)}
+	c := connectRecordedHTTPServer(t, endpointConfig(testHTTPEndpoint), rec)
 	largeBody := &mockLargeSeeker{
 		reader: &zeroReader{left: partSize + 1},
 		size:   largeSeekerSize,
@@ -69,9 +68,8 @@ func TestPutObject_LargeSeekableRoutesToMultipart(t *testing.T) {
 func TestPutObject_OversizedSeekablePreflightGuard(t *testing.T) {
 	t.Parallel()
 
-	requestErr := errors.New("mock request should not be reached")
-	rec := &recorder{respondErr: func(recordedRequest) error { return requestErr }}
-	c := connectRecorded(t, endpointConfig(testHTTPEndpoint), rec)
+	rec := &recorder{respond: statusResponder(http.StatusInternalServerError)}
+	c := connectRecordedHTTPServer(t, endpointConfig(testHTTPEndpoint), rec)
 	oversizedBody := &mockLargeSeeker{
 		reader: &zeroReader{left: fakeSeekerBytes},
 		size:   oversizedSeekerSize,
