@@ -9,16 +9,5 @@ type (
 	modeHandler func(context.Context, *Manager) error
 )
 
-var (
-	// modeHandlers associates each internal mode with its DDL operation.
-	modeHandlers = map[managerMode]modeHandler{
-		modeNone:       applyNone,
-		modeValidate:   applyValidate,
-		modeUpdate:     applyUpdate,
-		modeCreate:     applyCreate,
-		modeCreateDrop: applyCreate,
-	}
-)
-
 // applyNone leaves the database unchanged for the disabled DDL mode.
 func applyNone(context.Context, *Manager) error { return nil }

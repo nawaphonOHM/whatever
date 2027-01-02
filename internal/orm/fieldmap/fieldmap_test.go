@@ -44,6 +44,23 @@ func TestColumnRejectsMissingTagAndUnexportedField(t *testing.T) {
 	require.Empty(t, (sample{}).priv)
 }
 
+func TestColumnRejectsEmptyAndIgnoredTags(t *testing.T) {
+	type tagged struct {
+		Empty   string `db:""`
+		Ignored string `db:"-"`
+	}
+
+	typeOf := reflect.TypeFor[tagged]()
+	emptyField, _ := typeOf.FieldByName("Empty")
+	_, err := Column(emptyField)
+	require.ErrorIs(t, err, contracts.ErrMissingDBTag)
+
+	ignoredField, _ := typeOf.FieldByName("Ignored")
+
+	_, err = Column(ignoredField)
+	require.ErrorIs(t, err, contracts.ErrIgnoredField)
+}
+
 // TestFieldsAcceptsPointerAndValueTypes checks that both forms yield the same fields.
 func TestFieldsAcceptsPointerAndValueTypes(t *testing.T) {
 	pointerFields, err := Fields(reflect.TypeFor[*sample]())

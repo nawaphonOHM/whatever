@@ -23,6 +23,8 @@ func TestNoneModeSkipsProviderAccess(t *testing.T) {
 
 func TestNewManagerRejectsInvalidInputs(t *testing.T) {
 	table := buildDDLRecord(t)
+	require.Equal(t, modeNone, managerModeFor(contracts.DDLMode("bad")))
+
 	_, err := NewManager(nil, contracts.DDLNone, table)
 	require.ErrorIs(t, err, ErrNilProvider)
 

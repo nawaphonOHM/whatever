@@ -5,21 +5,6 @@ import (
 	"reflect"
 )
 
-type (
-	// dynamicSizeHandler estimates storage referenced by a value of a particular kind.
-	dynamicSizeHandler func(reflect.Value, func(reflect.Value) int64) int64
-)
-
-var (
-	// dynamicSizeHandlers maps compound value kinds to their estimators.
-	dynamicSizeHandlers = map[reflect.Kind]dynamicSizeHandler{
-		reflect.Slice:   sliceSize,
-		reflect.Pointer: pointerSize,
-		reflect.Struct:  structSize,
-		reflect.Array:   arraySize,
-	}
-)
-
 // EstimateSize approximates static and recursively referenced storage in bytes,
 // saturating at math.MaxInt64. Shared references are counted on each visit;
 // cyclic references are not supported.
@@ -66,12 +51,18 @@ func dynamicSize(value reflect.Value) int64 {
 		return int64(value.Len())
 	}
 
-	handler := dynamicSizeHandlers[value.Kind()]
-	if handler == nil {
+	switch value.Kind() {
+	case reflect.Slice:
+		return sliceSize(value, dynamicSize)
+	case reflect.Pointer:
+		return pointerSize(value, dynamicSize)
+	case reflect.Struct:
+		return structSize(value, dynamicSize)
+	case reflect.Array:
+		return arraySize(value, dynamicSize)
+	default:
 		return 0
 	}
-
-	return handler(value, dynamicSize)
 }
 
 // sliceSize includes element storage up to the slice's length and recursively referenced values.

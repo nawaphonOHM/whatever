@@ -19,13 +19,6 @@ type (
 	}
 )
 
-var (
-	// identityNames supplies display names for identity generation modes.
-	identityNames = map[contracts.IdentityKind]string{
-		contracts.IdentityNone: "none", contracts.IdentityByDefault: "by default", contracts.IdentityAlways: "always",
-	}
-)
-
 // expectedColumnType uses an explicit override or asks the dialect for the field type.
 func expectedColumnType(table contracts.TableSchema, field reflect.StructField,
 	spec contracts.ColumnSpec, dialect contracts.Dialect,
@@ -63,7 +56,15 @@ func appendIdentityDrift(input columnSpecDriftInput, drifts []drift) []drift {
 }
 
 // identityName returns the display name for an identity generation mode.
-func identityName(kind contracts.IdentityKind) string { return identityNames[kind] }
+func identityName(kind contracts.IdentityKind) string {
+	identityNames := map[contracts.IdentityKind]string{
+		contracts.IdentityNone:      "none",
+		contracts.IdentityByDefault: "by default",
+		contracts.IdentityAlways:    "always",
+	}
+
+	return identityNames[kind]
+}
 
 // appendDefaultDrift reports a difference in default presence, not its expression.
 func appendDefaultDrift(input columnSpecDriftInput, drifts []drift) []drift {

@@ -46,6 +46,13 @@ func (m *Manager) Apply(ctx context.Context) (*Session, error) {
 
 // runManager invokes the configured mode handler and creates its cleanup session.
 func runManager(ctx context.Context, manager *Manager) (*Session, error) {
+	modeHandlers := map[managerMode]modeHandler{
+		modeNone:       applyNone,
+		modeValidate:   applyValidate,
+		modeUpdate:     applyUpdate,
+		modeCreate:     applyCreate,
+		modeCreateDrop: applyCreate,
+	}
 	handler, ok := modeHandlers[manager.mode]
 	if !ok {
 		return nil, contracts.ErrInvalidDDLMode

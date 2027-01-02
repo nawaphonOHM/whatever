@@ -22,16 +22,15 @@ const (
 	modeCreateDrop
 )
 
-var (
-	// managerModes maps parsed public DDL modes to their internal representation.
-	managerModes = map[contracts.DDLMode]managerMode{
+// managerModeFor returns the internal representation of a parsed DDL mode.
+func managerModeFor(mode contracts.DDLMode) managerMode {
+	managerModes := map[contracts.DDLMode]managerMode{
 		contracts.DDLNone:       modeNone,
 		contracts.DDLValidate:   modeValidate,
 		contracts.DDLUpdate:     modeUpdate,
 		contracts.DDLCreate:     modeCreate,
 		contracts.DDLCreateDrop: modeCreateDrop,
 	}
-)
 
-// managerModeFor returns the internal representation of a parsed DDL mode.
-func managerModeFor(mode contracts.DDLMode) managerMode { return managerModes[mode] }
+	return managerModes[mode]
+}

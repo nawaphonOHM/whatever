@@ -53,9 +53,9 @@ const (
 	driftExtraIndex
 )
 
-var (
-	// driftNames provides human-readable descriptions for schema differences.
-	driftNames = map[driftKind]string{
+// driftName returns the display description for a schema difference kind.
+func driftName(kind driftKind) string {
+	driftNames := map[driftKind]string{
 		driftMissingTable:  "missing table",
 		driftMissingColumn: "missing column",
 		driftColumnType:    "column type mismatch",
@@ -71,7 +71,9 @@ var (
 		driftComment:       "comment mismatch",
 		driftSchema:        "schema mismatch",
 	}
-)
+
+	return driftNames[kind]
+}
 
 // Error formats the affected table and its schema difference.
 func (d drift) Error() string {
@@ -80,7 +82,7 @@ func (d drift) Error() string {
 
 // detail combines the kind description with any available context.
 func (d drift) detail() string {
-	detail := driftNames[d.kind]
+	detail := driftName(d.kind)
 	return detail + d.columnDetail() + d.constraintDetail() + d.comparisonDetail()
 }
 

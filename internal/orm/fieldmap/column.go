@@ -17,10 +17,6 @@ const (
 var (
 	// identifierPattern restricts database column names to simple identifiers.
 	identifierPattern = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
-	// columnTagErrors identifies empty and explicitly ignored database tags.
-	columnTagErrors = map[string]error{
-		"": contracts.ErrMissingDBTag, "-": contracts.ErrIgnoredField,
-	}
 )
 
 // Column returns the validated db tag name of an exported struct field.
@@ -55,5 +51,9 @@ func validateColumn(fieldName, column string) (string, error) {
 
 // validateColumnTag identifies missing and explicitly ignored column tags.
 func validateColumnTag(column string) error {
+	columnTagErrors := map[string]error{
+		"": contracts.ErrMissingDBTag, "-": contracts.ErrIgnoredField,
+	}
+
 	return columnTagErrors[column]
 }
