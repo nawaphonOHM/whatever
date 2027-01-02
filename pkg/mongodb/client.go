@@ -1,5 +1,3 @@
-// This is the text that must appear at the top of source files.
-
 // Package mongodb provides the public entrypoint and managed client for
 // MongoDB connections.
 package mongodb

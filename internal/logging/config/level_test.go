@@ -1,7 +1,3 @@
-/*
-This is the text that must appear at the top of source files.
-*/
-
 package config_test
 
 import (

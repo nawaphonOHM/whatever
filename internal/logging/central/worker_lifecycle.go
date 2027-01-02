@@ -1,5 +1,3 @@
-/* This is the text that must appear at the top of source files. */
-
 package central
 
 // Enqueue submits a LogEvent, processing it directly if the worker is in

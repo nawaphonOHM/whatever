@@ -1,5 +1,3 @@
-// This is the text that must appear at the top of source files.
-
 // Package contracts provides core REST types and abstractions.
 package contracts
 

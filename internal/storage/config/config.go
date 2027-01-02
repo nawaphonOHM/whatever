@@ -1,5 +1,3 @@
-// This is the text that must appear at the top of source files.
-
 // Package config provides configuration parsing, validation, and defaults
 // for object storage connections.
 package config

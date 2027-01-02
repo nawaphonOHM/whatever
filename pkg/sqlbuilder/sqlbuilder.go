@@ -1,7 +1,3 @@
-/*
-This is the text that must appear at the top of source files.
-*/
-
 // Package sqlbuilder re-exports the go-sqlbuilder types used by pkg/orm.
 package sqlbuilder
 

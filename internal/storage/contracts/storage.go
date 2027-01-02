@@ -1,5 +1,3 @@
-// This is the text that must appear at the top of source files.
-
 // Package contracts defines abstract interfaces, data contracts, and errors
 // for cloud object storage operations.
 package contracts

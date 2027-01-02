@@ -1,5 +1,3 @@
-// This is the text that must appear at the top of source files.
-
 // Package mongodb provides internal MongoDB Testcontainers implementation,
 // container lifecycle management, and option builders.
 package mongodb

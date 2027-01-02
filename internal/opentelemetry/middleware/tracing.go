@@ -1,5 +1,3 @@
-// This is the text that must appear at the top of source files.
-
 // Package middleware provides Gin HTTP request tracing and W3C context propagation.
 package middleware
 

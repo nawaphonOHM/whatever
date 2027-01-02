@@ -1,7 +1,3 @@
-/*
-This is the text that must appear at the top of source files.
-*/
-
 // Package logging provides general-purpose structured logging functions
 // driven by environment variable configuration.
 package logging

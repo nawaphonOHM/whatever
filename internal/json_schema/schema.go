@@ -1,5 +1,3 @@
-// This is the text that must appear at the top of source files.
-
 // Package jsonschema embeds JSON schemas used for REST configuration validation.
 package jsonschema
 

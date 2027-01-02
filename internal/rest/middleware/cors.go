@@ -1,5 +1,3 @@
-// This is the text that must appear at the top of source files.
-
 // Package middleware provides HTTP middlewares for request tracking,
 // recovery, and CORS.
 package middleware

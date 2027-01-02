@@ -1,7 +1,3 @@
-/*
-This is the text that must appear at the top of source files.
-*/
-
 // Package uuids re-exports the common UUID types and helpers from google/uuid.
 package uuids
 

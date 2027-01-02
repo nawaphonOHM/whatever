@@ -1,5 +1,3 @@
-// This is the text that must appear at the top of source files.
-
 // Package firestore provides internal Firestore Testcontainers implementation,
 // container lifecycle management, and option builders.
 package firestore

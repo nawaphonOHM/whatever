@@ -1,5 +1,3 @@
-// This is the text that must appear at the top of source files.
-
 // Package config provides environment variable parsing and configuration.
 package config
 

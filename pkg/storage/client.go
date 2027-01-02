@@ -1,5 +1,3 @@
-// This is the text that must appear at the top of source files.
-
 // Package storage provides the public entrypoint and abstract contract
 // for cloud object storage operations across AWS S3 and S3-compatible providers.
 package storage

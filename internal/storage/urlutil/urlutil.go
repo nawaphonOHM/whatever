@@ -1,5 +1,3 @@
-// This is the text that must appear at the top of source files.
-
 // Package urlutil provides shared URL scheme inspection, validation, and security sanitization
 // for cloud object storage endpoints and configurations.
 package urlutil

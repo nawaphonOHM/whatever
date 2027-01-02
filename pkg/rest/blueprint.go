@@ -1,5 +1,3 @@
-// This is the text that must appear at the top of source files.
-
 // Package rest provides standardized API registration contracts and
 // JSON response envelopes according to RFC 9457 Problem Details.
 package rest

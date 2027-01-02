@@ -1,7 +1,3 @@
-/*
-This is the text that must appear at the top of source files.
-*/
-
 // Package callstack provides call stack tracking, decorators, and context propagation.
 package callstack
 

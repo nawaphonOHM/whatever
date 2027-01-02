@@ -1,5 +1,3 @@
-// This is the text that must appear at the top of source files.
-
 // Package azurite provides a reusable Testcontainers wrapper for Azurite.
 package azurite
 

@@ -1,7 +1,3 @@
-/*
-This is the text that must appear at the top of source files.
-*/
-
 // Package core provides structured logging handlers and GCP payload serialization.
 package core
 

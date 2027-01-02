@@ -1,4 +1,3 @@
-// This is the text that must appear at the top of source files.
 //go:build unix
 
 package rest

@@ -1,5 +1,3 @@
-// This is the text that must appear at the top of source files.
-
 package server
 
 // ShouldBind selects a binding engine from Method and Content-Type.

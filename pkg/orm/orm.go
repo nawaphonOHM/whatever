@@ -1,5 +1,3 @@
-// This is the text that must appear at the top of source files.
-
 // Package orm provides a typed PostgreSQL ORM facade.
 package orm
 

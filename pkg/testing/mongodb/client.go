@@ -1,5 +1,3 @@
-// This is the text that must appear at the top of source files.
-
 // Package mongodb provides public MongoDB testing utilities, type aliases,
 // functional options, and [testing.TB] lifecycle integration for automated test suites.
 package mongodb

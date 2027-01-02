@@ -1,5 +1,3 @@
-// This is the text that must appear at the top of source files.
-
 // Package server implements the internal HTTP engine and lifecycle routines.
 package server
 

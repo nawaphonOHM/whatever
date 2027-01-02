@@ -1,5 +1,3 @@
-// This is the text that must appear at the top of source files.
-
 // Package client provides the managed MongoDB client wrapper, connection
 // lifecycle management, and official mongo-driver options construction.
 package client

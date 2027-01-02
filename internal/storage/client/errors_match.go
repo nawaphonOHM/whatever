@@ -1,5 +1,3 @@
-// This is the text that must appear at the top of source files.
-
 // Package client provides managed cloud object storage client implementation
 // wrapping the AWS SDK for Go v2.
 package client

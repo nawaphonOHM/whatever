@@ -1,5 +1,3 @@
-// This is the text that must appear at the top of source files.
-
 // Package provider manages the OpenTelemetry TracerProvider lifecycle,
 // OTLP trace exporters, resources, and global propagators.
 package provider

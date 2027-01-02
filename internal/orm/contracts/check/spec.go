@@ -1,5 +1,3 @@
-// This is the text that must appear at the top of source files.
-
 // Package check defines SQL CHECK constraint metadata.
 package check
 

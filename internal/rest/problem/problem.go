@@ -1,5 +1,3 @@
-// This is the text that must appear at the top of source files.
-
 // Package problem provides RFC 9457 Problem Details object encapsulation.
 package problem
 

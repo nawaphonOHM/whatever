@@ -1,4 +1,3 @@
-// This is the text that must appear at the top of source files.
 // It can span multiple lines, as shown here.
 
 package rest

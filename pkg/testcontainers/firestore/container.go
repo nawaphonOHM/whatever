@@ -1,5 +1,3 @@
-// This is the text that must appear at the top of source files.
-
 // Package firestore provides public Google Cloud Firestore Testcontainers utilities,
 // type aliases, and functional options for integration testing.
 package firestore

@@ -1,7 +1,3 @@
-/*
-This is the text that must appear at the top of source files.
-*/
-
 // Package logger provides structured HTTP request logging middleware.
 package logger
 

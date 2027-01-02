@@ -1,5 +1,3 @@
-// This is the text that must appear at the top of source files.
-
 // Package health provides health check handlers for framework liveness
 // and readiness probes.
 package health

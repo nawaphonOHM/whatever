@@ -1,5 +1,3 @@
-// This is the text that must appear at the top of source files.
-
 // Package mongodb provides internal testing utilities, fixtures, options,
 // and connection helpers for MongoDB test suites.
 package mongodb
