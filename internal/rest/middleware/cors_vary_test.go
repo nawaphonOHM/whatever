@@ -10,41 +10,41 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func runVaryRequest(t *testing.T, r *gin.Engine) *httptest.ResponseRecorder {
+func runVaryRequest(t *testing.T, router *gin.Engine) *httptest.ResponseRecorder {
 	w := httptest.NewRecorder()
-	req, err := http.NewRequest(http.MethodGet, testPath, nil)
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, testPath, nil)
 	require.NoError(t, err)
 	req.Header.Set(testOriginHdr, testOriginApp)
-	r.ServeHTTP(w, req)
+	router.ServeHTTP(w, req)
 	return w
 }
 
 func setupVaryEngineMultiple() *gin.Engine {
-	r := gin.New()
-	r.Use(func(c *gin.Context) {
+	router := gin.New()
+	router.Use(func(c *gin.Context) {
 		c.Writer.Header().Add(hdrVary, "Accept-Encoding")
 		c.Writer.Header().Add(hdrVary, "X-Origin-Hint")
 		c.Next()
 	})
-	r.Use(CORS(&CORSConfig{AllowOrigins: []string{testOriginApp}}))
-	r.GET(testPath, func(c *gin.Context) { c.String(http.StatusOK, "ok") })
-	return r
+	router.Use(CORS(&CORSConfig{AllowOrigins: []string{testOriginApp}}))
+	router.GET(testPath, func(c *gin.Context) { c.String(http.StatusOK, "ok") })
+	return router
 }
 
 func setupVaryEngineSingle(headerVal string) *gin.Engine {
-	r := gin.New()
-	r.Use(func(c *gin.Context) {
+	router := gin.New()
+	router.Use(func(c *gin.Context) {
 		c.Writer.Header().Set(hdrVary, headerVal)
 		c.Next()
 	})
-	r.Use(CORS(&CORSConfig{AllowOrigins: []string{testOriginApp}}))
-	r.GET(testPath, func(c *gin.Context) { c.String(http.StatusOK, "ok") })
-	return r
+	router.Use(CORS(&CORSConfig{AllowOrigins: []string{testOriginApp}}))
+	router.GET(testPath, func(c *gin.Context) { c.String(http.StatusOK, "ok") })
+	return router
 }
 
 func TestCORS_Vary_PriorHeaders(t *testing.T) {
-	r := setupVaryEngineMultiple()
-	w := runVaryRequest(t, r)
+	router := setupVaryEngineMultiple()
+	w := runVaryRequest(t, router)
 	varyVals := w.Header().Values(hdrVary)
 	assert.Contains(t, varyVals, "Accept-Encoding")
 	assert.Contains(t, varyVals, "X-Origin-Hint")
@@ -52,16 +52,16 @@ func TestCORS_Vary_PriorHeaders(t *testing.T) {
 }
 
 func TestCORS_Vary_ExistingOriginToken(t *testing.T) {
-	r := setupVaryEngineSingle("Accept-Encoding, origin")
-	w := runVaryRequest(t, r)
+	router := setupVaryEngineSingle("Accept-Encoding, origin")
+	w := runVaryRequest(t, router)
 	varyVals := w.Header().Values(hdrVary)
 	assert.Len(t, varyVals, 1)
 	assert.Equal(t, "Accept-Encoding, origin", varyVals[0])
 }
 
 func TestCORS_Vary_ExistingWildcard(t *testing.T) {
-	r := setupVaryEngineSingle("*")
-	w := runVaryRequest(t, r)
+	router := setupVaryEngineSingle("*")
+	w := runVaryRequest(t, router)
 	varyVals := w.Header().Values(hdrVary)
 	assert.Len(t, varyVals, 1)
 	assert.Equal(t, "*", varyVals[0])

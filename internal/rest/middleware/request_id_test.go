@@ -1,5 +1,5 @@
-// Package middleware provides unit tests for request ID propagation middleware.
-package middleware
+// Package middleware_test provides unit tests for request ID propagation middleware.
+package middleware_test
 
 import (
 	"net/http"
@@ -8,6 +8,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
+	"github.com/nawaphonOHM/whatever/v3/internal/rest/middleware"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -24,13 +25,13 @@ func init() {
 
 // setupTestIDRouter creates router with request ID middleware.
 func setupTestIDRouter(capturedCtxID *string) *gin.Engine {
-	r := gin.New()
-	r.Use(RequestID())
-	r.GET(testRouteReqID, func(c *gin.Context) {
-		*capturedCtxID = GetRequestID(c)
+	router := gin.New()
+	router.Use(middleware.RequestID())
+	router.GET(testRouteReqID, func(c *gin.Context) {
+		*capturedCtxID = middleware.GetRequestID(c)
 		c.String(http.StatusOK, "ok")
 	})
-	return r
+	return router
 }
 
 // executeRequestIDRoute sets up a test engine and returns recorded response
@@ -40,15 +41,15 @@ func executeRequestIDRoute(
 	headerVal string,
 ) (*httptest.ResponseRecorder, string) {
 	var capturedCtxID string
-	r := setupTestIDRouter(&capturedCtxID)
+	router := setupTestIDRouter(&capturedCtxID)
 
 	w := httptest.NewRecorder()
-	req, err := http.NewRequest(http.MethodGet, testRouteReqID, nil)
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, testRouteReqID, nil)
 	require.NoError(t, err)
 	if headerVal != "" {
-		req.Header.Set(HeaderXRequestID, headerVal)
+		req.Header.Set(middleware.HeaderXRequestID, headerVal)
 	}
-	r.ServeHTTP(w, req)
+	router.ServeHTTP(w, req)
 	return w, capturedCtxID
 }
 
@@ -57,7 +58,7 @@ func TestRequestID_GeneratesNewID(t *testing.T) {
 	w, capturedCtxID := executeRequestIDRoute(t, "")
 
 	assert.Equal(t, http.StatusOK, w.Code)
-	respHeaderID := w.Header().Get(HeaderXRequestID)
+	respHeaderID := w.Header().Get(middleware.HeaderXRequestID)
 	require.NotEmpty(t, respHeaderID)
 	assert.Equal(t, respHeaderID, capturedCtxID)
 
@@ -72,17 +73,17 @@ func TestRequestID_PropagatesExistingID(t *testing.T) {
 	w, capturedCtxID := executeRequestIDRoute(t, customID)
 
 	assert.Equal(t, http.StatusOK, w.Code)
-	assert.Equal(t, customID, w.Header().Get(HeaderXRequestID))
+	assert.Equal(t, customID, w.Header().Get(middleware.HeaderXRequestID))
 	assert.Equal(t, customID, capturedCtxID)
 }
 
 // TestGetRequestID_Fallback tests reading ID from header if context key absent.
 func TestGetRequestID_Fallback(t *testing.T) {
-	c, _ := gin.CreateTestContext(httptest.NewRecorder())
-	req, err := http.NewRequest(http.MethodGet, testRouteReqID, nil)
+	ginContext, _ := gin.CreateTestContext(httptest.NewRecorder())
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, testRouteReqID, nil)
 	require.NoError(t, err)
-	req.Header.Set(HeaderXRequestID, fallbackTestID)
-	c.Request = req
+	req.Header.Set(middleware.HeaderXRequestID, fallbackTestID)
+	ginContext.Request = req
 
-	assert.Equal(t, fallbackTestID, GetRequestID(c))
+	assert.Equal(t, fallbackTestID, middleware.GetRequestID(ginContext))
 }

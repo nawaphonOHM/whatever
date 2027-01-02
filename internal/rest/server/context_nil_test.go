@@ -38,14 +38,14 @@ func TestContext_NilState(t *testing.T) {
 }
 
 func TestContext_NilFlow(t *testing.T) {
-	c := &Context{}
-	assert.NotNil(t, c)
-	c.SetHeader(testKey, testValue)
-	c.SetCookie(nil)
-	c.Status(testStatus)
-	c.Next()
-	c.Abort()
-	c.AbortWithStatus(testBadStatus)
-	c.AbortWithResponse(nil)
-	c.AbortWithProblem(nil)
+	requestContext := &Context{}
+	assert.NotNil(t, requestContext)
+	requestContext.SetHeader(testKey, testValue)
+	requestContext.SetCookie(nil)
+	requestContext.Status(testStatus)
+	requestContext.Next()
+	requestContext.Abort()
+	requestContext.AbortWithStatus(testBadStatus)
+	requestContext.AbortWithResponse(nil)
+	requestContext.AbortWithProblem(nil)
 }

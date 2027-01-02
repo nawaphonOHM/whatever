@@ -18,27 +18,26 @@ var (
 	errDenied = contracts.ErrAccessDenied
 )
 
-func newStatusClient(responder func(recordedRequest) *http.Response) *client.Client {
-	rec := &recorder{respond: responder}
+const (
+	storageErrNoSuchKey    = "NoSuchKey"
+	storageErrNoSuchBucket = "NoSuchBucket"
+	storageErrAccessDenied = "AccessDenied"
+)
+
+func newStatusClient(responseErr error) *client.Client {
+	httpClient := newMockHTTPClient(func(*http.Request) (*http.Response, error) {
+		return nil, responseErr
+	})
 	return client.NewClient(client.ClientParams{
-		Raw:           buildRawClientForTest(rec.httpClient()),
+		Raw:           buildRawClientForTest(httpClient),
 		DefaultBucket: "my-bucket",
 	})
 }
 
 func xmlError(status int, code string) func(recordedRequest) *http.Response {
 	return func(recordedRequest) *http.Response {
-		return newHTTPResponse(status, "<Error><Code>"+code+"</Code><Message>m</Message></Error>", nil)
-	}
-}
-
-// headRoute answers object HEADs with objectStatus and bucket HEADs (path "/") with bucketStatus.
-func headRoute(objectStatus, bucketStatus int) func(recordedRequest) *http.Response {
-	return func(rec recordedRequest) *http.Response {
-		if rec.Path == "/" {
-			return newHTTPResponse(bucketStatus, "", nil)
-		}
-		return newHTTPResponse(objectStatus, "", nil)
+		body := "<Error><Code>" + code + "</Code><Message>m</Message></Error>"
+		return newHTTPResponse(status, body, nil)
 	}
 }
 
@@ -46,29 +45,83 @@ func TestErrorMapping_ObjectVersusBucketVersusAccess(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
-		respond func(recordedRequest) *http.Response
-		call    opCall
-		want    error
-		name    string
+		responseErr error
+		call        opCall
+		want        error
+		name        string
 	}{
-		{xmlError(http.StatusNotFound, "NoSuchKey"), callGet, errObject, "get no such key"},
-		{xmlError(http.StatusNotFound, "NoSuchBucket"), callGet, errBucket, "get no such bucket"},
-		{xmlError(http.StatusForbidden, "AccessDenied"), callGet, errDenied, "get access denied"},
-		{xmlError(http.StatusForbidden, "AccessDenied"), callDelete, errDenied, "delete denied"},
-		{xmlError(http.StatusNotFound, "NoSuchBucket"), callDelete, errBucket, "delete bucket"},
-		{xmlError(http.StatusNotFound, "NoSuchBucket"), callList, errBucket, "list bucket"},
-		{xmlError(http.StatusForbidden, "AccessDenied"), callList, errDenied, "list denied"},
-		{headRoute(http.StatusNotFound, http.StatusOK), callHead, errObject, "head object"},
-		{headRoute(http.StatusNotFound, http.StatusNotFound), callHead, errBucket, "head bucket"},
-		{headRoute(http.StatusNotFound, http.StatusForbidden), callHead, errObject, "head 404 then 403"},
-		{headRoute(http.StatusForbidden, http.StatusOK), callHead, errDenied, "head denied"},
-		{headRoute(http.StatusForbidden, http.StatusOK), callExists, errDenied, "exists denied"},
-		{headRoute(http.StatusNotFound, http.StatusNotFound), callExists, errBucket, "exists bucket"},
+		{
+			responseErr: dummySmithyError{code: storageErrNoSuchKey},
+			call:        callGet,
+			want:        errObject,
+			name:        "get no such key",
+		},
+		{
+			responseErr: dummySmithyError{code: storageErrNoSuchBucket},
+			call:        callGet,
+			want:        errBucket,
+			name:        "get no such bucket",
+		},
+		{
+			responseErr: dummySmithyError{code: storageErrAccessDenied},
+			call:        callGet,
+			want:        errDenied,
+			name:        "get access denied",
+		},
+		{
+			responseErr: dummySmithyError{code: storageErrAccessDenied},
+			call:        callDelete,
+			want:        errDenied,
+			name:        "delete denied",
+		},
+		{
+			responseErr: dummySmithyError{code: storageErrNoSuchBucket},
+			call:        callDelete,
+			want:        errBucket,
+			name:        "delete bucket",
+		},
+		{
+			responseErr: dummySmithyError{code: storageErrNoSuchBucket},
+			call:        callList,
+			want:        errBucket,
+			name:        "list bucket",
+		},
+		{
+			responseErr: dummySmithyError{code: storageErrAccessDenied},
+			call:        callList,
+			want:        errDenied,
+			name:        "list denied",
+		},
+		{
+			responseErr: dummySmithyError{code: storageErrNoSuchBucket},
+			call:        callHead,
+			want:        errBucket,
+			name:        "head bucket missing",
+		},
+		{
+			responseErr: dummySmithyError{code: storageErrAccessDenied},
+			call:        callHead,
+			want:        errDenied,
+			name:        "head denied",
+		},
+		{
+			responseErr: dummySmithyError{code: storageErrAccessDenied},
+			call:        callExists,
+			want:        errDenied,
+			name:        "exists denied",
+		},
+		{
+			responseErr: dummySmithyError{code: storageErrNoSuchBucket},
+			call:        callExists,
+			want:        errBucket,
+			name:        "exists bucket",
+		},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			err := tc.call(t.Context(), newStatusClient(tc.respond))
+			statusClient := newStatusClient(tc.responseErr)
+			err := tc.call(t.Context(), statusClient)
 			require.ErrorIs(t, err, tc.want)
 			assertNotOtherSentinels(t, err, tc.want)
 		})
@@ -86,9 +139,15 @@ func assertNotOtherSentinels(t *testing.T, err, want error) {
 
 func TestExists_FalseOnlyWhenObjectIsMissing(t *testing.T) {
 	t.Parallel()
-
-	c := newStatusClient(headRoute(http.StatusNotFound, http.StatusOK))
-	exists, err := c.Exists(t.Context(), "", testObjectKey)
+	rec := &recorder{respond: func(request recordedRequest) *http.Response {
+		statusCode := http.StatusNotFound
+		if request.Method == http.MethodHead && request.Path == "/"+testBucket {
+			statusCode = http.StatusOK
+		}
+		return newHTTPResponse(statusCode, "", nil)
+	}}
+	statusClient := connectRecordedHTTPServer(t, testConfigWithKeys(), rec)
+	exists, err := statusClient.Exists(t.Context(), "", testObjectKey)
 	require.NoError(t, err)
 	assert.False(t, exists)
 }

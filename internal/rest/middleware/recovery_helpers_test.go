@@ -45,7 +45,7 @@ func setupDefaultRecoveryRouter() *gin.Engine {
 func executePanicRequest(t *testing.T, r *gin.Engine) *httptest.ResponseRecorder {
 	t.Helper()
 	w := httptest.NewRecorder()
-	req, err := http.NewRequest(http.MethodGet, panicPath, nil)
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, panicPath, nil)
 	require.NoError(t, err)
 	req.Header.Set(HeaderXRequestID, panicReqID)
 	r.ServeHTTP(w, req)

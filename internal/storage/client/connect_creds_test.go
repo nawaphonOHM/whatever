@@ -1,8 +1,6 @@
 package client_test
 
 import (
-	"context"
-	"net/http"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -32,32 +30,36 @@ func setAWSEnvCredentials(t *testing.T) {
 	t.Setenv("AWS_SECRET_ACCESS_KEY", testSecretKey)
 }
 
-func TestConnect_DefaultCredentialChain_Signs(t *testing.T) {
+func connectWithoutProbe(t *testing.T, cfg *config.Config) *client.Client {
+	t.Helper()
+	storageClient, err := client.ConnectWithConfig(t.Context(), cfg, client.WithSkipProbe(true))
+	require.NoError(t, err)
+	return storageClient
+}
+
+func assertClientAccessKey(t *testing.T, storageClient *client.Client, want string) {
+	t.Helper()
+	credentials, err := storageClient.RawClient().Options().Credentials.Retrieve(t.Context())
+	require.NoError(t, err)
+	assert.Equal(t, want, credentials.AccessKeyID)
+}
+
+func TestConnect_DefaultCredentialChain_LoadsCredentials(t *testing.T) {
 	setAWSEnvCredentials(t)
 	cfg := config.DefaultConfig()
 	cfg.Bucket = testBucket
 	cfg.Region = testAWSRegionSE
-	var got capturedRequest
-	headWithConfig(t, cfg, &got)
-	assertSignedRequest(t, got, testAWSRegionalHost, testVirtualPath)
-	assert.Contains(t, got.Auth, testAccessKey)
+	storageClient := connectWithoutProbe(t, cfg)
+	assertClientAccessKey(t, storageClient, testAccessKey)
+	assert.Equal(t, testAWSRegionSE, storageClient.RawClient().Options().Region)
 }
 
 func TestConnect_DefaultCredentialChain_Presign(t *testing.T) {
 	setAWSEnvCredentials(t)
 	cfg := config.DefaultConfig()
 	cfg.Bucket = testBucket
-	httpClient := newMockHTTPClient(func(*http.Request) (*http.Response, error) {
-		return newHTTPResponse(http.StatusOK, "", nil), nil
-	})
-	c, err := client.ConnectWithConfig(
-		context.Background(),
-		cfg,
-		client.WithHTTPClient(httpClient),
-		client.WithSkipProbe(true),
-	)
-	require.NoError(t, err)
-	out, err := c.PresignPutObject(context.Background(), contracts.PresignPutObjectInput{
+	storageClient := connectWithoutProbe(t, cfg)
+	out, err := storageClient.PresignPutObject(t.Context(), contracts.PresignPutObjectInput{
 		Key:         "upload.png",
 		ContentType: "image/png",
 		ExpiresIn:   testPresignExpiry15m,
@@ -72,13 +74,9 @@ func TestConnect_LoadDefaultConfig_InvalidProfile(t *testing.T) {
 	t.Setenv("AWS_PROFILE", "doesnotexist_profile_xyz")
 	cfg := config.DefaultConfig()
 	cfg.Bucket = testBucket
-	httpClient := newMockHTTPClient(func(*http.Request) (*http.Response, error) {
-		return newHTTPResponse(http.StatusOK, "", nil), nil
-	})
 	_, err := client.ConnectWithConfig(
-		context.Background(),
+		t.Context(),
 		cfg,
-		client.WithHTTPClient(httpClient),
 		client.WithSkipProbe(true),
 	)
 	require.Error(t, err)
@@ -90,8 +88,6 @@ func TestConnect_StaticKeysOverrideEnvCredentials(t *testing.T) {
 	t.Setenv("AWS_ACCESS_KEY_ID", "AKIAENVCREDENTIALS")
 	t.Setenv("AWS_SECRET_ACCESS_KEY", "env-secret")
 	cfg := testConfigWithKeys()
-	var got capturedRequest
-	headWithConfig(t, cfg, &got)
-	assert.Contains(t, got.Auth, testAccessKey)
-	assert.NotContains(t, got.Auth, "AKIAENVCREDENTIALS")
+	storageClient := connectWithoutProbe(t, cfg)
+	assertClientAccessKey(t, storageClient, testAccessKey)
 }

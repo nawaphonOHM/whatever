@@ -1,4 +1,4 @@
-package server
+package server_test
 
 import (
 	"net/http"
@@ -7,6 +7,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/nawaphonOHM/whatever/v3/internal/rest/contracts"
+	"github.com/nawaphonOHM/whatever/v3/internal/rest/server"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -33,7 +34,7 @@ func mwOrderRegs(order *[]string) []*contracts.RRestAPIRegistration {
 			},
 			Handler: func(contracts.Context) contracts.Response {
 				*order = append(*order, mwMarkerH)
-				return testNoContent()
+				return serverTestNoContent()
 			},
 		}},
 	}}
@@ -45,7 +46,7 @@ func TestRegisterRoutes_MiddlewareOrder(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()
 	var order []string
-	require.NoError(t, RegisterRoutesWithVersion(
+	require.NoError(t, server.RegisterRoutesWithVersion(
 		engine, mwOrderRegs(&order), "",
 	))
 
@@ -53,7 +54,7 @@ func TestRegisterRoutes_MiddlewareOrder(t *testing.T) {
 	w := httptest.NewRecorder()
 	engine.ServeHTTP(
 		w,
-		httptest.NewRequest(http.MethodGet, mwFullPath, nil),
+				httptest.NewRequestWithContext(t.Context(), http.MethodGet, mwFullPath, nil),
 	)
 
 	// Assert

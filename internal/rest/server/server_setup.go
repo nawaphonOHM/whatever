@@ -56,18 +56,18 @@ func attachErrorHandlers(engine *gin.Engine) {
 }
 
 // SetupMiddlewares attaches middlewares with custom CORS configuration.
-func (s *Server) SetupMiddlewares(
+func (server *Server) SetupMiddlewares(
 	corsCfg *middleware.CORSConfig,
 	loggerSkipPaths ...string,
 ) {
-	s.Engine.Use(otelmw.Middleware(s.resolveOTelConfig(loggerSkipPaths...)))
-	s.Engine.Use(middleware.RequestID())
-	if s.Config == nil || s.Config.EnableAccessLog {
+	server.Engine.Use(otelmw.Middleware(server.resolveOTelConfig(loggerSkipPaths...)))
+	server.Engine.Use(middleware.RequestID())
+	if server.Config == nil || server.Config.EnableAccessLog {
 		skipPaths := defaultSkipPaths(loggerSkipPaths...)
-		s.Engine.Use(logger.WithConfig(&logger.Config{SkipPaths: skipPaths}))
+		server.Engine.Use(logger.WithConfig(&logger.Config{SkipPaths: skipPaths}))
 	}
-	s.Engine.Use(middleware.Recovery(), middleware.CORS(corsCfg))
-	attachErrorHandlers(s.Engine)
+	server.Engine.Use(middleware.Recovery(), middleware.CORS(corsCfg))
+	attachErrorHandlers(server.Engine)
 }
 
 // SetupDefaultMiddlewares attaches recommended middlewares with default CORS.

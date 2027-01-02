@@ -65,7 +65,7 @@ func verifyDefaultConfig(t *testing.T, cfg *TestConfig) {
 	assert.Equal(t, localHostStr, cfg.Host)
 	assert.False(t, cfg.Debug)
 	assert.Equal(t, testTimeout5s, cfg.Timeout)
-	assert.Equal(t, "", cfg.DatabaseURL)
+	assert.Empty(t, cfg.DatabaseURL)
 	assert.Equal(t, defaultOptVal, cfg.OptionalVal)
 }
 

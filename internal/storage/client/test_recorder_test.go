@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"io"
 	"net/http"
 	"net/url"
@@ -76,6 +77,31 @@ func (r *recorder) all() []recordedRequest {
 
 func (r *recorder) httpClient() *http.Client {
 	return newMockHTTPClient(r.roundTrip)
+}
+
+// handler serves recorded requests through a local HTTP server and closes fixture bodies.
+func (r *recorder) handler() http.Handler {
+	return http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		recorded := newRecordedRequest(request)
+		r.mu.Lock()
+		r.reqs = append(r.reqs, recorded)
+		r.mu.Unlock()
+
+		response := r.respond(recorded)
+		for name, values := range response.Header {
+			for _, value := range values {
+				writer.Header().Add(name, value)
+			}
+		}
+		writer.WriteHeader(response.StatusCode)
+		if response.Body == nil {
+			return
+		}
+		_, copyErr := io.Copy(writer, response.Body)
+		if err := errors.Join(copyErr, response.Body.Close()); err != nil {
+			panic(err)
+		}
+	})
 }
 
 func sha256Hex(data []byte) string {

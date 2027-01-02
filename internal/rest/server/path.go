@@ -43,10 +43,12 @@ func stripLeadingPrefixes(segments []string, version contracts.APIVersioning) []
 	apiSeg := strings.TrimPrefix(defaultAPIPrefix, pathSeparator)
 	vStr := versionString(version)
 	start := 0
+
 	for start < len(segments) {
 		if !isLeadingToken(segments[start], apiSeg, vStr) {
 			break
 		}
+
 		start++
 	}
 	return segments[start:]

@@ -1,7 +1,6 @@
 package server
 
 import (
-	"fmt"
 	"testing"
 
 	"github.com/nawaphonOHM/whatever/v3/internal/rest/contracts"
@@ -32,7 +31,7 @@ func TestStartREST_RawSuccess(t *testing.T) {
 	errCh := startRESTAsync(rawPingBlueprint())
 
 	// Act & Assert business route without /api prefix
-	url := fmt.Sprintf("http://%s:%d/custom/ping", testHost, port)
+	url := serverTestURL(port, "/custom/ping")
 	assertStatusOK(t, url)
 
 	// Act & Assert reserved health probe works in raw mode

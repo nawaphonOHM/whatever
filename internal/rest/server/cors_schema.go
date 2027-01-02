@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"strings"
-	"sync"
 
 	jsonschema "github.com/nawaphonOHM/whatever/v3/internal/json_schema"
 	"github.com/xeipuuv/gojsonschema"
@@ -13,12 +12,6 @@ import (
 // corsSchemaDraftURL is the dialect gojsonschema supports; the checked-in
 // 2020-12 schema is rewritten to it in memory before compilation.
 const corsSchemaDraftURL = "https://json-schema.org/draft-07/schema#"
-
-var (
-	compiledCORSSchema     *gojsonschema.Schema
-	compiledCORSSchemaOnce sync.Once
-	compiledCORSSchemaErr  error
-)
 
 func extractEnumVal(httpHeaders map[string]any) any {
 	props, ok := httpHeaders["properties"].(map[string]any)
@@ -61,8 +54,8 @@ func adaptPropertyPattern(propMap map[string]any) {
 	if !ok {
 		return
 	}
-	if pattern, ok := items["pattern"].(string); ok {
-		items["pattern"] = strings.ReplaceAll(pattern, `\\.`, `\.`)
+	if patternValue, patternFound := items["pattern"].(string); patternFound {
+		items["pattern"] = strings.ReplaceAll(patternValue, `\\.`, `\.`)
 	}
 }
 
@@ -99,14 +92,10 @@ func adaptCORSSchema(raw []byte) ([]byte, error) {
 }
 
 func getCompiledCORSSchema() (*gojsonschema.Schema, error) {
-	compiledCORSSchemaOnce.Do(func() {
-		adapted, err := adaptCORSSchema(jsonschema.CORSSchema)
-		if err != nil {
-			compiledCORSSchemaErr = fmt.Errorf("failed to adapt CORS schema: %w", err)
-			return
-		}
-		loader := gojsonschema.NewBytesLoader(adapted)
-		compiledCORSSchema, compiledCORSSchemaErr = gojsonschema.NewSchema(loader)
-	})
-	return compiledCORSSchema, compiledCORSSchemaErr
+	adapted, err := adaptCORSSchema(jsonschema.CORSSchema)
+	if err != nil {
+		return nil, fmt.Errorf("failed to adapt CORS schema: %w", err)
+	}
+	loader := gojsonschema.NewBytesLoader(adapted)
+	return gojsonschema.NewSchema(loader)
 }

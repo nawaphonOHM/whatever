@@ -1,10 +1,9 @@
 package client_test
 
 import (
-	"context"
-	"net/http"
 	"testing"
 
+	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -12,23 +11,6 @@ import (
 	"github.com/nawaphonOHM/whatever/v3/internal/storage/config"
 	"github.com/nawaphonOHM/whatever/v3/internal/storage/contracts"
 )
-
-type capturedRequest struct {
-	Host   string
-	Path   string
-	Scheme string
-	Auth   string
-}
-
-func captureRequest(dst *capturedRequest) func(*http.Request) (*http.Response, error) {
-	return func(req *http.Request) (*http.Response, error) {
-		dst.Host = req.URL.Host
-		dst.Path = req.URL.Path
-		dst.Scheme = req.URL.Scheme
-		dst.Auth = req.Header.Get("Authorization")
-		return newHTTPResponse(http.StatusOK, "", nil), nil
-	}
-}
 
 func testConfigWithKeys() *config.Config {
 	cfg := config.DefaultConfig()
@@ -38,24 +20,27 @@ func testConfigWithKeys() *config.Config {
 	return cfg
 }
 
-func headWithConfig(t *testing.T, cfg *config.Config, got *capturedRequest) *client.Client {
+func buildRoutingOptions(
+	t *testing.T,
+	cfg *config.Config,
+	provider contracts.Provider,
+) *s3.Options {
 	t.Helper()
-	httpClient := newMockHTTPClient(captureRequest(got))
-	c, err := client.ConnectWithConfig(
-		context.Background(),
-		cfg,
-		client.WithHTTPClient(httpClient),
-		client.WithSkipProbe(true),
-	)
+	options, err := client.BuildS3Options(cfg, provider, nil)
 	require.NoError(t, err)
-	_, err = c.HeadObject(context.Background(), contracts.HeadObjectInput{Key: testObjectKey})
-	require.NoError(t, err)
-	return c
+	return &options
 }
 
-func assertSignedRequest(t *testing.T, got capturedRequest, host, path string) {
+func assertRoutingOptions(
+	t *testing.T,
+	cfg *config.Config,
+	provider contracts.Provider,
+	wantBaseEndpoint string,
+	wantPathStyle bool,
+) *s3.Options {
 	t.Helper()
-	assert.Equal(t, host, got.Host)
-	assert.Equal(t, path, got.Path)
-	assert.Contains(t, got.Auth, sigV4Algorithm)
+	options := buildRoutingOptions(t, cfg, provider)
+	assertBaseEndpoint(t, options.BaseEndpoint, wantBaseEndpoint)
+	assert.Equal(t, wantPathStyle, options.UsePathStyle)
+	return options
 }

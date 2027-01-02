@@ -16,13 +16,12 @@ const (
 	msgHandlerFailed          = "handler execution failed"
 	headerDeprecation         = "Deprecation"
 	headerLink                = "Link"
-	structuredDateDecimalBase = 10
 	routeHandlerExtraCapacity = 3
 )
 
 // wrapDeprecationDate sets the RFC 9745 structured-date response header.
 func wrapDeprecationDate(date time.Time) gin.HandlerFunc {
-	value := "@" + strconv.FormatInt(date.Unix(), structuredDateDecimalBase)
+	value := "@" + strconv.FormatInt(date.Unix(), decimalBase)
 	return func(ginCtx *gin.Context) {
 		ginCtx.Header(headerDeprecation, value)
 	}
@@ -67,7 +66,7 @@ func writeResponse(ginCtx *gin.Context, resp contracts.Response) {
 }
 
 // invokeHandler runs the handler unless the context was aborted.
-func invokeHandler(ginCtx *gin.Context, h contracts.Handler) {
+func invokeHandler(ginCtx *gin.Context, handler contracts.Handler) {
 	if ginCtx.IsAborted() {
 		return
 	}
@@ -76,7 +75,7 @@ func invokeHandler(ginCtx *gin.Context, h contracts.Handler) {
 	c := newContext(ginCtx)
 	var resp contracts.Response
 	decorated := callstack.DecorateContext("rest.Handler", func(context.Context) error {
-		resp = h(c)
+		resp = handler(c)
 		return nil
 	})
 	if err := decorated(reqCtx); err != nil {
@@ -86,9 +85,9 @@ func invokeHandler(ginCtx *gin.Context, h contracts.Handler) {
 }
 
 // wrapHandler adapts a framework Handler to gin.HandlerFunc.
-func wrapHandler(h contracts.Handler) gin.HandlerFunc {
+func wrapHandler(handler contracts.Handler) gin.HandlerFunc {
 	return func(ginCtx *gin.Context) {
-		invokeHandler(ginCtx, h)
+		invokeHandler(ginCtx, handler)
 	}
 }
 

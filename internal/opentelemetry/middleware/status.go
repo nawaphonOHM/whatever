@@ -18,8 +18,8 @@ const (
 
 // Header constants for W3C distributed trace context.
 const (
-	HeaderTraceParent = "traceparent"
-	HeaderTraceState  = "tracestate"
+	HeaderTraceParent = "Traceparent"
+	HeaderTraceState  = "Tracestate"
 )
 
 // Standard OpenTelemetry semantic attribute keys for HTTP server spans.

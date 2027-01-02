@@ -3,15 +3,15 @@ package server
 // HTTPFields defines HTTP routing and path handling options.
 type HTTPFields struct {
 	// Deprecated: CORSPath is retained for compatibility and no longer configures server CORS.
-	CORSPath               string `env:"OHM9996_SERVER_CORS_PATH" envDefault:""`
-	CORSYAML               string `env:"OHM9996_SERVER_CORS_YML_YAML" envDefault:""`
-	CORSJSON               string `env:"OHM9996_SERVER_CORS_JSON" envDefault:""`
-	RedirectTrailingSlash  bool   `env:"OHM9996_SERVER_REDIRECT_TRAILING_SLASH" envDefault:"true"`
-	RedirectFixedPath      bool   `env:"OHM9996_SERVER_REDIRECT_FIXED_PATH" envDefault:"false"`
-	HandleMethodNotAllowed bool   `env:"OHM9996_SERVER_HANDLE_METHOD_NOT_ALLOWED" envDefault:"true"`
-	UseRawPath             bool   `env:"OHM9996_SERVER_USE_RAW_PATH" envDefault:"false"`
-	UnescapePathValues     bool   `env:"OHM9996_SERVER_UNESCAPE_PATH_VALUES" envDefault:"true"`
-	RemoveExtraSlash       bool   `env:"OHM9996_SERVER_REMOVE_EXTRA_SLASH" envDefault:"false"`
+	CORSPath               string `env:"CORS_PATH" envDefault:""`
+	CORSYAML               string `env:"-"`
+	CORSJSON               string `env:"-"`
+	RedirectTrailingSlash  bool   `env:"REDIRECT_TRAILING_SLASH" envDefault:"true"`
+	RedirectFixedPath      bool   `env:"REDIRECT_FIXED_PATH" envDefault:"false"`
+	HandleMethodNotAllowed bool   `env:"HANDLE_METHOD_NOT_ALLOWED" envDefault:"true"`
+	UseRawPath             bool   `env:"USE_RAW_PATH" envDefault:"false"`
+	UnescapePathValues     bool   `env:"UNESCAPE_PATH_VALUES" envDefault:"true"`
+	RemoveExtraSlash       bool   `env:"REMOVE_EXTRA_SLASH" envDefault:"false"`
 }
 
 func defaultHTTPFields() HTTPFields {

@@ -25,7 +25,7 @@ func init() { gin.SetMode(gin.TestMode) }
 
 func executePreflightRequest(t *testing.T, r *gin.Engine, path, origin string) *httptest.ResponseRecorder {
 	w := httptest.NewRecorder()
-	req, err := http.NewRequest(http.MethodOptions, path, nil)
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodOptions, path, nil)
 	require.NoError(t, err)
 	req.Header.Set(testOriginHdr, origin)
 	req.Header.Set("Access-Control-Request-Method", methodGet)
@@ -35,7 +35,7 @@ func executePreflightRequest(t *testing.T, r *gin.Engine, path, origin string) *
 
 func executeTestRequest(t *testing.T, r *gin.Engine, path, origin string) *httptest.ResponseRecorder {
 	w := httptest.NewRecorder()
-	req, err := http.NewRequest(http.MethodGet, path, nil)
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, path, nil)
 	require.NoError(t, err)
 	if origin != "" {
 		req.Header.Set(testOriginHdr, origin)

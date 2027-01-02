@@ -1,4 +1,4 @@
-package server
+package server_test
 
 import (
 	"encoding/json"
@@ -9,6 +9,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/nawaphonOHM/whatever/v3/internal/rest/contracts"
 	"github.com/nawaphonOHM/whatever/v3/internal/rest/health"
+	"github.com/nawaphonOHM/whatever/v3/internal/rest/server"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -27,7 +28,7 @@ func sampleRegs() []*contracts.RRestAPIRegistration {
 			Path:   "",
 			Method: contracts.GET,
 			Handler: func(contracts.Context) contracts.Response {
-				return testOK([]string{"item1", "item2"})
+				return serverTestOK([]string{"item1", "item2"})
 			},
 		}},
 	}}
@@ -41,14 +42,14 @@ func getJSON(
 ) (int, []byte) {
 	t.Helper()
 	w := httptest.NewRecorder()
-	engine.ServeHTTP(w, httptest.NewRequest(http.MethodGet, path, nil))
+	engine.ServeHTTP(w, httptest.NewRequestWithContext(t.Context(), http.MethodGet, path, nil))
 	return w.Code, w.Body.Bytes()
 }
 
 // assertItemsOK checks the versioned items payload.
 func assertItemsOK(t *testing.T, body []byte) {
 	t.Helper()
-	var itemsResp testSuccessResponse[[]string]
+	var itemsResp serverTestSuccessResponse[[]string]
 	require.NoError(t, json.Unmarshal(body, &itemsResp))
 	assert.True(t, itemsResp.Success)
 	assert.Equal(t, []string{"item1", "item2"}, itemsResp.Data)
@@ -57,7 +58,7 @@ func assertItemsOK(t *testing.T, body []byte) {
 // assertHealthVersion checks reserved health payload version.
 func assertHealthVersion(t *testing.T, body []byte) {
 	t.Helper()
-	var healthResp testSuccessResponse[health.Status]
+	var healthResp serverTestSuccessResponse[health.Status]
 	require.NoError(t, json.Unmarshal(body, &healthResp))
 	assert.Equal(t, testAPIVersion, healthResp.Data.Version)
 }
@@ -67,7 +68,7 @@ func TestRegisterRoutes_Success(t *testing.T) {
 	// Arrange
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()
-	require.NoError(t, RegisterRoutesWithVersion(
+	require.NoError(t, server.RegisterRoutesWithVersion(
 		engine, sampleRegs(), testAPIVersion,
 	))
 
@@ -77,7 +78,7 @@ func TestRegisterRoutes_Success(t *testing.T) {
 	assertItemsOK(t, body)
 
 	// Act / Assert reserved health
-	code, body = getJSON(t, engine, ReservedHealthPath)
+	code, body = getJSON(t, engine, server.ReservedHealthPath)
 	assert.Equal(t, http.StatusOK, code)
 	assertHealthVersion(t, body)
 }

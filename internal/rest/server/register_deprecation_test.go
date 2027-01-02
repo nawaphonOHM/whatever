@@ -96,6 +96,7 @@ func deprecationAbortMiddleware(
 	observedHeader *string,
 ) contracts.Middleware {
 	t.Helper()
+
 	return func(ctx contracts.Context) {
 		*observedHeader = w.Header().Get(deprecationTestDateHead)
 		aborter, ok := ctx.(deprecationAborter)

@@ -25,7 +25,7 @@ const (
 
 func putZeros(t *testing.T, rec *recorder, size int64) (*contracts.PutObjectOutput, error) {
 	t.Helper()
-	c := connectRecorded(t, endpointConfig(testHTTPEndpoint), rec)
+	c := connectRecordedHTTPServer(t, endpointConfig(testHTTPEndpoint), rec)
 	return c.PutObject(t.Context(), contracts.PutObjectInput{
 		Key: testObjectKey, ContentType: "application/octet-stream", Body: &zeroReader{left: size},
 	})
@@ -80,7 +80,7 @@ func TestPutObject_BodyReadErrorSendsNothing(t *testing.T) {
 	t.Parallel()
 
 	rec := &recorder{respond: statusResponder(http.StatusOK)}
-	c := connectRecorded(t, endpointConfig(testHTTPEndpoint), rec)
+	c := connectRecordedHTTPServer(t, endpointConfig(testHTTPEndpoint), rec)
 	boom := errors.New("boom")
 	body := io.MultiReader(strings.NewReader("x"), &errReader{err: boom})
 	_, err := c.PutObject(t.Context(), contracts.PutObjectInput{Key: testObjectKey, Body: body})

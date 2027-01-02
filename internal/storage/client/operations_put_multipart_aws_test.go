@@ -14,8 +14,8 @@ import (
 
 const (
 	headerETag          = "ETag"
-	headerChecksumCRC32 = "x-amz-checksum-crc32"
-	headerChecksumAlgo  = "x-amz-checksum-algorithm"
+	headerChecksumCRC32 = "X-Amz-Checksum-Crc32"
+	headerChecksumAlgo  = "X-Amz-Checksum-Algorithm"
 	crcPart1            = "crc32-part-1"
 	crcPart2            = "crc32-part-2"
 )
@@ -56,9 +56,7 @@ func connectAWSDefaultRecorded(t *testing.T, rec *recorder) *client.Client {
 	cfg := config.DefaultConfig()
 	cfg.Bucket = testBucket
 	cfg.Region = "us-east-1"
-	c, err := client.ConnectWithConfig(t.Context(), cfg, connectOptions(rec.httpClient())...)
-	require.NoError(t, err)
-	return c
+	return connectRecordedHTTPServer(t, cfg, rec)
 }
 
 func assertCompleteChecksums(t *testing.T, req recordedRequest) {

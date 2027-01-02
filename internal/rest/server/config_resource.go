@@ -10,9 +10,9 @@ const (
 
 // ResourceFields defines server limits and resource options.
 type ResourceFields struct {
-	MaxBodySize       int64         `env:"OHM9996_SERVER_MAX_BODY_SIZE" envDefault:"33554432"`
-	ReadHeaderTimeout time.Duration `env:"OHM9996_SERVER_READ_HEADER_TIMEOUT" envDefault:"5s"`
-	MaxHeaderBytes    int           `env:"OHM9996_SERVER_MAX_HEADER_BYTES" envDefault:"1048576"`
+	MaxBodySize       int64         `env:"MAX_BODY_SIZE" envDefault:"33554432"`
+	ReadHeaderTimeout time.Duration `env:"READ_HEADER_TIMEOUT" envDefault:"5s"`
+	MaxHeaderBytes    int           `env:"MAX_HEADER_BYTES" envDefault:"1048576"`
 }
 
 func defaultResourceFields() ResourceFields {

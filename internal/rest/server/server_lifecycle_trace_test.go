@@ -57,7 +57,7 @@ func TestServer_LifecycleLogging_TraceCorrelation(t *testing.T) {
 	defer reset()
 
 	srv, port := newBoundServer(t)
-	ctx, span := otel.Tracer("test-lifecycle").Start(context.Background(), "lifecycle-span")
+	ctx, span := otel.Tracer("test-lifecycle").Start(t.Context(), "lifecycle-span")
 	defer span.End()
 
 	executeTracedLifecycle(t, ctx, srv, port)

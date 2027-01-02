@@ -8,12 +8,17 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+const (
+	duplicateItemsPrefix = "/items"
+	duplicateListPath    = "/list"
+)
+
 // TestValidateRegistrations_Duplicate rejects colliding routes.
 func TestValidateRegistrations_Duplicate(t *testing.T) {
 	t.Run("identical registration", func(t *testing.T) {
 		regs := []*contracts.RRestAPIRegistration{
-			singleAPI(testItemsPrefix, "", contracts.APIGroupStandard),
-			singleAPI(testItemsPrefix, "", contracts.APIGroupStandard),
+			singleAPI(duplicateItemsPrefix, "", contracts.APIGroupStandard),
+			singleAPI(duplicateItemsPrefix, "", contracts.APIGroupStandard),
 		}
 
 		_, err := validateRegistrations(regs)
@@ -25,9 +30,9 @@ func TestValidateRegistrations_Duplicate(t *testing.T) {
 		regs := []*contracts.RRestAPIRegistration{
 			{
 				Version: 1,
-				Prefix:  testItemsPrefix,
+				Prefix:  duplicateItemsPrefix,
 				Apis: []*contracts.ExportableAPI{{
-					Path:    testListPath,
+					Path:    duplicateListPath,
 					Method:  contracts.GET,
 					Handler: dummyHandler,
 				}},

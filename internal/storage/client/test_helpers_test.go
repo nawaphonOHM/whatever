@@ -4,9 +4,11 @@ import (
 	"bytes"
 	"io"
 	"net/http"
+	"net/http/httptest"
 	"testing"
 	"time"
 
+	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/stretchr/testify/require"
 
@@ -29,10 +31,14 @@ func newMockHTTPClient(fn func(*http.Request) (*http.Response, error)) *http.Cli
 }
 
 func newHTTPResponse(statusCode int, body string, headers map[string]string) *http.Response {
+	var responseBody io.ReadCloser = http.NoBody
+	if body != "" {
+		responseBody = io.NopCloser(bytes.NewBufferString(body))
+	}
 	resp := &http.Response{
 		StatusCode: statusCode,
 		Status:     http.StatusText(statusCode),
-		Body:       io.NopCloser(bytes.NewBufferString(body)),
+		Body:       responseBody,
 		Header:     make(http.Header),
 	}
 	for k, v := range headers {
@@ -96,4 +102,18 @@ func connectRecorded(t *testing.T, cfg *config.Config, rec *recorder) *client.Cl
 	c, err := client.ConnectWithConfig(t.Context(), cfg, connectOptions(rec.httpClient())...)
 	require.NoError(t, err)
 	return c
+}
+
+func connectRecordedHTTPServer(t *testing.T, cfg *config.Config, rec *recorder) *client.Client {
+	t.Helper()
+	server := httptest.NewServer(rec.handler())
+	t.Cleanup(server.Close)
+	options := connectOptions(server.Client())
+	options = append(options, client.WithDriverOptions(func(s3Options *s3.Options) {
+		s3Options.BaseEndpoint = aws.String(server.URL)
+		s3Options.UsePathStyle = true
+	}))
+	storageClient, err := client.ConnectWithConfig(t.Context(), cfg, options...)
+	require.NoError(t, err)
+	return storageClient
 }

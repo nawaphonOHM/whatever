@@ -1,9 +1,10 @@
-package server
+package server_test
 
 import (
 	"testing"
 
 	"github.com/nawaphonOHM/whatever/v3/internal/rest/contracts"
+	"github.com/nawaphonOHM/whatever/v3/internal/rest/server"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -36,7 +37,7 @@ func pathCases() []*pathCase {
 func TestCalculateFullPath(t *testing.T) {
 	for _, tt := range pathCases() {
 		t.Run(tt.name, func(t *testing.T) {
-			got := CalculateFullPath(tt.group, tt.version, tt.prefix, tt.path)
+			got := server.CalculateFullPath(tt.group, tt.version, tt.prefix, tt.path)
 			assert.Equal(t, tt.expected, got)
 		})
 	}

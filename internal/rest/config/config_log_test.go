@@ -19,5 +19,5 @@ func TestConfig_Load_IsSilent(t *testing.T) {
 	cfg, err := Load[TestConfig]()
 	require.NoError(t, err)
 	require.NotNil(t, cfg)
-	assert.Empty(t, buf.String(), "rest/config.Load must not emit logs directly to avoid pre-init text leaks")
+	assert.Emptyf(t, buf.String(), "rest/config.Load must not emit logs directly to avoid pre-init text leaks")
 }

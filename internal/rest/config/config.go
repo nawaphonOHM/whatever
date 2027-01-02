@@ -31,8 +31,8 @@ func loadExplicitEnv(filenames []string) error {
 // tryLoadFile attempts to load a file if it exists on disk.
 func tryLoadFile(path string) (bool, error) {
 	if _, err := os.Stat(path); err == nil {
-		if err := godotenv.Load(path); err != nil {
-			return true, fmt.Errorf("failed to load %s file: %w", path, err)
+		if loadErr := godotenv.Load(path); loadErr != nil {
+			return true, fmt.Errorf("failed to load %s file: %w", path, loadErr)
 		}
 		return true, nil
 	}
@@ -67,10 +67,17 @@ type defaulter interface {
 	SetDefaults()
 }
 
+type environmentParser interface {
+	ParseEnv() error
+}
+
 // parseTarget applies defaults if available and parses environment variables.
 func parseTarget[T any](target *T) error {
 	if d, ok := any(target).(defaulter); ok {
 		d.SetDefaults()
+	}
+	if parser, ok := any(target).(environmentParser); ok {
+		return parser.ParseEnv()
 	}
 	return env.Parse(target)
 }

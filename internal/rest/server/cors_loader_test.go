@@ -1,6 +1,7 @@
 package server
 
 import (
+	"encoding/json"
 	"testing"
 
 	intcfg "github.com/nawaphonOHM/whatever/v3/internal/rest/config"
@@ -40,6 +41,28 @@ func TestLoadCORSConfig_EnvironmentFormats(t *testing.T) {
 			assert.Equal(t, []string{"https://" + tc.name + ".example.com"}, corsCfg.AllowOrigins)
 		})
 	}
+}
+
+func TestCORSFileConfig_JSONUsesSchemaPropertyNames(t *testing.T) {
+	config := CORSFileConfig{
+		AllowMethods:   []string{"GET"},
+		RequestMethods: []string{"POST"},
+		AllowOrigins:   []string{"https://cors.example.com"},
+		AllowHeaders:   []string{"Content-Type"},
+		RequestHeaders: []string{"Authorization"},
+	}
+
+	encoded, err := json.Marshal(config)
+	require.NoError(t, err)
+	assert.JSONEq(
+		t,
+		`{"allow-methods":["GET"],"request-methods":["POST"],"allow-origins":["https://cors.example.com"],"allow-headers":["Content-Type"],"request-headers":["Authorization"]}`,
+		string(encoded),
+	)
+
+	var decoded CORSFileConfig
+	require.NoError(t, json.Unmarshal(encoded, &decoded))
+	assert.Equal(t, config, decoded)
 }
 
 func TestLoadCORSConfig_JSONTakesPrecedence(t *testing.T) {
@@ -85,6 +108,6 @@ func TestConfig_LoadsCORSEnvironmentValues(t *testing.T) {
 
 	cfg, err := intcfg.Load[Config]()
 	require.NoError(t, err)
-	assert.Equal(t, testYAMLConfig, cfg.CORSYAML)
+	assert.YAMLEq(t, testYAMLConfig, cfg.CORSYAML)
 	assert.Equal(t, testJSONConfig, cfg.CORSJSON)
 }

@@ -5,7 +5,9 @@ import (
 	_ "embed"
 )
 
-// CORSSchema contains the embedded JSON schema for CORS configuration.
-//
-//go:embed cors.schema.json
-var CORSSchema []byte
+var (
+	// CORSSchema contains the embedded JSON schema for CORS configuration.
+	//
+	//go:embed cors.schema.json
+	CORSSchema []byte
+)
