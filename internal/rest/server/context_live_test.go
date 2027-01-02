@@ -63,7 +63,7 @@ func newLiveEngine(t *testing.T, regs []*contracts.RRestAPIRegistration) *gin.En
 func TestContext_LiveHTTPContext(t *testing.T) {
 	var mwVal, hVal any
 	engine := newLiveEngine(t, liveContextRegs(&mwVal, &hVal))
-	req := makeContextReq(http.MethodGet, "/api/v1/live", ctxKeyA, ctxValA)
+	req := makeContextReq(t, http.MethodGet, "/api/v1/live", ctxKeyA, ctxValA)
 	w := httptest.NewRecorder()
 	engine.ServeHTTP(w, req)
 	assert.Equal(t, http.StatusNoContent, w.Code)
@@ -75,7 +75,7 @@ func TestContext_LiveMiddlewareSetRequest(t *testing.T) {
 	var handlerVal any
 	engine := newLiveEngine(t, liveSetRequestRegs(&handlerVal))
 	w := httptest.NewRecorder()
-	engine.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/api/v1/live", nil))
+	engine.ServeHTTP(w, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/v1/live", nil))
 	assert.Equal(t, http.StatusNoContent, w.Code)
 	assert.Equal(t, ctxValB, handlerVal)
 }
