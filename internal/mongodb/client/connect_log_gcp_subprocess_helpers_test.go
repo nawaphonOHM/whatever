@@ -18,19 +18,13 @@ const (
 	errSubprocessMongoFail     = "mongodb subprocess network error"
 )
 
-// ErrSubprocessMongoFailure simulates a network failure in the helper process.
 var (
+	// ErrSubprocessMongoFailure simulates a network failure in the helper process.
 	errSubprocessMongoFailure = errors.New(errSubprocessMongoFail)
-)
-
-var (
+	// RePlainTextDatePrefix detects a plain-text timestamp prefix.
 	rePlainTextDatePrefix = regexp.MustCompile(`^\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2}`)
-	reSlogTextPattern     = regexp.MustCompile(`(^|\s)level=(DEBUG|INFO|WARN|ERROR)`)
-	frameworkExact        = map[string]struct{}{"PASS": {}, "FAIL": {}}
-	frameworkPrefixes     = []string{
-		"=== RUN", "=== PAUSE", "=== CONT", "--- PASS:", "--- SKIP:", "--- FAIL:",
-		"ok ", "FAIL ", "? ", "coverage:", "testing: warning: no tests to run",
-	}
+	// ReSlogTextPattern detects text-handler output.
+	reSlogTextPattern = regexp.MustCompile(`(^|\s)level=(DEBUG|INFO|WARN|ERROR)`)
 )
 
 // TestMongoDBGCPLifecycleHelperProcess emits lifecycle logs for the subprocess test.
@@ -56,8 +50,11 @@ func TestMongoDBGCPFailureHelperProcess(t *testing.T) {
 }
 
 func hasFrameworkPrefix(trimmed string) bool {
-	for _, p := range frameworkPrefixes {
-		if strings.HasPrefix(trimmed, p) {
+	for _, prefix := range []string{
+		"=== RUN", "=== PAUSE", "=== CONT", "--- PASS:", "--- SKIP:", "--- FAIL:",
+		"ok ", "FAIL ", "? ", "coverage:", "testing: warning: no tests to run",
+	} {
+		if strings.HasPrefix(trimmed, prefix) {
 			return true
 		}
 	}
@@ -66,11 +63,7 @@ func hasFrameworkPrefix(trimmed string) bool {
 }
 
 func isFrameworkLine(trimmed string) bool {
-	if _, ok := frameworkExact[trimmed]; ok {
-		return true
-	}
-
-	return hasFrameworkPrefix(trimmed)
+	return trimmed == "PASS" || trimmed == "FAIL" || hasFrameworkPrefix(trimmed)
 }
 
 func isGoTestFrameworkLine(line string) bool {

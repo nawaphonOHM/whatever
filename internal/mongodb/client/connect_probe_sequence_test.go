@@ -15,6 +15,15 @@ const (
 	errStep4Substr = "failed to probe document in collection"
 )
 
+var (
+	// ErrProbeSequenceStep2 simulates a collection-listing deadline.
+	errProbeSequenceStep2 = errors.New(errStep2Substr + ": deadline")
+	// ErrProbeSequenceStep3 simulates a timed collection-listing failure.
+	errProbeSequenceStep3 = errors.New(errStep3Substr + ": server error")
+	// ErrProbeSequenceStep4 simulates a document lookup failure.
+	errProbeSequenceStep4 = errors.New(errStep4Substr + ` "users": err`)
+)
+
 // TestConnect_ProbeSequence_Step2_Failure verifies a collection listing error is reported.
 func TestConnect_ProbeSequence_Step2_Failure(t *testing.T) {
 	setupConnectPingEnv(t)
@@ -23,7 +32,7 @@ func TestConnect_ProbeSequence_Step2_Failure(t *testing.T) {
 
 	defer cleanupExit()
 
-	cleanup := setupMockPingAndProbe(errors.New(errStep2Substr + ": deadline"))
+	cleanup := setupMockPingAndProbe(errProbeSequenceStep2)
 	defer cleanup()
 
 	client, err := Connect(t.Context())
@@ -39,7 +48,7 @@ func TestConnect_ProbeSequence_Step3_Failure(t *testing.T) {
 
 	defer cleanupExit()
 
-	cleanup := setupMockPingAndProbe(errors.New(errStep3Substr + ": server error"))
+	cleanup := setupMockPingAndProbe(errProbeSequenceStep3)
 	defer cleanup()
 
 	client, err := Connect(t.Context())
@@ -55,7 +64,7 @@ func TestConnect_ProbeSequence_Step4_Failure(t *testing.T) {
 
 	defer cleanupExit()
 
-	cleanup := setupMockPingAndProbe(errors.New(errStep4Substr + " \"users\": err"))
+	cleanup := setupMockPingAndProbe(errProbeSequenceStep4)
 	defer cleanup()
 
 	client, err := Connect(t.Context())

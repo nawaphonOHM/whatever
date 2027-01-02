@@ -17,6 +17,11 @@ const (
 	connectionFailureTestError = "mongodb connection failed"
 )
 
+var (
+	// ErrConnectionFailure is the error returned by the test connection attempt.
+	errConnectionFailure = errors.New(connectionFailureTestError)
+)
+
 // TestHandleConnectionErrorLogsErrorOnlyAsAttribute verifies the error is a structured log field.
 func TestHandleConnectionErrorLogsErrorOnlyAsAttribute(t *testing.T) {
 	var output bytes.Buffer
@@ -30,8 +35,7 @@ func TestHandleConnectionErrorLogsErrorOnlyAsAttribute(t *testing.T) {
 		SetExitFunc(previousExit)
 	})
 
-	err := errors.New(connectionFailureTestError)
-	require.ErrorIs(t, handleConnectionError(t.Context(), err), err)
+	require.ErrorIs(t, handleConnectionError(t.Context(), errConnectionFailure), errConnectionFailure)
 	assertMongoConnectionFailureRecord(t, output.Bytes())
 }
 
