@@ -3,6 +3,7 @@
 package client_test
 
 import (
+	"context"
 	"net/http"
 	"testing"
 
@@ -12,6 +13,14 @@ import (
 	"github.com/nawaphonOHM/whatever/v3/internal/storage/client"
 	"github.com/nawaphonOHM/whatever/v3/internal/storage/config"
 	"github.com/nawaphonOHM/whatever/v3/internal/storage/contracts"
+)
+
+type (
+	// ConnectExitState records the configured exit-hook result.
+	connectExitState struct {
+		called bool
+		code   int
+	}
 )
 
 func TestConnectWithConfig_SuccessAndProbe(t *testing.T) {
@@ -74,6 +83,34 @@ func TestConnectWithConfig_Errors(t *testing.T) {
 		assert.Nil(t, c)
 		assert.Error(t, err)
 	})
+}
+
+func TestConnect_MissingBucketWithCanceledContext(t *testing.T) {
+	t.Setenv("OHM9996_STORAGE_BUCKET", "")
+
+	state, restore := interceptConnectExit()
+	defer restore()
+
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+
+	c, err := client.Connect(ctx)
+
+	require.Nil(t, c)
+	require.ErrorContains(t, err, "OHM9996_STORAGE_BUCKET")
+	require.True(t, state.called)
+	require.Zero(t, state.code)
+}
+
+// interceptConnectExit replaces the exit hook and returns a restoration function.
+func interceptConnectExit() (*connectExitState, func()) {
+	state := &connectExitState{}
+	previousExitFunc := config.SetExitFunc(func(code int) {
+		state.called = true
+		state.code = code
+	})
+
+	return state, func() { config.SetExitFunc(previousExitFunc) }
 }
 
 // newConnectTestConfig supplies static credentials and an AWS endpoint for probe tests.

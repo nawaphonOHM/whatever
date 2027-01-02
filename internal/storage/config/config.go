@@ -67,12 +67,22 @@ func DefaultConfig() *Config {
 // If any required connection settings are missing, it logs
 // a diagnostic message and terminates peacefully with exit code 0.
 func LoadConfig(filenames ...string) (*Config, error) {
+	cfg, err := LoadConfigContext(context.Background(), filenames...)
+	if err != nil {
+		return nil, fmt.Errorf("%w", err)
+	}
+
+	return cfg, nil
+}
+
+// LoadConfigContext loads and validates storage configuration using ctx for graceful-exit logging.
+func LoadConfigContext(ctx context.Context, filenames ...string) (*Config, error) {
 	cfg, err := intcfg.Load[Config](filenames...)
 	if err != nil {
 		return nil, fmt.Errorf("failed to load storage config: %w", err)
 	}
 
-	err = verifyLoadedConfig(cfg)
+	err = verifyLoadedConfig(ctx, cfg)
 	if err != nil {
 		return nil, err
 	}
@@ -101,20 +111,20 @@ func checkMissingRequiredKeys(cfg *Config) []string {
 }
 
 // handleMissingKeys inspects missing keys and initiates peaceful termination via Central Log if any are missing.
-func handleMissingKeys(missing []string) error {
+func handleMissingKeys(ctx context.Context, missing []string) error {
 	if len(missing) == 0 {
 		return nil
 	}
 
 	msg := fmt.Sprintf("missing required storage configuration keys: %v; exiting peacefully", missing)
-	central.ExitWithGraceful(context.Background(), msg)
+	central.ExitWithGraceful(context.WithoutCancel(ctx), msg)
 
 	return fmt.Errorf("missing required storage configuration keys: %v", missing)
 }
 
 // verifyLoadedConfig ensures required environment keys are present and settings are valid.
-func verifyLoadedConfig(cfg *Config) error {
-	err := handleMissingKeys(checkMissingRequiredKeys(cfg))
+func verifyLoadedConfig(ctx context.Context, cfg *Config) error {
+	err := handleMissingKeys(ctx, checkMissingRequiredKeys(cfg))
 	if err != nil {
 		return err
 	}
