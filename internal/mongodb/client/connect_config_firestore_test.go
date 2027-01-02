@@ -16,6 +16,11 @@ const (
 	testFirestorePort = 27017
 )
 
+var (
+	// ErrSimulatedFirestorePingFailure simulates a failed Firestore ping.
+	errSimulatedFirestorePingFailure = errors.New("simulated firestore ping failure")
+)
+
 // TestConnectWithConfig_Firestore_Success verifies Firestore ping and client setup.
 func TestConnectWithConfig_Firestore_Success(t *testing.T) {
 	called, cleanup := setupMockFirestoreConfigSuccess()
@@ -33,7 +38,7 @@ func TestConnectWithConfig_Firestore_PingFailure(t *testing.T) {
 	exitCalled, restore := interceptExitHook()
 	defer restore()
 
-	restoreMock := setupMockPingFirestoreFailure(errors.New("simulated firestore ping failure"))
+	restoreMock := setupMockPingFirestoreFailure(errSimulatedFirestorePingFailure)
 	defer restoreMock()
 
 	client, err := ConnectWithConfig(t.Context(), createFirestoreTestConfig())

@@ -18,6 +18,11 @@ const (
 	testUnreachPort = 59999
 )
 
+var (
+	// ErrSimulatedProbeFailure simulates a failed MongoDB probe.
+	errSimulatedProbeFailure = errors.New("simulated probe failure")
+)
+
 // TestConnectWithConfig_NilConfig verifies nil configuration is rejected.
 func TestConnectWithConfig_NilConfig(t *testing.T) {
 	ctx := t.Context()
@@ -73,7 +78,7 @@ func TestConnectWithConfig_ProbeFailure(t *testing.T) {
 	exitCalled, restore := interceptExitHook()
 	defer restore()
 
-	cleanup := setupMockPingAndProbe(errors.New("simulated probe failure"))
+	cleanup := setupMockPingAndProbe(errSimulatedProbeFailure)
 	defer cleanup()
 
 	client, err := ConnectWithConfig(t.Context(), createUnreachableConfig())
