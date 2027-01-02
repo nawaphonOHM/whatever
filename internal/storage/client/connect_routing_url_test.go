@@ -6,6 +6,8 @@ import (
 	"github.com/nawaphonOHM/whatever/v3/internal/storage/contracts"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nawaphonOHM/whatever/v3/internal/storage/client"
 )
 
 func TestConnect_Routing_BucketURL_ProxyPrefix(t *testing.T) {
