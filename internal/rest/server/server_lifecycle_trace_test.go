@@ -30,6 +30,74 @@ func TestServer_LifecycleLogging_TraceCorrelation(t *testing.T) {
 	assertTraceLogOutput(t, buf.Bytes(), span)
 }
 
+func TestServer_BlueprintInitializationLogging_TraceCorrelation(t *testing.T) {
+	buf, reset := setupLifecycleLogger(t)
+	defer reset()
+
+	t.Setenv(envGinMode, "test")
+
+	ctx, span, cleanup := setupBlueprintTraceContext(t, "test-blueprint-init")
+
+	defer cleanup()
+
+	srv, err := newFromBluePrintContext(ctx, createTestBlueprintWithRoute())
+	require.NoError(t, err)
+	require.NotNil(t, srv)
+
+	assertBlueprintInitializationTrace(t, buf.Bytes(), span,
+		"initializing REST server from blueprint",
+		"loading REST configuration",
+		"REST configuration loaded successfully",
+	)
+}
+
+func TestServer_BlueprintInitializationFailure_TraceCorrelation(t *testing.T) {
+	buf, reset := setupLifecycleLogger(t)
+	defer reset()
+
+	t.Setenv("OHM9996_SERVER_PORT", "invalid-port")
+
+	ctx, span, cleanup := setupBlueprintTraceContext(t, "test-blueprint-init-failure")
+
+	defer cleanup()
+
+	err := startREST(ctx, createTestBlueprintWithRoute())
+	require.Error(t, err)
+
+	assertBlueprintInitializationTrace(t, buf.Bytes(), span,
+		"initializing REST server from blueprint",
+		"loading REST configuration",
+		"failed to load REST server config",
+	)
+}
+
+// setupBlueprintTraceContext prepares a traced context and returns its cleanup function.
+func setupBlueprintTraceContext(t *testing.T, name string) (context.Context, trace.Span, func()) {
+	t.Helper()
+
+	_, reset := setupTestTracer(t)
+
+	ctx, span := otel.Tracer(name).Start(t.Context(), name)
+
+	return ctx, span, func() {
+		span.End()
+		reset()
+	}
+}
+
+// assertBlueprintInitializationTrace checks trace IDs in all initialization log entries.
+func assertBlueprintInitializationTrace(t *testing.T, data []byte, span trace.Span, messages ...string) {
+	t.Helper()
+
+	entries := parseJSONLogs(t, data)
+	traceID := span.SpanContext().TraceID().String()
+	spanID := span.SpanContext().SpanID().String()
+
+	for _, message := range messages {
+		assertTraceIDs(t, findLogEntry(entries, message), traceID, spanID)
+	}
+}
+
 // assertTraceIDs checks the trace and span identifiers in a log entry.
 func assertTraceIDs(t *testing.T, entry map[string]any, traceID, spanID string) {
 	t.Helper()

@@ -14,24 +14,7 @@ import (
 func NewFromBluePrint(
 	bluePrint *contracts.BluePrint,
 ) (*Server, error) {
-	decorated := callstack.DecorateFuncErr("server.NewFromBluePrint", func() (*Server, error) {
-		if bluePrint == nil {
-			logging.Error("failed to initialize REST server: blueprint is nil")
-
-			return nil, ErrNilBluePrint
-		}
-
-		logging.Info("initializing REST server from blueprint")
-
-		cfg, err := LoadConfig()
-		if err != nil {
-			return nil, err
-		}
-
-		return newServerFromConfig(cfg, bluePrint)
-	})
-
-	return decorated()
+	return newFromBluePrintContext(context.Background(), bluePrint)
 }
 
 // NewFromRegistrations loads config and prepares a Server.
@@ -58,7 +41,7 @@ func StartREST(bluePrint *contracts.BluePrint) error {
 
 // startREST initializes and runs the HTTP server with a caller-provided context.
 func startREST(ctx context.Context, bluePrint *contracts.BluePrint) error {
-	srv, err := NewFromBluePrint(bluePrint)
+	srv, err := newFromBluePrintContext(ctx, bluePrint)
 	if err != nil {
 		return err
 	}
@@ -66,32 +49,57 @@ func startREST(ctx context.Context, bluePrint *contracts.BluePrint) error {
 	return srv.Start(ctx)
 }
 
+// newFromBluePrintContext initializes a REST server using the caller context.
+func newFromBluePrintContext(ctx context.Context, bluePrint *contracts.BluePrint) (*Server, error) {
+	decorated := callstack.DecorateContextFunc("server.NewFromBluePrint", func(ctx context.Context) (*Server, error) {
+		if bluePrint == nil {
+			logging.ErrorContext(ctx, "failed to initialize REST server: blueprint is nil")
+
+			return nil, ErrNilBluePrint
+		}
+
+		logging.InfoContext(ctx, "initializing REST server from blueprint")
+
+		cfg, err := loadConfigContext(ctx)
+		if err != nil {
+			return nil, err
+		}
+
+		return newServerFromConfig(ctx, cfg, bluePrint)
+	})
+
+	return decorated(ctx)
+}
+
 // registerBlueprint installs CORS middleware and registers the blueprint routes.
 func registerBlueprint(
+	ctx context.Context,
 	srv *Server,
 	cfg *Config,
 	bp *contracts.BluePrint,
 ) error {
-	corsCfg := loadCORSConfig(cfg)
+	corsCfg := loadCORSConfigContext(ctx, cfg)
 	srv.SetupMiddlewares(corsCfg)
 
-	return srv.RegisterRoutesWithConfig(bp.Apis(), cfg)
+	return mountRoutes(ctx, srv.Engine, bp.Apis(), cfg)
 }
 
 // newServerFromConfig constructs a server and installs the blueprint routes.
 func newServerFromConfig(
+	ctx context.Context,
 	cfg *Config,
 	bp *contracts.BluePrint,
 ) (*Server, error) {
-	srv, err := New(cfg)
+	srv, err := newWithContext(ctx, cfg)
 	if err != nil {
-		logging.Error("failed to create REST server", "error", err)
+		logging.ErrorContext(ctx, "failed to create REST server", "error", err)
 
 		return nil, err
 	}
 
-	if registerErr := registerBlueprint(srv, cfg, bp); registerErr != nil {
-		logging.Error("failed to register REST routes", "error", registerErr)
+	registerErr := registerBlueprint(ctx, srv, cfg, bp)
+	if registerErr != nil {
+		logging.ErrorContext(ctx, "failed to register REST routes", "error", registerErr)
 
 		return nil, registerErr
 	}

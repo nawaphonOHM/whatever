@@ -3,6 +3,8 @@
 package server
 
 import (
+	"context"
+
 	"github.com/gin-gonic/gin"
 	"github.com/nawaphonOHM/whatever/v3/internal/logging/callstack"
 	"github.com/nawaphonOHM/whatever/v3/internal/rest/contracts"
@@ -21,43 +23,49 @@ func RegisterRoutesWithConfig(
 	registrations []*contracts.RRestAPIRegistration,
 	cfg *Config,
 ) error {
-	decorated := callstack.DecorateErr("server.RegisterRoutesWithConfig", func() error {
-		c := resolveConfig(cfg)
-
-		res, err := validateRegistrationsWithResult(registrations)
-		if err != nil {
-			return err
-		}
-
-		logging.Info("registering REST routes",
-			"route_count", len(res.routes),
-			"version", c.AppVersion,
-			"api_group", string(res.group),
-		)
-		mountHealthEndpoints(engine, c.AppVersion)
-		logging.Info("registered reserved health endpoints",
-			"paths", []string{ReservedHealthPath, ReservedReadyPath},
-		)
-		mountvalidatedRoutes(engine, res.routes)
-		logging.Info("route registration complete", "total_routes", len(res.routes)+reservedHealthRouteCount)
-
-		return nil
-	})
-
-	return decorated()
+	return mountRoutes(context.Background(), engine, registrations, cfg)
 }
 
 // RegisterRoutesWithVersion validates and mounts API registrations with standard API group.
-func RegisterRoutesWithVersion(
-	engine *gin.Engine,
-	registrations []*contracts.RRestAPIRegistration,
-	version string,
-) error {
+func RegisterRoutesWithVersion(engine *gin.Engine, regs []*contracts.RRestAPIRegistration, version string) error {
 	cfg := DefaultConfig()
 
 	cfg.AppVersion = version
 
-	return RegisterRoutesWithConfig(engine, registrations, cfg)
+	return RegisterRoutesWithConfig(engine, regs, cfg)
+}
+
+// mountRoutes validates and mounts routes with context-aware logs.
+func mountRoutes(ctx context.Context, engine *gin.Engine, regs []*contracts.RRestAPIRegistration, cfg *Config) error {
+	decorated := callstack.DecorateContext("server.RegisterRoutesWithConfig", func(ctx context.Context) error {
+		serverConfig := resolveConfigContext(ctx, cfg)
+
+		res, err := validateRegistrationsWithResult(regs)
+		if err != nil {
+			return err
+		}
+
+		logging.InfoContext(ctx, "registering REST routes",
+			"route_count", len(res.routes),
+			"version", serverConfig.AppVersion,
+			"api_group", string(res.group),
+		)
+		mountHealthEndpoints(engine, serverConfig.AppVersion)
+		logging.InfoContext(ctx, "registered reserved health endpoints",
+			"paths", []string{ReservedHealthPath, ReservedReadyPath},
+		)
+		mountvalidatedRoutes(engine, res.routes)
+		logging.InfoContext(
+			ctx,
+			"route registration complete",
+			"total_routes",
+			len(res.routes)+reservedHealthRouteCount,
+		)
+
+		return nil
+	})
+
+	return decorated(ctx)
 }
 
 // mountvalidatedRoutes registers validated routes onto the engine.

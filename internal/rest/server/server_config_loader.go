@@ -3,6 +3,7 @@
 package server
 
 import (
+	"context"
 	"fmt"
 
 	"github.com/nawaphonOHM/whatever/v3/internal/logging/callstack"
@@ -12,29 +13,35 @@ import (
 
 // LoadConfig loads server configuration with structured logging.
 func LoadConfig(filenames ...string) (*Config, error) {
-	decorated := callstack.DecorateFuncErr("server.LoadConfig", func() (*Config, error) {
-		logging.Info("loading REST configuration")
-		logConfigFallback(filenames)
+	return loadConfigContext(context.Background(), filenames...)
+}
+
+// loadConfigContext loads server configuration with context-aware structured logging.
+func loadConfigContext(ctx context.Context, filenames ...string) (*Config, error) {
+	decorated := callstack.DecorateContextFunc("server.LoadConfig", func(ctx context.Context) (*Config, error) {
+		logging.InfoContext(ctx, "loading REST configuration")
+		logConfigFallback(ctx, filenames)
 
 		cfg, err := intcfg.Load[Config](filenames...)
 		if err != nil {
-			logging.Error("failed to load REST server config", "error", err)
+			logging.ErrorContext(ctx, "failed to load REST server config", "error", err)
 
 			return nil, fmt.Errorf("failed to load server config: %w", err)
 		}
 
-		logging.Info("REST configuration loaded successfully")
+		logging.InfoContext(ctx, "REST configuration loaded successfully")
 
 		return cfg, nil
 	})
 
-	return decorated()
+	return decorated(ctx)
 }
 
 // logConfigFallback reports the default environment files when none are specified.
-func logConfigFallback(filenames []string) {
+func logConfigFallback(ctx context.Context, filenames []string) {
 	if len(filenames) == 0 {
-		logging.Info(
+		logging.InfoContext(
+			ctx,
 			"falling back to default env configuration files",
 			"files",
 			intcfg.DefaultEnvFiles(),

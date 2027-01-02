@@ -3,6 +3,7 @@
 package server
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"strings"
@@ -64,13 +65,18 @@ func loadValidCORS(path string) (*middleware.CORSConfig, error) {
 
 // loadCORSConfig selects the first configured environment policy or the defaults.
 func loadCORSConfig(cfg *Config) *middleware.CORSConfig {
+	return loadCORSConfigContext(context.Background(), cfg)
+}
+
+// loadCORSConfigContext selects the first configured CORS policy using ctx for diagnostics.
+func loadCORSConfigContext(ctx context.Context, cfg *Config) *middleware.CORSConfig {
 	for _, policy := range corsEnvironmentPolicies(cfg) {
-		if corsConfig, configured := loadEnvironmentCORS(policy); configured {
+		if corsConfig, configured := loadEnvironmentCORS(ctx, policy); configured {
 			return corsConfig
 		}
 	}
 
-	logging.Info(msgCORSNotConfigured)
+	logging.InfoContext(ctx, msgCORSNotConfigured)
 
 	return middleware.DefaultCORSConfig()
 }
@@ -88,14 +94,14 @@ func corsEnvironmentPolicies(cfg *Config) []corsEnvironmentPolicy {
 }
 
 // loadEnvironmentCORS parses a configured policy and reports whether it was set.
-func loadEnvironmentCORS(policy corsEnvironmentPolicy) (*middleware.CORSConfig, bool) {
+func loadEnvironmentCORS(ctx context.Context, policy corsEnvironmentPolicy) (*middleware.CORSConfig, bool) {
 	if strings.TrimSpace(policy.value) == "" {
 		return nil, false
 	}
 
 	_, fileCfg, err := policy.parser(policy.name, []byte(policy.value))
 	if err != nil {
-		logging.Warn(msgCORSInvalid, "variable", policy.name)
+		logging.WarnContext(ctx, msgCORSInvalid, "variable", policy.name)
 
 		return middleware.DefaultCORSConfig(), true
 	}

@@ -3,6 +3,7 @@
 package server
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"time"
@@ -23,36 +24,48 @@ type (
 
 // New creates and initializes a new Server instance.
 func New(cfg *Config) (*Server, error) {
-	decorated := callstack.DecorateFuncErr("server.New", func() (*Server, error) {
-		logging.Info("entering REST server initialization state")
+	return newWithContext(context.Background(), cfg)
+}
 
-		c := resolveConfig(cfg)
-		applyServerDefaults(c)
-		logging.Info("REST server configuration choices",
-			"host", c.Host,
-			"port", c.Port,
-			"mode", c.Mode,
-			"shutdown_timeout", c.ShutdownTimeout.String(),
-			"access_log", c.EnableAccessLog,
-			"metrics", c.EnableMetrics,
-			"profiling", c.EnableProfiling,
+// newWithContext creates a server and attaches ctx to initialization logs.
+func newWithContext(ctx context.Context, cfg *Config) (*Server, error) {
+	decorated := callstack.DecorateContextFunc("server.New", func(ctx context.Context) (*Server, error) {
+		logging.InfoContext(ctx, "entering REST server initialization state")
+
+		serverConfig := resolveConfigContext(ctx, cfg)
+		applyServerDefaults(serverConfig)
+		logging.InfoContext(ctx, "REST server configuration choices",
+			"host", serverConfig.Host,
+			"port", serverConfig.Port,
+			"mode", serverConfig.Mode,
+			"shutdown_timeout", serverConfig.ShutdownTimeout.String(),
+			"access_log", serverConfig.EnableAccessLog,
+			"metrics", serverConfig.EnableMetrics,
+			"profiling", serverConfig.EnableProfiling,
 		)
 
 		engine := gin.New()
-		if err := applyServerOptions(engine, c); err != nil {
-			return nil, err
+
+		optionsErr := applyServerOptions(engine, serverConfig)
+		if optionsErr != nil {
+			return nil, optionsErr
 		}
 
-		logging.Info("REST server initialization complete", "addr", fmt.Sprintf("%s:%d", c.Host, c.Port))
+		logging.InfoContext(
+			ctx,
+			"REST server initialization complete",
+			"addr",
+			fmt.Sprintf("%s:%d", serverConfig.Host, serverConfig.Port),
+		)
 
 		return &Server{
 			Engine:     engine,
-			Config:     c,
-			httpServer: buildHTTPServer(c, engine),
+			Config:     serverConfig,
+			httpServer: buildHTTPServer(serverConfig, engine),
 		}, nil
 	})
 
-	return decorated()
+	return decorated(ctx)
 }
 
 // resolveConfig returns cfg or defaults when cfg is nil.
@@ -62,6 +75,17 @@ func resolveConfig(cfg *Config) *Config {
 	}
 
 	logging.Info("nil REST server configuration provided; falling back to default configuration")
+
+	return DefaultConfig()
+}
+
+// resolveConfigContext returns cfg or defaults and logs with ctx when cfg is nil.
+func resolveConfigContext(ctx context.Context, cfg *Config) *Config {
+	if cfg != nil {
+		return cfg
+	}
+
+	logging.InfoContext(ctx, "nil REST server configuration provided; falling back to default configuration")
 
 	return DefaultConfig()
 }
