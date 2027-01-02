@@ -28,10 +28,28 @@ func newStatusClient(responseErr error) *client.Client {
 	})
 }
 
+func newHeadStatusClient(responder func(recordedRequest) *http.Response) *client.Client {
+	rec := &recorder{respond: responder}
+	return client.NewClient(client.ClientParams{
+		Raw:           buildRawClientForTest(rec.httpClient()),
+		DefaultBucket: "my-bucket",
+	})
+}
+
 func xmlError(status int, code string) func(recordedRequest) *http.Response {
 	return func(recordedRequest) *http.Response {
 		body := "<Error><Code>" + code + "</Code><Message>m</Message></Error>"
 		return newHTTPResponse(status, body, nil)
+	}
+}
+
+// headRoute returns object and bucket HEAD responses based on the request path.
+func headRoute(objectStatus, bucketStatus int) func(recordedRequest) *http.Response {
+	return func(request recordedRequest) *http.Response {
+		if request.Path == "/" {
+			return newHTTPResponse(bucketStatus, "", nil)
+		}
+		return newHTTPResponse(objectStatus, "", nil)
 	}
 }
 
@@ -40,28 +58,34 @@ func TestErrorMapping_ObjectVersusBucketVersusAccess(t *testing.T) {
 
 	tests := []struct {
 		responseErr error
-		call    opCall
-		want    error
-		name    string
+		respond     func(recordedRequest) *http.Response
+		call        opCall
+		want        error
+		name        string
 	}{
-		{dummySmithyError{code: "NoSuchKey"}, callGet, errObject, "get no such key"},
-		{dummySmithyError{code: "NoSuchBucket"}, callGet, errBucket, "get no such bucket"},
-		{dummySmithyError{code: "AccessDenied"}, callGet, errDenied, "get access denied"},
-		{dummySmithyError{code: "AccessDenied"}, callDelete, errDenied, "delete denied"},
-		{dummySmithyError{code: "NoSuchBucket"}, callDelete, errBucket, "delete bucket"},
-		{dummySmithyError{code: "NoSuchBucket"}, callList, errBucket, "list bucket"},
-		{dummySmithyError{code: "AccessDenied"}, callList, errDenied, "list denied"},
-		{dummySmithyError{code: "NotFound"}, callHead, errObject, "head object"},
-		{dummySmithyError{code: "NoSuchBucket"}, callHead, errBucket, "head bucket"},
-		{dummySmithyError{code: "NotFound"}, callHead, errObject, "head not found"},
-		{dummySmithyError{code: "AccessDenied"}, callHead, errDenied, "head denied"},
-		{dummySmithyError{code: "AccessDenied"}, callExists, errDenied, "exists denied"},
-		{dummySmithyError{code: "NoSuchBucket"}, callExists, errBucket, "exists bucket"},
+		{responseErr: dummySmithyError{code: "NoSuchKey"}, call: callGet, want: errObject, name: "get no such key"},
+		{responseErr: dummySmithyError{code: "NoSuchBucket"}, call: callGet, want: errBucket, name: "get no such bucket"},
+		{responseErr: dummySmithyError{code: "AccessDenied"}, call: callGet, want: errDenied, name: "get access denied"},
+		{responseErr: dummySmithyError{code: "AccessDenied"}, call: callDelete, want: errDenied, name: "delete denied"},
+		{responseErr: dummySmithyError{code: "NoSuchBucket"}, call: callDelete, want: errBucket, name: "delete bucket"},
+		{responseErr: dummySmithyError{code: "NoSuchBucket"}, call: callList, want: errBucket, name: "list bucket"},
+		{responseErr: dummySmithyError{code: "AccessDenied"}, call: callList, want: errDenied, name: "list denied"},
+		{respond: headRoute(http.StatusNotFound, http.StatusOK), call: callHead, want: errObject, name: "head object"},
+		{respond: headRoute(http.StatusNotFound, http.StatusNotFound), call: callHead, want: errBucket, name: "head bucket"},
+		{respond: headRoute(http.StatusNotFound, http.StatusForbidden), call: callHead, want: errObject, name: "head 404 then 403"},
+		{respond: headRoute(http.StatusForbidden, http.StatusOK), call: callHead, want: errDenied, name: "head denied"},
+		{respond: headRoute(http.StatusForbidden, http.StatusOK), call: callExists, want: errDenied, name: "exists denied"},
+		{respond: headRoute(http.StatusNotFound, http.StatusNotFound), call: callExists, want: errBucket, name: "exists bucket"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			statusClient := newStatusClient(tc.responseErr)
+			var statusClient *client.Client
+			if tc.respond != nil {
+				statusClient = newHeadStatusClient(tc.respond)
+			} else {
+				statusClient = newStatusClient(tc.responseErr)
+			}
 			err := tc.call(t.Context(), statusClient)
 			require.ErrorIs(t, err, tc.want)
 			assertNotOtherSentinels(t, err, tc.want)
@@ -81,7 +105,7 @@ func assertNotOtherSentinels(t *testing.T, err, want error) {
 func TestExists_FalseOnlyWhenObjectIsMissing(t *testing.T) {
 	t.Parallel()
 
-	statusClient := newStatusClient(dummySmithyError{code: "NoSuchKey"})
+	statusClient := newHeadStatusClient(headRoute(http.StatusNotFound, http.StatusOK))
 	exists, err := statusClient.Exists(t.Context(), "", testObjectKey)
 	require.NoError(t, err)
 	assert.False(t, exists)
