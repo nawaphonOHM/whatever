@@ -139,7 +139,14 @@ func assertNotOtherSentinels(t *testing.T, err, want error) {
 
 func TestExists_FalseOnlyWhenObjectIsMissing(t *testing.T) {
 	t.Parallel()
-	statusClient := newStatusClient(dummySmithyError{code: storageErrNoSuchKey})
+	rec := &recorder{respond: func(request recordedRequest) *http.Response {
+		statusCode := http.StatusNotFound
+		if request.Method == http.MethodHead && request.Path == "/"+testBucket {
+			statusCode = http.StatusOK
+		}
+		return newHTTPResponse(statusCode, "", nil)
+	}}
+	statusClient := connectRecordedHTTPServer(t, testConfigWithKeys(), rec)
 	exists, err := statusClient.Exists(t.Context(), "", testObjectKey)
 	require.NoError(t, err)
 	assert.False(t, exists)
